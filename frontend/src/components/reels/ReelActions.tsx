@@ -71,30 +71,18 @@ export function ReelActions({
                     <span className="text-[12px] font-semibold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] mt-1.5">{formatCount(likesCount)}</span>
                 </div>
 
-                {/* Cart (In Message/Comment Position) */}
-                <button
-                    onClick={(e) => { e.stopPropagation(); onAddToCart(); }}
-                    className={cn(
-                        "group/cart flex flex-col items-center transition-all active:scale-125 focus:outline-none",
-                        isProductInCart ? "text-green-500" : "text-white"
-                    )}
-                >
-                    {isProductInCart ? (
-                        <>
-                            <div className="p-0.5"><Check className="h-7 w-7" strokeWidth={3} /></div>
-                            <span className="text-[10px] font-bold drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] mt-1 tracking-tighter uppercase whitespace-nowrap">
-                                Savatda
-                            </span>
-                        </>
-                    ) : (
-                        <>
-                            <ShoppingBag className="h-7 w-7 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" strokeWidth={2} />
-                            <span className="text-[10px] font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)] mt-1 tracking-tighter uppercase whitespace-nowrap">
-                                {formatPrice(reel.product.price, reel.product.currency || "UZS")}
-                            </span>
-                        </>
-                    )}
-                </button>
+                {/* Comments */}
+                <div className="flex flex-col items-center">
+                    <button
+                        onClick={(e) => { e.stopPropagation(); onCommentsOpen(); }}
+                        className="flex flex-col items-center transition-transform active:scale-125 focus:outline-none"
+                    >
+                        <MessageCircle className="h-7 w-7 text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" strokeWidth={2} />
+                    </button>
+                    <div className="mt-1">
+                        <CommentCount productId={reel.product.id} />
+                    </div>
+                </div>
 
                 {/* Share (Instagram Style Plane) */}
                 <button

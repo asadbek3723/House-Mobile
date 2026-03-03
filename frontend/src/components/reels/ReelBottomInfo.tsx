@@ -35,7 +35,10 @@ export function ReelBottomInfo({
     const navigate = useNavigate();
 
     return (
-        <div className={`absolute bottom-0 left-0 ${isDesktop ? 'right-0' : 'right-[72px]'} px-4 pt-40 pb-6 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10 pointer-events-none`}>
+        <div className={cn(
+            "absolute bottom-0 left-0 right-0 px-4 pt-40 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10 pointer-events-none transition-all duration-300",
+            isDesktop ? "pb-6" : "pb-[100px] pr-[72px]"
+        )}>
             <div className="flex flex-col gap-2.5 pointer-events-auto max-w-full">
                 {/* Profile Header */}
                 <div className="flex items-center gap-3">
@@ -72,6 +75,45 @@ export function ReelBottomInfo({
                         </button>
                     )}
                 </div>
+
+                {/* Action Buttons Layer (AI + Add to Cart with Price) - ONLY MOBILE */}
+                {!isDesktop && (
+                    <div className="flex items-center gap-2 mt-1">
+                        {/* AI Tahlil Button */}
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onAiTahlil(); }}
+                            className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-zinc-900/40 border border-white/10 text-white backdrop-blur-md active:scale-95 transition-all"
+                        >
+                            <Sparkles className="h-4 w-4 text-primary" strokeWidth={2.5} />
+                            <span className="text-[12px] font-bold">AI tahlil</span>
+                        </button>
+
+                        {/* Add to Cart with Price Button */}
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onAddToCart(); }}
+                            className={cn(
+                                "flex items-center gap-2 h-9 px-4 rounded-xl border backdrop-blur-md active:scale-95 transition-all flex-1 justify-center",
+                                isProductInCart
+                                    ? "bg-green-500/80 border-green-400 text-white"
+                                    : "bg-primary border-primary/50 text-primary-foreground"
+                            )}
+                        >
+                            {isProductInCart ? (
+                                <>
+                                    <Check className="h-4 w-4" strokeWidth={3} />
+                                    <span className="text-[12px] font-bold">Savatda</span>
+                                </>
+                            ) : (
+                                <>
+                                    <ShoppingBag className="h-4 w-4" strokeWidth={2.5} />
+                                    <span className="text-[12px] font-bold whitespace-nowrap">
+                                        {formatPrice(reel.product.price, reel.product.currency || "UZS")}
+                                    </span>
+                                </>
+                            )}
+                        </button>
+                    </div>
+                )}
 
                 {/* Content Section */}
                 <div className="mt-1">

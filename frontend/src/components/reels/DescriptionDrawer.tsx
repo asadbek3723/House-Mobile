@@ -63,12 +63,6 @@ export function DescriptionDrawer({ isOpen, onOpenChange, title, description, pr
                 <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
                     <SheetTitle className="font-bold text-base text-foreground">Mahsulot ma'lumotlari</SheetTitle>
                     <SheetDescription className="sr-only">Product details</SheetDescription>
-                    <button
-                        onClick={() => onOpenChange(false)}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                    >
-                        <X className="h-4 w-4" />
-                    </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto">

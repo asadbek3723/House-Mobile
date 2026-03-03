@@ -77,7 +77,7 @@ export function ReelVideoPlayer({
         >
             <video
                 ref={videoRef}
-                src={`${videoUrl}${videoUrl.includes('?') ? '&' : '?'}t=${productId}`}
+                src={videoUrl}
                 poster={thumbnailUrl}
                 loop
                 muted={isMuted || !isActive}

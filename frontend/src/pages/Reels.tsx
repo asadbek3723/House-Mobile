@@ -10,6 +10,7 @@ import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { Helmet } from "react-helmet-async";
 import { useCurrency } from "@/hooks/useCurrency";
 import { Button } from "@/components/ui/button";
+import { BottomNav } from "@/components/layout/BottomNav";
 
 export default function Reels() {
   const { data: reels = [], isLoading } = useQuery({
@@ -17,8 +18,9 @@ export default function Reels() {
     queryFn: productService.getReels,
   });
 
-  const [activeIndex, setActiveIndex] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const isInitialLoad = useRef(true);
   const reelId = searchParams.get("id") || searchParams.get("productId");
   const containerRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
@@ -48,20 +50,31 @@ export default function Reels() {
     }
   };
 
-  // Handle deep linking from profile
+  // Handle deep linking and initial load
   useEffect(() => {
-    if (!isLoading && reels.length > 0 && reelId && containerRef.current) {
-      const index = reels.findIndex(r => r.product.id === reelId || r.id === reelId);
-      if (index !== -1 && index !== activeIndex) {
-        setActiveIndex(index);
-        const itemHeight = containerRef.current.clientHeight;
-        containerRef.current.scrollTo({
-          top: index * itemHeight,
-          behavior: "instant"
-        });
+    if (!isLoading && reels.length > 0 && containerRef.current) {
+      const urlId = searchParams.get("id") || searchParams.get("productId");
+
+      if (urlId) {
+        const index = reels.findIndex(r => r.product.id === urlId || r.id === urlId);
+        if (index !== -1 && (index !== activeIndex || isInitialLoad.current)) {
+          isInitialLoad.current = false;
+          setActiveIndex(index);
+          const itemHeight = containerRef.current.clientHeight;
+          if (itemHeight > 0) {
+            containerRef.current.scrollTo({
+              top: index * itemHeight,
+              behavior: "instant"
+            });
+          }
+        }
+      } else if (isInitialLoad.current) {
+        isInitialLoad.current = false;
+        // If no ID in URL, default to first reel
+        setActiveIndex(0);
       }
     }
-  }, [isLoading, reelId, reels.length]);
+  }, [isLoading, reels.length, searchParams]); // Watch searchParams instead of specific reelId
 
   useEffect(() => {
     const container = containerRef.current;
@@ -96,6 +109,25 @@ export default function Reels() {
       return () => clearTimeout(timer);
     }
   }, [activeIndex, reels]);
+
+  // Update URL search params when active video changes (Sync activeIndex -> URL)
+  useEffect(() => {
+    if (reels.length > 0 && !isLoading && !isInitialLoad.current) {
+      const currentReel = reels[activeIndex];
+      if (currentReel) {
+        const urlId = searchParams.get("id") || searchParams.get("productId");
+        const targetId = currentReel.product.id;
+
+        if (urlId !== targetId) {
+          setSearchParams(prev => {
+            const params = new URLSearchParams(prev);
+            params.set("id", targetId);
+            return params;
+          }, { replace: true });
+        }
+      }
+    }
+  }, [activeIndex, reels.length, isLoading]);
 
 
 
@@ -339,6 +371,7 @@ export default function Reels() {
           </div>
         ))}
       </div>
+      {isMobile && <BottomNav isReelsPage={true} />}
     </div>
   );
 }

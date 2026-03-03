@@ -209,7 +209,7 @@ const AppContent = () => {
             <Route path="/my-videos" element={<ProtectedRoute><MyVideos /></ProtectedRoute>} />
             <Route path="/watch-later" element={<ProtectedRoute><WatchLater /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-            <Route path="/upload-product" element={<ProtectedRoute><UploadProduct /></ProtectedRoute>} />
+            <Route path="/upload" element={<ProtectedRoute><UploadProduct /></ProtectedRoute>} />
             <Route path="/referral" element={<ProtectedRoute><ReferralHub /></ProtectedRoute>} />
             <Route path="/telegram" element={<ProtectedRoute><TelegramHub /></ProtectedRoute>} />
 
