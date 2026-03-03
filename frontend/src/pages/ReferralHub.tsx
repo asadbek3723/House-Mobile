@@ -1,495 +1,468 @@
 import { useState, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { referralService } from "@/services/api/referral";
+import { affiliateService, type AffiliateDashboard, type AffiliateReferral, type CommissionTransaction } from "@/services/api/referral";
 import { featureFlagsService } from "@/services/api/featureFlags";
-import { Referral, ReferralSettings } from "@/types/marketing";
-import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Gift,
     Users,
-    DollarSign,
-    Share2,
     Copy,
-    Check,
+    Share2,
+    DollarSign,
+    TrendingUp,
     Clock,
-    ChevronLeft,
-    Trophy,
+    CheckCircle2,
+    AlertTriangle,
+    ChevronRight,
+    QrCode,
+    ShieldCheck,
     Sparkles,
     ArrowRight,
-    TrendingUp
+    Wallet,
+    History,
+    Trophy,
+    ArrowDownRight,
+    ArrowUpRight,
+    XCircle
 } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency, cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuthStore } from "@/store/authStore";
+
+// Status badge colors
+const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+    pending: { label: "Kutilmoqda", color: "text-zinc-400 bg-zinc-400/10", icon: Clock },
+    registered: { label: "Ro'yxatdan o'tdi", color: "text-blue-400 bg-blue-400/10", icon: Users },
+    phone_verified: { label: "Tasdiqlandi", color: "text-cyan-400 bg-cyan-400/10", icon: ShieldCheck },
+    active: { label: "Faol", color: "text-emerald-400 bg-emerald-400/10", icon: CheckCircle2 },
+    expired: { label: "Muddati tugagan", color: "text-zinc-500 bg-zinc-500/10", icon: Clock },
+    flagged: { label: "Tekshiruvda", color: "text-red-400 bg-red-400/10", icon: AlertTriangle },
+};
+
+const commissionStatusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
+    completed: { label: "Hisoblandi", color: "text-emerald-400", icon: ArrowUpRight },
+    reversed: { label: "Bekor qilindi", color: "text-red-400", icon: ArrowDownRight },
+    pending: { label: "Kutilmoqda", color: "text-amber-400", icon: Clock },
+    expired: { label: "Muddati o'tdi", color: "text-zinc-400", icon: XCircle },
+};
 
 export default function ReferralHub() {
-    useTranslation();
     const navigate = useNavigate();
+    const { user } = useAuthStore();
     const [loading, setLoading] = useState(true);
-    const [isEnabled, setIsEnabled] = useState(true);
     const [referralCode, setReferralCode] = useState("");
     const [referralLink, setReferralLink] = useState("");
-    const [copied, setCopied] = useState(false);
-    const [stats, setStats] = useState({
-        total: 0,
-        pending: 0,
-        completed: 0,
-        earnings: 0,
-        referrals: [] as Referral[]
-    });
-    const [settings, setSettings] = useState<ReferralSettings | null>(null);
+    const [dashboard, setDashboard] = useState<AffiliateDashboard | null>(null);
+    const [referrals, setReferrals] = useState<AffiliateReferral[]>([]);
+    const [commissions, setCommissions] = useState<CommissionTransaction[]>([]);
+    const [activeTab, setActiveTab] = useState<'overview' | 'referrals' | 'commissions'>('overview');
+    const [showQR, setShowQR] = useState(false);
 
     useEffect(() => {
         loadData();
     }, []);
 
-    async function loadData() {
+    const loadData = async () => {
         try {
-            const enabled = await featureFlagsService.isEnabled('referrals');
-            setIsEnabled(enabled);
+            setLoading(true);
 
-            if (!enabled) {
-                setLoading(false);
+            // Check feature flag
+            const flags = await featureFlagsService.getAllFlags();
+            const referralFlag = flags.find(f => f.key === 'referrals');
+            if (referralFlag && !referralFlag.is_enabled) {
+                navigate("/");
                 return;
             }
 
-            const [code, link, referralStats, referralSettings] = await Promise.all([
-                referralService.getMyReferralCode(),
-                referralService.getReferralLink(),
-                referralService.getMyReferralStats(),
-                referralService.getSettings()
+            const [code, link, dashboardData, referralList, commissionList] = await Promise.all([
+                affiliateService.getMyReferralCode(),
+                affiliateService.getReferralLink(),
+                affiliateService.getDashboard(),
+                affiliateService.getMyReferrals(),
+                affiliateService.getCommissionHistory()
             ]);
 
             setReferralCode(code);
             setReferralLink(link);
-            setStats(referralStats);
-            setSettings(referralSettings);
+            setDashboard(dashboardData);
+            setReferrals(referralList);
+            setCommissions(commissionList);
         } catch (error) {
-            console.error("Error loading referral data:", error);
-            toast.error("Referal ma'lumotlarini yuklashda xato");
+            console.error("Error loading affiliate data:", error);
         } finally {
             setLoading(false);
         }
-    }
+    };
 
-    async function copyLink() {
+    const copyLink = async () => {
         try {
             await navigator.clipboard.writeText(referralLink);
-            setCopied(true);
-            toast.success("Havola nusxalandi!");
-            setTimeout(() => setCopied(false), 2000);
+            toast.success("Referal havola nusxalandi!");
         } catch {
-            toast.error("Nusxalashda xato");
+            toast.error("Nusxalashda xatolik");
         }
-    }
+    };
 
-    async function shareLink() {
+    const shareLink = async () => {
         if (navigator.share) {
             try {
                 await navigator.share({
-                    title: "House Mobile - Referal",
-                    text: "House Mobile'ga qo'shiling va bonus oling!",
+                    title: "House Mobile - Affiliate Dasturi",
+                    text: `🔥 House Mobile-ga qo'shiling va bonus oling!\n\nSizni ushbu unikal havola orqali ro'yxatdan o'tishga taklif qilaman. Ro'yxatdan o'ting va birinchi xaridingizdan so'ng men va siz bonuslarga ega bo'lasiz! ✨\n\nRo'yxatdan o'tish uchun: ${referralLink}\n\n#HouseMobile #Affiliate #Bonus`,
                     url: referralLink
                 });
-            } catch {
-                // User cancelled or share failed
-            }
+            } catch { /* User cancelled */ }
         } else {
             copyLink();
         }
-    }
-
-    if (!isEnabled) {
-        return (
-            <div className="min-h-screen bg-background flex items-center justify-center p-4">
-                <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
-                    <Card className="max-w-md w-full border-none shadow-2xl">
-                        <CardHeader className="text-center space-y-4">
-                            <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto">
-                                <Gift className="w-10 h-10 text-muted-foreground" />
-                            </div>
-                            <CardTitle className="text-2xl font-black">Referal tizimi vaqtincha o'chirilgan</CardTitle>
-                            <CardDescription className="text-base text-balance">
-                                Sizning qulayligingiz uchun tizimni yangilamoqdamiz. Tez orada qaytamiz!
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </motion.div>
-            </div>
-        );
-    }
+    };
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-                <div className="w-16 h-16 border-4 border-primary/20 border-t-primary rounded-full animate-spin mb-4" />
-                <p className="text-muted-foreground animate-pulse font-medium">Ma'lumotlar yuklanmoqda...</p>
+            <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
+                <div className="text-center space-y-4">
+                    <div className="w-16 h-16 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
+                    <p className="text-zinc-400 text-sm font-medium">Affiliate ma'lumotlar yuklanmoqda...</p>
+                </div>
             </div>
         );
     }
 
+    const bal = dashboard?.balance;
+    const stats = dashboard?.referrals;
+
     return (
-        <div className="min-h-screen bg-[#050505] text-white selection:bg-indigo-500/30 overflow-x-hidden">
-            {/* Immersive Background Elements */}
-            <div className="fixed inset-0 pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-indigo-600/20 blur-[150px] rounded-full animate-pulse" />
-                <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-cyan-600/10 blur-[150px] rounded-full" />
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 contrast-150 brightness-100" />
+        <div className="min-h-screen bg-zinc-950 pb-24">
+            {/* Hero Header */}
+            <div className="relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-purple-500/10" />
+                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
+
+                <div className="relative px-4 pt-14 pb-8">
+                    {/* Back button */}
+                    <button onClick={() => navigate(-1)} className="mb-6 text-zinc-400 hover:text-white transition-colors text-sm font-medium flex items-center gap-1">
+                        ← Orqaga
+                    </button>
+
+                    <div className="flex items-center gap-4 mb-6">
+                        <div className="p-3 rounded-2xl bg-primary/20 text-primary">
+                            <Gift className="h-8 w-8" />
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-black text-white tracking-tight">Affiliate Dasturi</h1>
+                            <p className="text-zinc-400 text-sm">Do'stlaringizni taklif qiling, pul ishlang</p>
+                        </div>
+                    </div>
+
+                    {/* Main Balance Card */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-gradient-to-br from-zinc-900 to-zinc-800 border border-zinc-700/50 rounded-3xl p-6 shadow-2xl"
+                    >
+                        <div className="flex justify-between items-start mb-4">
+                            <div>
+                                <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">Mavjud Balans</p>
+                                <p className="text-3xl font-black text-white">{formatCurrency(bal?.available || 0)}</p>
+                            </div>
+                            <Wallet className="h-8 w-8 text-primary/60" />
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-3 mt-4">
+                            <div className="bg-zinc-800/60 rounded-xl p-3 text-center">
+                                <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">Pending</p>
+                                <p className="text-sm font-black text-white mt-1">{formatCurrency(bal?.pending_bonus || 0)}</p>
+                            </div>
+                            <div className="bg-zinc-800/60 rounded-xl p-3 text-center">
+                                <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Bonus</p>
+                                <p className="text-sm font-black text-white mt-1">{formatCurrency(bal?.active_bonus || 0)}</p>
+                            </div>
+                            <div className="bg-zinc-800/60 rounded-xl p-3 text-center">
+                                <p className="text-[10px] font-bold text-cyan-400 uppercase tracking-wider">Komissiya</p>
+                                <p className="text-sm font-black text-white mt-1">{formatCurrency(bal?.commission_balance || 0)}</p>
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3 mt-4 pt-4 border-t border-zinc-700/50">
+                            <div className="flex-1 flex items-center gap-2">
+                                <TrendingUp className="h-4 w-4 text-emerald-400" />
+                                <span className="text-xs text-zinc-400">Jami topilgan:</span>
+                                <span className="text-xs font-bold text-emerald-400">{formatCurrency(bal?.total_earned || 0)}</span>
+                            </div>
+                        </div>
+                    </motion.div>
+                </div>
             </div>
 
-            {/* Futuristic Header */}
-            <header className="sticky top-0 z-40 bg-black/40 backdrop-blur-2xl border-b border-white/5">
-                <div className="max-w-screen-2xl mx-auto px-6 md:px-12 h-20 flex items-center justify-between">
-                    <div className="flex items-center gap-6">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => navigate(-1)}
-                            className="rounded-2xl shrink-0 bg-white/5 hover:bg-white/10 text-white transition-all border border-white/10"
-                        >
-                            <ChevronLeft className="w-6 h-6" />
-                        </Button>
-                        <div className="space-y-0.5">
-                            <h1 className="text-xl md:text-2xl font-black tracking-tighter uppercase italic">Referral <span className="text-cyan-400">Hub</span></h1>
-                            <p className="text-[10px] font-bold text-white/40 tracking-[0.3em] uppercase">House Mobile Ecosystem</p>
+            {/* Referral Link Section */}
+            <div className="px-4 -mt-2 mb-6">
+                <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4">
+                    <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-3">Sizning referal kodingiz</p>
+                    <div className="flex items-center gap-2 mb-3">
+                        <div className="flex-1 bg-zinc-800 rounded-xl px-4 py-3 font-mono text-lg font-black text-primary tracking-[0.3em] text-center">
+                            {referralCode}
                         </div>
+                        <button onClick={copyLink} className="p-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-all active:scale-95">
+                            <Copy className="h-5 w-5" />
+                        </button>
+                        <button onClick={shareLink} className="p-3 rounded-xl bg-primary hover:bg-primary/90 text-white transition-all active:scale-95">
+                            <Share2 className="h-5 w-5" />
+                        </button>
                     </div>
-
-                    <div className="hidden lg:flex items-center gap-4">
-                        <div className="flex -space-x-3">
-                            {[1, 2, 3, 4].map(i => (
-                                <div key={i} className="w-10 h-10 rounded-full border-2 border-[#050505] bg-zinc-800 flex items-center justify-center overflow-hidden">
-                                    <img src={`https://i.pravatar.cc/100?u=${i}`} alt="user" className="w-full h-full object-cover" />
-                                </div>
-                            ))}
-                            <div className="w-10 h-10 rounded-full border-2 border-[#050505] bg-indigo-600 flex items-center justify-center text-[10px] font-black">
-                                +1.2k
-                            </div>
-                        </div>
-                        <span className="text-xs font-bold text-white/60">Do'stlaringizga qo'shiling</span>
-                    </div>
+                    <p className="text-[11px] text-zinc-500 text-center">
+                        {referralLink}
+                    </p>
                 </div>
-            </header>
+            </div>
 
-            <main className="relative z-10 max-w-screen-2xl mx-auto px-4 md:px-12 py-8 md:py-12 pb-32 md:pb-40 space-y-16 md:space-y-24">
-
-                {/* Massive Hero Section */}
-                <section className="grid grid-cols-1 xl:grid-cols-2 gap-16 items-center">
-                    <motion.div
-                        initial={{ opacity: 0, x: -50 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 1 }}
-                        className="space-y-10"
-                    >
-                        <div className="inline-flex items-center gap-3 bg-indigo-600/10 backdrop-blur-xl border border-indigo-500/30 rounded-full px-6 py-2">
-                            <Sparkles className="w-5 h-5 text-indigo-400" />
-                            <span className="text-xs font-black uppercase tracking-[0.3em] text-indigo-300">Ultra Exclusive Program</span>
+            {/* Stats Row */}
+            <div className="px-4 mb-6">
+                <div className="grid grid-cols-4 gap-2">
+                    {[
+                        { label: "Taklif", value: stats?.total_invited || 0, color: "text-indigo-400" },
+                        { label: "Faol", value: stats?.active || 0, color: "text-emerald-400" },
+                        { label: "Kutilmoqda", value: stats?.pending || 0, color: "text-amber-400" },
+                        { label: "Tasdiqlangan", value: stats?.phone_verified || 0, color: "text-cyan-400" },
+                    ].map((stat, i) => (
+                        <div key={i} className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 text-center">
+                            <p className={cn("text-xl font-black", stat.color)}>{stat.value}</p>
+                            <p className="text-[10px] text-zinc-500 font-medium mt-0.5">{stat.label}</p>
                         </div>
+                    ))}
+                </div>
+            </div>
 
-                        <div className="space-y-4">
-                            <h2 className="text-4xl md:text-5xl lg:text-7xl font-black tracking-tighter leading-[0.95] uppercase italic">
-                                Taklif <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">qiling</span> va <br />
-                                <span className="relative">
-                                    yuting
-                                    <div className="absolute -bottom-2 left-0 w-full h-3 bg-indigo-600/30 -rotate-1" />
-                                </span>
-                            </h2>
-                            <p className="text-lg md:text-xl text-white/50 font-medium max-w-xl leading-relaxed">
-                                House Mobile hamjamiyatiga do'stlaringizni taklif qiling va har bir muvaffaqiyatli xarid uchun katta bonuslarga ega bo'ling.
-                            </p>
-                        </div>
+            {/* Tab Navigation */}
+            <div className="px-4 mb-4">
+                <div className="flex bg-zinc-900 rounded-xl p-1 border border-zinc-800">
+                    {[
+                        { key: 'overview', label: "Umumiy", icon: Sparkles },
+                        { key: 'referrals', label: "Do'stlar", icon: Users },
+                        { key: 'commissions', label: "Komissiya", icon: History },
+                    ].map(tab => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setActiveTab(tab.key as typeof activeTab)}
+                            className={cn(
+                                "flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold transition-all",
+                                activeTab === tab.key
+                                    ? "bg-primary text-white shadow-lg shadow-primary/20"
+                                    : "text-zinc-500 hover:text-zinc-300"
+                            )}
+                        >
+                            <tab.icon className="h-3.5 w-3.5" />
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
 
-                        <div className="flex flex-wrap gap-4 md:gap-8 items-center">
-                            <div className="text-center">
-                                <p className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter text-cyan-400">
-                                    {settings?.reward_type === 'fixed'
-                                        ? formatCurrency(settings.reward_value)
-                                        : `${settings?.reward_value || 10}%`
-                                    }
-                                </p>
-                                <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mt-2">Cashback Bonus</p>
-                            </div>
-                            <div className="h-16 md:h-20 w-px bg-white/10 hidden md:block mx-4" />
-                            <div className="text-center">
-                                <p className="text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter text-white">
-                                    {stats.total}
-                                </p>
-                                <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.5em] mt-2">Active Referrals</p>
-                            </div>
-                        </div>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 1, delay: 0.2 }}
-                        className="relative"
-                    >
-                        <div className="absolute -inset-4 bg-gradient-to-tr from-indigo-500 to-cyan-500 rounded-[3rem] blur-2xl opacity-20 animate-pulse" />
-                        <Card className="relative overflow-hidden border border-white/10 bg-white/5 backdrop-blur-3xl rounded-[3rem] p-10 md:p-16 shadow-[0_50px_100px_rgba(0,0,0,0.5)]">
-                            <div className="space-y-12">
-                                <div className="space-y-4 text-center">
-                                    <p className="text-[10px] font-black uppercase tracking-[0.6em] text-white/40">Sizning unikal kodingiz</p>
-                                    <div className="text-5xl md:text-6xl lg:text-7xl font-black tracking-[0.1em] text-white select-all italic drop-shadow-2xl">
-                                        {referralCode}
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <Button
-                                        onClick={shareLink}
-                                        className="h-16 md:h-20 rounded-[1.5rem] md:rounded-[2rem] bg-indigo-600 hover:bg-indigo-500 text-white font-black text-lg md:text-xl shadow-[0_20px_40px_rgba(79,70,229,0.3)] group transition-all"
-                                    >
-                                        <Share2 className="w-6 h-6 md:w-7 md:h-7 mr-3 md:mr-4 group-hover:rotate-12 transition-transform" />
-                                        Share Now
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        onClick={copyLink}
-                                        className="h-16 md:h-20 rounded-[1.5rem] md:rounded-[2rem] border-white/10 bg-white/5 hover:bg-white/10 text-white font-black text-lg md:text-xl backdrop-blur-md transition-all"
-                                    >
-                                        {copied ? <Check className="w-6 h-6 md:w-7 md:h-7 mr-3 md:mr-4 text-cyan-400" /> : <Copy className="w-6 h-6 md:w-7 md:h-7 mr-3 md:mr-4" />}
-                                        {copied ? "Copied!" : "Copy Link"}
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {/* Decorative background circle */}
-                            <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-indigo-600/20 rounded-full blur-[80px]" />
-                        </Card>
-                    </motion.div>
-                </section>
-
-                {/* Stats & Progress Section */}
-                <section className="space-y-12 pt-0 md:pt-12">
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                        <div className="space-y-2">
-                            <h3 className="text-3xl md:text-5xl font-black tracking-tighter uppercase italic">Statistika</h3>
-                            <p className="text-sm md:text-white/40 font-medium max-w-sm">Dasturdagi rivojlanishingizni kuzatib boring va yangi marralarni zabt eting.</p>
-                        </div>
-                        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl px-5 py-3 flex items-center gap-3 w-fit">
-                            <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-                            <span className="text-[10px] font-black whitespace-nowrap uppercase tracking-widest text-cyan-400/80">Jonli yangilanish</span>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {[
-                            { label: "Barcha do'stlar", value: stats.total, sub: "Registered users", icon: Users, color: "text-indigo-400" },
-                            { label: "Kutilayotganlar", value: stats.pending, sub: "Process initiated", icon: Clock, color: "text-amber-400" },
-                            { label: "Jami foyda", value: formatCurrency(stats.earnings), sub: "Total earnings", icon: DollarSign, color: "text-cyan-400" }
-                        ].map((stat, i) => (
-                            <motion.div
-                                key={i}
-                                initial={{ opacity: 0, y: 30 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.2 + i * 0.1 }}
-                            >
-                                <Card className="group relative overflow-hidden h-full border border-white/5 bg-white/[0.03] backdrop-blur-3xl rounded-[2rem] p-8 md:p-10 hover:bg-white/[0.08] transition-all duration-500">
-                                    <div className="relative z-10 space-y-4 md:space-y-5">
-                                        <div className={cn("inline-flex p-4 rounded-2xl bg-white/5", stat.color)}>
-                                            <stat.icon size={24} />
-                                        </div>
-                                        <div className="space-y-1">
-                                            <p className="text-3xl md:text-4xl lg:text-5xl font-black tracking-tighter">{stat.value}</p>
-                                            <div className="space-y-0.5">
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-white/30">{stat.label}</p>
-                                                <p className="text-[8px] font-bold text-white/20 uppercase tracking-[0.2em]">{stat.sub}</p>
+            {/* Tab Content */}
+            <div className="px-4">
+                <AnimatePresence mode="wait">
+                    {activeTab === 'overview' && (
+                        <motion.div
+                            key="overview"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="space-y-4"
+                        >
+                            {/* How it works */}
+                            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <h3 className="text-sm font-black text-white mb-4 flex items-center gap-2">
+                                    <Sparkles className="h-4 w-4 text-primary" />
+                                    Qanday ishlaydi?
+                                </h3>
+                                <div className="space-y-4">
+                                    {[
+                                        { step: "1", title: "Havolani ulashing", desc: "Referal kodingiz bilan do'stlaringizni taklif qiling" },
+                                        { step: "2", title: "Ro'yxatdan o'tishadi", desc: "Do'stingiz telefon raqamini tasdiqlaydi → Sizga 10,000 so'm bonus" },
+                                        { step: "3", title: "Xarid qilishadi", desc: "Do'stingiz 300,000+ so'mlik xarid qilsa → bonus aktivlashadi" },
+                                        { step: "4", title: "Komissiya oling", desc: "Har bir xariddan 2-10% komissiya 6 oy davomida!" },
+                                    ].map((item, i) => (
+                                        <div key={i} className="flex items-start gap-3">
+                                            <div className="w-8 h-8 rounded-full bg-primary/20 text-primary font-black text-sm flex items-center justify-center shrink-0">
+                                                {item.step}
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-bold text-white">{item.title}</p>
+                                                <p className="text-xs text-zinc-500 mt-0.5">{item.desc}</p>
                                             </div>
                                         </div>
-                                    </div>
-                                    {/* Hover glow */}
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rotate-45 translate-x-16 -translate-y-16 group-hover:translate-x-12 group-hover:-translate-y-12 transition-transform duration-700" />
-                                </Card>
-                            </motion.div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* Grid Layout for Steps and Team */}
-                <div className="grid grid-cols-1 lg:grid-cols-5 gap-16 lg:items-start pt-12">
-
-                    {/* Steps - How it works */}
-                    <div className="lg:col-span-3 space-y-12">
-                        <div className="space-y-2">
-                            <h3 className="text-4xl font-black tracking-tighter uppercase italic">Qanday ishlaydi?</h3>
-                            <p className="text-white/40 font-medium">Barchasi juda oddiy, xuddi 1-2-3-4 kabi.</p>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-6">
-                            {[
-                                { title: "Ulashish", desc: "Do'stlaringizga referal havolangizni yoki kodingizni yuboring", icon: Share2 },
-                                { title: "Ro'yxatdan o'tish", desc: "Ular sizning havolangiz orqali House Mobile'da ro'yxatdan o'tishadi", icon: Users },
-                                { title: "Xarid qilish", desc: `Kamida ${formatCurrency(settings?.min_purchase_amount || 50000)} lik xarid amalga oshirishsa bas`, icon: Gift },
-                                { title: "Mukofotni olish", desc: "Sizning balansizga darhol bonuslar kelib tushadi", icon: Trophy }
-                            ].map((item, idx) => (
-                                <motion.div
-                                    key={idx}
-                                    initial={{ opacity: 0, x: -30 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: 0.4 + idx * 0.1 }}
-                                    className="group flex gap-8 p-8 rounded-[2.5rem] bg-white/[0.02] border border-white/5 hover:border-indigo-500/30 hover:bg-white/[0.05] transition-all duration-500"
-                                >
-                                    <div className="relative shrink-0">
-                                        <div className="w-16 h-16 rounded-3xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-black text-2xl shadow-xl shadow-indigo-600/10 group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all duration-500">
-                                            <item.icon size={28} />
-                                        </div>
-                                        <div className="absolute -top-3 -left-3 w-8 h-8 rounded-full bg-[#050505] border border-white/10 flex items-center justify-center text-[10px] font-black">
-                                            0{idx + 1}
-                                        </div>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <h4 className="text-xl font-black tracking-tight">{item.title}</h4>
-                                        <p className="text-white/40 font-medium leading-relaxed">{item.desc}</p>
-                                    </div>
-                                </motion.div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Team List - Leaderboard style */}
-                    <div className="lg:col-span-2 space-y-8">
-                        <div className="space-y-2">
-                            <h3 className="text-3xl font-black tracking-tighter uppercase italic">Sizning Jamoangiz</h3>
-                            <p className="text-sm text-white/40 font-medium">Barcha taklif qilingan a'zolar ro'yxati.</p>
-                        </div>
-
-                        <Card className="border border-white/5 bg-white/[0.02] backdrop-blur-3xl rounded-[2.5rem] overflow-hidden">
-                            <Tabs defaultValue="all" className="w-full">
-                                <TabsList className="w-full bg-white/5 h-16 p-2 gap-2 border-b border-white/5">
-                                    <TabsTrigger value="all" className="flex-1 rounded-2xl font-black text-[10px] tracking-widest data-[state=active]:bg-indigo-600 data-[state=active]:text-white">ALL</TabsTrigger>
-                                    <TabsTrigger value="pending" className="flex-1 rounded-2xl font-black text-[10px] tracking-widest data-[state=active]:bg-indigo-600 data-[state=active]:text-white">PROGRESS</TabsTrigger>
-                                    <TabsTrigger value="completed" className="flex-1 rounded-2xl font-black text-[10px] tracking-widest data-[state=active]:bg-indigo-600 data-[state=active]:text-white">REWARDED</TabsTrigger>
-                                </TabsList>
-
-                                <div className="p-6 h-[500px] overflow-y-auto scrollbar-hide">
-                                    <TabsContent value="all" className="mt-0 focus-visible:ring-0">
-                                        <ReferralList referrals={stats.referrals} />
-                                    </TabsContent>
-                                    <TabsContent value="pending" className="mt-0 focus-visible:ring-0">
-                                        <ReferralList referrals={stats.referrals.filter(r => r.status === 'registered')} />
-                                    </TabsContent>
-                                    <TabsContent value="completed" className="mt-0 focus-visible:ring-0">
-                                        <ReferralList referrals={stats.referrals.filter(r => r.status === 'completed')} />
-                                    </TabsContent>
+                                    ))}
                                 </div>
-                            </Tabs>
-                        </Card>
-                    </div>
-                </div>
-
-                {/* Floating Info Bottom Card */}
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.8 }}
-                >
-                    <Card className="relative overflow-hidden border border-white/10 bg-gradient-to-r from-indigo-900/40 via-indigo-600/20 to-transparent backdrop-blur-3xl rounded-[2rem] p-8 md:p-12">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-600/10 rounded-full -mr-32 -mt-32 blur-[100px]" />
-                        <div className="flex flex-col md:flex-row items-center gap-8 md:gap-10 text-center md:text-left">
-                            <div className="w-16 h-16 md:w-20 md:h-20 bg-white/5 rounded-[1.5rem] flex items-center justify-center text-indigo-400 shrink-0 border border-white/10 shadow-2xl">
-                                <TrendingUp size={32} />
                             </div>
-                            <div className="flex-1 space-y-2 md:space-y-3">
-                                <h4 className="text-2xl md:text-4xl font-black tracking-tighter leading-none uppercase">CHEKSIZ IMKONIYATLAR!</h4>
-                                <p className="text-sm md:text-lg text-white/50 font-medium leading-relaxed">Do'stlaringiz soni cheklanmagan. Qancha ko'p odam qo'shilsa, shuncha ko'p daromad olasiz. Bugundan boshlang!</p>
-                            </div>
-                            <Button
-                                variant="outline"
-                                size="lg"
-                                className="h-14 md:h-16 px-8 md:px-10 rounded-[1.2rem] border-indigo-500/30 bg-indigo-500/10 text-indigo-300 font-black text-base md:text-lg hover:bg-indigo-500 hover:text-white transition-all sm:w-auto w-full"
-                            >
-                                Learn More
-                                <ArrowRight className="ml-3 w-5 h-5" />
-                            </Button>
-                        </div>
-                    </Card>
-                </motion.div>
 
-            </main>
-
-            {/* Global background noise overlay */}
-            <div className="fixed inset-0 pointer-events-none opacity-40 mix-blend-overlay z-[100]" style={{ backgroundImage: "url('https://grainy-gradients.vercel.app/noise.svg')" }} />
-        </div>
-    );
-}
-
-function ReferralList({ referrals }: { referrals: Referral[] }) {
-    if (referrals.length === 0) {
-        return (
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex flex-col items-center justify-center h-full text-center space-y-6"
-            >
-                <div className="w-24 h-24 bg-white/5 rounded-[2rem] flex items-center justify-center opacity-20">
-                    <Users size={40} />
-                </div>
-                <div className="space-y-1">
-                    <p className="text-xl font-bold text-white/40 italic">Hali a'zolar yo'q</p>
-                    <p className="text-xs font-medium text-white/20 uppercase tracking-widest">Do'stlaringizni taklif qilishni boshlang!</p>
-                </div>
-            </motion.div>
-        );
-    }
-
-    return (
-        <div className="space-y-4">
-            {referrals.map((referral, idx) => (
-                <motion.div
-                    key={referral.id || idx}
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                >
-                    <div className="group relative flex items-center gap-5 p-5 rounded-3xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:border-indigo-500/20 transition-all duration-300">
-                        <div className="relative">
-                            <Avatar className="h-14 w-14 border-2 border-indigo-500/20 ring-4 ring-black/20">
-                                <AvatarImage src={referral.referred_user?.avatar_url} />
-                                <AvatarFallback className="bg-zinc-800 text-sm font-black text-indigo-400">
-                                    {referral.referred_user?.full_name?.charAt(0) || '?'}
-                                </AvatarFallback>
-                            </Avatar>
-                            {referral.status === 'completed' && (
-                                <div className="absolute -bottom-1 -right-1 bg-cyan-500 rounded-full p-1 shadow-lg shadow-cyan-500/40">
-                                    <Check className="w-3 h-3 text-[#050505] font-black" />
+                            {/* Commission Rates */}
+                            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <h3 className="text-sm font-black text-white mb-3 flex items-center gap-2">
+                                    <DollarSign className="h-4 w-4 text-emerald-400" />
+                                    Komissiya stavkalari
+                                </h3>
+                                <div className="space-y-2">
+                                    {[
+                                        { cat: "Aksessuarlar", first: "10%", next: "5%" },
+                                        { cat: "Maishiy texnika", first: "5%", next: "2%" },
+                                        { cat: "Telefonlar", first: "2%", next: "1%" },
+                                    ].map((rate, i) => (
+                                        <div key={i} className="flex items-center justify-between bg-zinc-800/50 rounded-xl px-4 py-3">
+                                            <span className="text-sm text-zinc-300 font-medium">{rate.cat}</span>
+                                            <div className="flex gap-3">
+                                                <span className="text-xs bg-emerald-400/10 text-emerald-400 px-2 py-0.5 rounded-full font-bold">1-xarid: {rate.first}</span>
+                                                <span className="text-xs bg-blue-400/10 text-blue-400 px-2 py-0.5 rounded-full font-bold">Keyingi: {rate.next}</span>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            )}
-                        </div>
+                            </div>
 
-                        <div className="flex-1 min-w-0">
-                            <h5 className="font-black text-base truncate tracking-tight text-white/90 group-hover:text-cyan-400 transition-colors">
-                                {referral.referred_user?.full_name || "New Explorer"}
-                            </h5>
-                            <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest">
-                                Joined {new Date(referral.created_at).toLocaleDateString('uz', { month: 'short', day: 'numeric' })}
-                            </p>
-                        </div>
+                            {/* Rules */}
+                            <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+                                <h3 className="text-sm font-black text-white mb-3 flex items-center gap-2">
+                                    <ShieldCheck className="h-4 w-4 text-blue-400" />
+                                    Qoidalar
+                                </h3>
+                                <ul className="space-y-2 text-xs text-zinc-400">
+                                    <li className="flex items-start gap-2">
+                                        <span className="text-primary mt-0.5">•</span>
+                                        <span>Bonus faqat sayt ichida chegirma sifatida ishlatiladi</span>
+                                    </li>
+                                    <li className="flex items-start gap-2">
+                                        <span className="text-primary mt-0.5">•</span>
+                                        <span>Minimal ishlatish limiti: 100,000 so'm</span>
+                                    </li>
+                                    <li className="flex items-start gap-2">
+                                        <span className="text-primary mt-0.5">•</span>
+                                        <span>Bir buyurtmada max 30% gacha chegirma</span>
+                                    </li>
+                                    <li className="flex items-start gap-2">
+                                        <span className="text-primary mt-0.5">•</span>
+                                        <span>Komissiya 6 oy davomida amal qiladi</span>
+                                    </li>
+                                    <li className="flex items-start gap-2">
+                                        <span className="text-primary mt-0.5">•</span>
+                                        <span>Buyurtma bekor qilinsa komissiya avtomatik qaytariladi</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </motion.div>
+                    )}
 
-                        <div className="text-right shrink-0">
-                            {referral.status === 'completed' ? (
-                                <div className="space-y-1">
-                                    <div className="text-lg font-black text-cyan-400">
-                                        +{formatCurrency(referral.reward_amount)}
-                                    </div>
-                                    <Badge variant="outline" className="text-[8px] font-black h-5 bg-cyan-500/10 text-cyan-400 border-cyan-500/20 uppercase tracking-widest px-3">
-                                        Rewarded
-                                    </Badge>
+                    {activeTab === 'referrals' && (
+                        <motion.div
+                            key="referrals"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="space-y-3"
+                        >
+                            {referrals.length === 0 ? (
+                                <div className="text-center py-16 space-y-4">
+                                    <Users className="h-12 w-12 text-zinc-700 mx-auto" />
+                                    <p className="text-zinc-500 text-sm">Hali hech kim taklif qilinmagan</p>
+                                    <button onClick={shareLink} className="bg-primary text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:bg-primary/90 transition-all active:scale-95">
+                                        Taklif qilish
+                                    </button>
                                 </div>
                             ) : (
-                                <Badge variant="outline" className="text-[8px] font-black h-5 bg-white/5 text-white/40 border-white/10 uppercase tracking-widest px-3">
-                                    In Progress
-                                </Badge>
+                                referrals.map((ref, i) => {
+                                    const config = statusConfig[ref.status] || statusConfig.pending;
+                                    return (
+                                        <motion.div
+                                            key={ref.id}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: i * 0.05 }}
+                                            className="bg-zinc-900 border border-zinc-800 rounded-xl p-4"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-full bg-zinc-800 flex items-center justify-center text-sm font-bold text-zinc-400">
+                                                        {ref.referred_user?.full_name?.charAt(0)?.toUpperCase() || "?"}
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-sm font-bold text-white">{ref.referred_user?.full_name || "Noma'lum"}</p>
+                                                        <p className="text-[10px] text-zinc-500">{new Date(ref.created_at).toLocaleDateString('uz-UZ')}</p>
+                                                    </div>
+                                                </div>
+                                                <div className={cn("flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold", config.color)}>
+                                                    <config.icon className="h-3 w-3" />
+                                                    {config.label}
+                                                </div>
+                                            </div>
+                                            {ref.bonus_activated && (
+                                                <div className="mt-2 pt-2 border-t border-zinc-800 flex items-center gap-1.5">
+                                                    <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                                                    <span className="text-[10px] text-emerald-400 font-medium">
+                                                        Bonus aktivlashdi: +{formatCurrency(ref.registration_bonus)}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </motion.div>
+                                    );
+                                })
                             )}
-                        </div>
-                    </div>
-                </motion.div>
-            ))}
+                        </motion.div>
+                    )}
+
+                    {activeTab === 'commissions' && (
+                        <motion.div
+                            key="commissions"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="space-y-3"
+                        >
+                            {commissions.length === 0 ? (
+                                <div className="text-center py-16 space-y-4">
+                                    <History className="h-12 w-12 text-zinc-700 mx-auto" />
+                                    <p className="text-zinc-500 text-sm">Hali komissiya mavjud emas</p>
+                                    <p className="text-zinc-600 text-xs max-w-[260px] mx-auto">
+                                        Taklif qilgan do'stlaringiz xarid qilganda komissiya hisoblanadi
+                                    </p>
+                                </div>
+                            ) : (
+                                commissions.map((tx, i) => {
+                                    const config = commissionStatusConfig[tx.status] || commissionStatusConfig.pending;
+                                    return (
+                                        <motion.div
+                                            key={tx.id}
+                                            initial={{ opacity: 0, y: 10 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ delay: i * 0.03 }}
+                                            className="bg-zinc-900 border border-zinc-800 rounded-xl p-4"
+                                        >
+                                            <div className="flex items-center justify-between mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    <config.icon className={cn("h-4 w-4", config.color)} />
+                                                    <span className="text-sm font-bold text-white">
+                                                        {tx.status === 'reversed' ? '-' : '+'}{formatCurrency(tx.commission_amount)}
+                                                    </span>
+                                                </div>
+                                                <span className={cn("text-[10px] font-bold", config.color)}>
+                                                    {config.label}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-[10px] text-zinc-500">
+                                                <span>
+                                                    {tx.referred_user_name || "Foydalanuvchi"} • {tx.product_category || "Umumiy"}
+                                                </span>
+                                                <span>
+                                                    {(tx.commission_rate * 100).toFixed(0)}% • {formatCurrency(tx.order_amount)}
+                                                </span>
+                                            </div>
+                                            <div className="text-[10px] text-zinc-600 mt-1">
+                                                {new Date(tx.created_at).toLocaleDateString('uz-UZ')} {tx.is_first_order && "• 1-xarid"}
+                                            </div>
+                                        </motion.div>
+                                    );
+                                })
+                            )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
         </div>
     );
 }

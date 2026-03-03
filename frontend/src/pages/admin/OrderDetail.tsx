@@ -8,7 +8,8 @@ import {
     Package,
     Truck,
     PackageCheck,
-    PackageX,
+    ShieldCheck,
+    AlertTriangle,
     AlertCircle,
     Phone,
     MapPin,
@@ -43,12 +44,13 @@ import { orderService } from "@/services/api/orders";
 
 // Premium Status Configuration with gradient backgrounds for badges
 const statusConfig = {
-    pending: { label: 'Kutilmoqda', color: 'text-amber-600 bg-amber-500/10 border-amber-200/20', icon: Clock, gradient: 'from-amber-500/20 to-orange-500/20', desc: 'Mijoz buyurtma berdi' },
-    confirmed: { label: 'Tasdiqlandi', color: 'text-blue-600 bg-blue-500/10 border-blue-200/20', icon: CheckCircle2, gradient: 'from-blue-500/20 to-indigo-500/20', desc: 'Admin tomonidan tasdiqlandi' },
-    processing: { label: 'Tayyorlanmoqda', color: 'text-purple-600 bg-purple-500/10 border-purple-200/20', icon: Package, gradient: 'from-purple-500/20 to-pink-500/20', desc: 'Qadoqlash jarayoni' },
-    shipped: { label: 'Yetkazilmoqda', color: 'text-cyan-600 bg-cyan-500/10 border-cyan-200/20', icon: Truck, gradient: 'from-cyan-500/20 to-teal-500/20', desc: 'Kuryerga topshirildi' },
-    delivered: { label: 'Yetkazildi', color: 'text-emerald-600 bg-emerald-500/10 border-emerald-200/20', icon: PackageCheck, gradient: 'from-emerald-500/20 to-green-500/20', desc: 'Muvaffaqiyatli yakunlandi' },
-    cancelled: { label: 'Bekor qilindi', color: 'text-red-600 bg-red-500/10 border-red-200/20', icon: PackageX, gradient: 'from-red-500/20 to-rose-500/20', desc: 'Buyurtma bekor qilindi' },
+    CREATED: { label: 'Kutilmoqda', color: 'text-amber-600 bg-amber-500/10 border-amber-200/20', icon: Clock, gradient: 'from-amber-500/20 to-orange-500/20', desc: 'Mijoz buyurtma berdi' },
+    PAID: { label: "To'landi", color: 'text-blue-600 bg-blue-500/10 border-blue-200/20', icon: CheckCircle2, gradient: 'from-blue-500/20 to-indigo-500/20', desc: 'Buyurtma uchun to\'lov qilindi' },
+    ESCROW_HOLD: { label: 'Safekeeping', color: 'text-purple-600 bg-purple-500/10 border-purple-200/20', icon: ShieldCheck, gradient: 'from-purple-500/20 to-pink-500/20', desc: 'Pul xavfsiz saqlanmoqda' },
+    DELIVERED: { label: 'Yetkazildi', color: 'text-cyan-600 bg-cyan-500/10 border-cyan-200/20', icon: Truck, gradient: 'from-cyan-500/20 to-teal-500/20', desc: 'Mahsulot mijozga yetkazildi' },
+    CONFIRMED: { label: 'Qabul qilindi', color: 'text-emerald-600 bg-emerald-500/10 border-emerald-200/20', icon: PackageCheck, gradient: 'from-emerald-500/20 to-green-500/20', desc: 'Mijoz mahsulotni qabul qildi' },
+    COMPLETED: { label: 'Yakunlandi', color: 'text-green-600 bg-green-500/10 border-green-200/20', icon: CheckCircle2, gradient: 'from-green-500/20 to-lime-500/20', desc: 'Buyurtma muvaffaqiyatli yakunlandi' },
+    CANCELLED: { label: 'Bekor qilindi', color: 'text-red-600 bg-red-500/10 border-red-200/20', icon: AlertTriangle, gradient: 'from-red-500/20 to-rose-500/20', desc: 'Buyurtma bekor qilindi' },
 };
 
 export default function OrderDetail() {
@@ -342,18 +344,19 @@ export default function OrderDetail() {
                                 <div className="absolute top-[15px] left-0 right-0 h-1 bg-zinc-100 dark:bg-zinc-800 rounded-full -z-0" />
                                 <div
                                     className="absolute top-[15px] left-0 h-1 bg-indigo-600 rounded-full -z-0 transition-all duration-1000"
-                                    style={{ width: `${(['pending', 'confirmed', 'processing', 'shipped', 'delivered'].indexOf(order.status) / 4) * 100}%` }}
+                                    style={{ width: `${(['CREATED', 'PAID', 'ESCROW_HOLD', 'DELIVERED', 'CONFIRMED', 'COMPLETED'].indexOf(order.status) / 5) * 100}%` }}
                                 />
 
                                 <div className="flex justify-between relative z-10">
                                     {[
-                                        { key: 'pending', icon: Clock, label: 'Kutilmoqda' },
-                                        { key: 'confirmed', icon: CheckCircle2, label: 'Tasdiqlandi' },
-                                        { key: 'processing', icon: Package, label: 'Tayyorlanmoqda' },
-                                        { key: 'shipped', icon: Truck, label: 'Yo\'lda' },
-                                        { key: 'delivered', icon: PackageCheck, label: 'Yetkazildi' }
+                                        { key: 'CREATED', icon: Clock, label: 'Kutilmoqda' },
+                                        { key: 'PAID', icon: CheckCircle2, label: "To'landi" },
+                                        { key: 'ESCROW_HOLD', icon: ShieldCheck, label: 'Safekeeping' },
+                                        { key: 'DELIVERED', icon: Truck, label: 'Yetkazildi' },
+                                        { key: 'CONFIRMED', icon: PackageCheck, label: 'Qabul qilindi' },
+                                        { key: 'COMPLETED', icon: CheckCircle2, label: 'Yakunlandi' }
                                     ].map((step, idx) => {
-                                        const currentStatusIdx = ['pending', 'confirmed', 'processing', 'shipped', 'delivered'].indexOf(order.status);
+                                        const currentStatusIdx = ['CREATED', 'PAID', 'ESCROW_HOLD', 'DELIVERED', 'CONFIRMED', 'COMPLETED'].indexOf(order.status);
                                         const isCompleted = currentStatusIdx >= idx;
                                         const isCurrent = order.status === step.key;
 

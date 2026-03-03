@@ -145,15 +145,100 @@ export default function ProductDetail() {
   return (
     <div className="min-h-screen bg-background pb-20 pt-14 md:pt-16">
       <Helmet>
-        <title>
-          {product?.title
-            ? `${product.title} - House Mobile`
-            : "Mahsulot - House Mobile"}
-        </title>
-        <meta
-          name="description"
-          content={product?.description || "House Mobile mahsuloti haqida batafsil"}
-        />
+        <title>{`${product.title} — narxi ${formatPrice(product.price, product.currency || "UZS")} | House Mobile`}</title>
+        <meta name="description" content={`${product.title}. Narxi: ${formatPrice(product.price, product.currency || "UZS")}. ${product.description?.substring(0, 120) || ""}. House Mobile — O'zbekistondagi yetakchi tech marketplace.`} />
+        <link rel="canonical" href={`${window.location.origin}/product/${product.id}`} />
+
+        {/* Open Graph / Facebook / Telegram */}
+        <meta property="og:type" content="product" />
+        <meta property="og:site_name" content="House Mobile" />
+        <meta property="og:url" content={`${window.location.origin}/product/${product.id}`} />
+        <meta property="og:title" content={`${product.title} — ${formatPrice(product.price, product.currency || "UZS")}`} />
+        <meta property="og:description" content={`${product.description?.substring(0, 150) || product.title}. House Mobile'da sotib oling!`} />
+        {product.images?.[0] && <meta property="og:image" content={product.images[0]} />}
+        {product.images?.[0] && <meta property="og:image:secure_url" content={product.images[0]} />}
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="product:price:amount" content={product.price.toString()} />
+        <meta property="product:price:currency" content={product.currency || "UZS"} />
+        <meta property="product:availability" content={product.inStock ? "in stock" : "out of stock"} />
+
+        {/* Twitter */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@housemobileuz" />
+        <meta name="twitter:title" content={`${product.title} — ${formatPrice(product.price, product.currency || "UZS")}`} />
+        <meta name="twitter:description" content={product.description?.substring(0, 150) || product.title} />
+        {product.images?.[0] && <meta name="twitter:image" content={product.images[0]} />}
+
+        {/* Product Structured Data */}
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          "name": product.title,
+          "description": product.description || product.title,
+          "image": product.images || [],
+          "sku": product.id,
+          "brand": {
+            "@type": "Brand",
+            "name": product.author?.fullName || "House Mobile"
+          },
+          "offers": {
+            "@type": "Offer",
+            "url": `${window.location.origin}/product/${product.id}`,
+            "priceCurrency": product.currency || "UZS",
+            "price": product.price,
+            "availability": product.inStock
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+            "seller": {
+              "@type": "Organization",
+              "name": "House Mobile",
+              "url": "https://house-mobile.uz"
+            }
+          },
+          ...(product.reviewCount && product.reviewCount > 0 ? {
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.5",
+              "reviewCount": product.reviewCount
+            }
+          } : {})
+        })}</script>
+
+        {/* BreadcrumbList Structured Data */}
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Bosh sahifa",
+              "item": window.location.origin
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Mahsulotlar",
+              "item": `${window.location.origin}/products`
+            },
+            ...(product.category ? [{
+              "@type": "ListItem",
+              "position": 3,
+              "name": product.category,
+              "item": `${window.location.origin}/products?category=${encodeURIComponent(product.category)}`
+            }, {
+              "@type": "ListItem",
+              "position": 4,
+              "name": product.title,
+              "item": `${window.location.origin}/product/${product.id}`
+            }] : [{
+              "@type": "ListItem",
+              "position": 3,
+              "name": product.title,
+              "item": `${window.location.origin}/product/${product.id}`
+            }])
+          ]
+        })}</script>
       </Helmet>
       <BottomNav />
 

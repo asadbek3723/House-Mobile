@@ -1,0 +1,29 @@
+{
+    "platform_name": "House Mobile",
+    "description": "O'zbekistonda smartfonlar uchun ijtimoiy savdo platformasi.",
+    "navigation": {
+        "home": "Bosh sahifa: Mahsulotlar, reels, hikoyalar lenti",
+        "search": "Qidiruv: Yuqoridagi lupa belgisi",
+        "cart": "Savatcha: Pastki navigatsiya paneli, savatcha ikonkasi",
+        "reels": "Reels/Videolar: Pastki navigatsiya, play ikonkasi",
+        "profile": "Profil: Pastki navigatsiya, o'ng burchak"
+    },
+    "features": {
+        "my_orders": "Profil -> Buyurtmalarim -> /my-orders",
+        "favorites": "Profil -> Sevimlilar -> /favorites",
+        "edit_profile": "Profil -> Profilni tahrirlash",
+        "settings": "Profil -> Sozlamalar"
+    },
+    "settings": {
+        "language": "Profil -> Sozlamalar -> Til (Language)",
+        "telegram": "Profil -> Sozlamalar -> Telegramni ulash"
+    },
+    "applications": {
+        "seller": "Profil -> Sotuvchiga ariza -> /apply-seller",
+        "blogger": "Profil -> Blogerlikga ariza -> /apply-blogger"
+    },
+    "support": {
+        "telegram_bot": "Telegramda @housemobile_bot",
+        "help_center": "Profil -> Sozlamalar -> Yordam markazi"
+    }
+}

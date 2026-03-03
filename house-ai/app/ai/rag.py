@@ -114,33 +114,29 @@ class RAGPipeline:
         return result
 
     def _format_product_context(self, products: List[Dict]) -> str:
-        """Format product results as context for LLM."""
-        parts = ["Product Information:"]
+        """Format product results as compact context for LLM."""
+        parts = ["Products:"]
         for p in products:
             parts.append(
-                f"- {p.get('name', 'Unknown')} ({p.get('brand', '')}): "
-                f"Price: {p.get('price', 'N/A')}, "
-                f"CPU: {p.get('cpu', 'N/A')}, "
-                f"RAM: {p.get('ram', 'N/A')}, "
-                f"Camera: {p.get('camera', 'N/A')}, "
-                f"Battery: {p.get('battery', 'N/A')}, "
-                f"Gaming Score: {p.get('gaming_score', 'N/A')}/10, "
-                f"Value Score: {p.get('value_score', 'N/A')}/10"
+                f"[{p.get('brand', 'Brand')}] {p.get('name', 'Name')} | "
+                f"Price: {p.get('price', 'N/A')} | "
+                f"CPU: {p.get('cpu', 'N/A')} | "
+                f"RAM: {p.get('ram', 'N/A')} | "
+                f"Cam: {p.get('camera', 'N/A')} | "
+                f"Bat: {p.get('battery', 'N/A')} | "
+                f"Scores: Gaming={p.get('gaming_score', 'N/A')}/10, Value={p.get('value_score', 'N/A')}/10"
             )
         return "\n".join(parts)
 
     def _format_blog_context(self, posts: List[Dict]) -> str:
-        """Format blog post results as context for LLM."""
-        parts = ["Blog/Article Information:"]
+        """Format blog post results as compact context for LLM."""
+        parts = ["Articles:"]
         for post in posts:
             content = post.get("content", "")
-            # Truncate long content
-            if len(content) > 500:
-                content = content[:500] + "..."
-            parts.append(
-                f"- Title: {post.get('title', 'Unknown')}\n"
-                f"  Content: {content}"
-            )
+            # Truncate content more aggressively for tokens
+            if len(content) > 300:
+                content = content[:300] + "..."
+            parts.append(f"- {post.get('title', 'Unknown')}: {content}")
         return "\n".join(parts)
 
     async def _generate_response(

@@ -12,8 +12,12 @@ import {
     ArrowLeft,
     MessageSquare,
     X,
-    Info
+    Info,
+    ShieldCheck,
+    AlertTriangle,
+    CheckCircle2
 } from "lucide-react";
+import { escrowService } from "@/services/api/escrow";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,16 +29,22 @@ import {
     Dialog,
     DialogContent,
     DialogTitle,
+    DialogHeader,
+    DialogFooter,
+    DialogDescription,
 } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 
 const ORDER_STATUSES = {
-    pending: { label: "Yig'ilyabdi", icon: Package, color: "text-amber-600 bg-amber-50" },
-    confirmed: { label: "Tasdiqlandi", icon: CheckCircle, color: "text-blue-600 bg-blue-50" },
-    processing: { label: "Tayyorlanmoqda", icon: Clock, color: "text-purple-600 bg-purple-50" },
-    shipped: { label: "Yo'lda", icon: Truck, color: "text-indigo-600 bg-indigo-50" },
-    delivered: { label: "Yetkazildi", icon: CheckCircle, color: "text-green-600 bg-green-50" },
-    cancelled: { label: "Bekor qilindi", icon: X, color: "text-red-600 bg-red-50" },
+    CREATED: { label: "Yig'ilyabdi", icon: Package, color: "text-amber-600 bg-amber-50" },
+    PAID: { label: "To'landi", icon: CheckCircle, color: "text-blue-600 bg-blue-50" },
+    ESCROW_HOLD: { label: "Safekeeping", icon: ShieldCheck, color: "text-emerald-600 bg-emerald-50" },
+    DELIVERED: { label: "Yetkazildi", icon: Truck, color: "text-indigo-600 bg-indigo-50" },
+    CONFIRMED: { label: "Qabul qilindi", icon: CheckCircle2, color: "text-green-600 bg-green-50" },
+    DISPUTE: { label: "Muammo", icon: AlertTriangle, color: "text-red-600 bg-red-50" },
+    REFUNDED: { label: "Qaytarildi", icon: X, color: "text-zinc-600 bg-zinc-50" },
+    COMPLETED: { label: "Yakunlandi", icon: CheckCircle, color: "text-green-700 bg-green-100" },
 };
 
 export default function MyOrders() {
@@ -179,12 +189,13 @@ export default function MyOrders() {
                                         <div
                                             className={cn(
                                                 "h-full transition-all duration-500",
-                                                order.status === 'delivered' ? "bg-green-500 w-full" :
-                                                    order.status === 'cancelled' ? "bg-red-500 w-full" :
-                                                        order.status === 'shipped' ? "bg-indigo-500 w-3/4" :
-                                                            order.status === 'processing' ? "bg-purple-500 w-1/2" :
-                                                                order.status === 'confirmed' ? "bg-blue-500 w-1/4" :
-                                                                    "bg-amber-500 w-[10%]"
+                                                order.status === 'COMPLETED' || order.status === 'CONFIRMED' ? "bg-green-500 w-full" :
+                                                    order.status === 'DELIVERED' ? "bg-indigo-500 w-[85%]" :
+                                                        order.status === 'ESCROW_HOLD' ? "bg-emerald-500 w-2/3" :
+                                                            order.status === 'PAID' ? "bg-blue-500 w-1/3" :
+                                                                order.status === 'REFUNDED' ? "bg-red-500 w-full" :
+                                                                    order.status === 'DISPUTE' ? "bg-red-400 w-full grayscale" :
+                                                                        "bg-amber-500 w-[10%]"
                                             )}
                                         />
                                     </div>
@@ -246,17 +257,16 @@ export default function MyOrders() {
 
                                     {/* Steps */}
                                     {[
-                                        { s: 'confirmed', i: CheckCircle, l: "Tasdiq" },
-                                        { s: 'processing', i: Package, l: "Yig'im" },
-                                        { s: 'shipped', i: Truck, l: "Yo'lda" },
-                                        { s: 'delivered', i: CheckCircle, l: "Kutmoqda" }
+                                        { s: 'PAID', i: CheckCircle, l: "To'lov" },
+                                        { s: 'ESCROW_HOLD', i: ShieldCheck, l: "Safekeeping" },
+                                        { s: 'DELIVERED', i: Truck, l: "Yetkazish" },
+                                        { s: 'CONFIRMED', i: CheckCircle2, l: "Tasdiq" }
                                     ].map((step, idx) => {
                                         const isActive = (
-                                            (selectedOrder.status === 'delivered') ||
-                                            (selectedOrder.status === 'shipped' && idx <= 2) ||
-                                            (selectedOrder.status === 'processing' && idx <= 1) ||
-                                            (selectedOrder.status === 'confirmed' && idx === 0) ||
-                                            (selectedOrder.status === 'confirmed' && idx === 0)
+                                            (selectedOrder.status === 'CONFIRMED' || selectedOrder.status === 'COMPLETED') ||
+                                            (selectedOrder.status === 'DELIVERED' && idx <= 2) ||
+                                            (selectedOrder.status === 'ESCROW_HOLD' && idx <= 1) ||
+                                            (selectedOrder.status === 'PAID' && idx === 0)
                                         );
                                         const Icon = step.i;
 
@@ -359,12 +369,59 @@ export default function MyOrders() {
 
                             {/* Footer Actions */}
                             <div className="p-6 md:p-8 border-t border-border/50 bg-white dark:bg-black flex flex-col md:flex-row gap-3">
-                                <Button className="flex-1 rounded-full h-12 gap-2" variant="outline">
-                                    <MessageSquare className="h-4 w-4" />
-                                    Yordam kerakmi?
-                                </Button>
+                                {selectedOrder.status === 'DELIVERED' && (
+                                    <>
+                                        <Button
+                                            className="flex-1 rounded-full h-12 gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black"
+                                            onClick={async () => {
+                                                const res = await escrowService.confirmReceipt(selectedOrder.id);
+                                                if (res.success) {
+                                                    toast.success("Mahsulot tasdiqlandi! Pul do'konga o'tkazildi.");
+                                                    setDetailsOpen(false);
+                                                    fetchOrders();
+                                                } else {
+                                                    toast.error(res.error || "Xatolik yuz berdi");
+                                                }
+                                            }}
+                                        >
+                                            <CheckCircle2 className="h-5 w-5" />
+                                            Tasdiqlash (Escrow Release)
+                                        </Button>
+                                        <Button
+                                            className="flex-1 rounded-full h-12 gap-2 text-red-500 bg-red-50 hover:bg-red-100 border-red-100 font-bold"
+                                            variant="outline"
+                                            onClick={() => {
+                                                const reason = prompt("Muammoni qisqacha yozib qoldiring:");
+                                                if (reason) {
+                                                    escrowService.openDispute({
+                                                        orderId: selectedOrder.id,
+                                                        reason,
+                                                        evidenceUrls: []
+                                                    }).then(res => {
+                                                        if (res.success) {
+                                                            toast.warning("Muammo yuborildi. Adminlar uni o'rganib chiqishadi.");
+                                                            setDetailsOpen(false);
+                                                            fetchOrders();
+                                                        }
+                                                    });
+                                                }
+                                            }}
+                                        >
+                                            <AlertTriangle className="h-5 w-5" />
+                                            Muammo bor
+                                        </Button>
+                                    </>
+                                )}
+
+                                {selectedOrder.status !== 'DELIVERED' && (
+                                    <Button className="flex-1 rounded-full h-12 gap-2" variant="outline" onClick={() => navigate('/messages')}>
+                                        <MessageSquare className="h-4 w-4" />
+                                        Chat orqali yordam
+                                    </Button>
+                                )}
+
                                 <Button
-                                    className="flex-1 rounded-full h-12"
+                                    className="flex-[0.5] rounded-full h-12"
                                     onClick={() => setDetailsOpen(false)}
                                 >
                                     Yopish

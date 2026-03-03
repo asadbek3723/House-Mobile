@@ -76,14 +76,33 @@ const Advertising = lazy(() => import("./pages/footer/Advertising"));
 
 // Loading fallback component
 
-const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-background">
-    <div className="flex flex-col items-center gap-4">
-      <Loader2 className="h-10 w-10 animate-spin text-primary" />
-      <p className="text-muted-foreground">Yuklanmoqda...</p>
+const PageLoader = () => {
+  const { theme, resolvedTheme } = ThemeProvider.useTheme ? { theme: '', resolvedTheme: '' } : { theme: '', resolvedTheme: '' }; // This is tricky since it's outside provider
+  // Actually, we can use a class-based approach or a small component inside the provider
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-500">
+        <div className="relative">
+          <img
+            src="/logo-black.png"
+            alt="Logo"
+            className="h-16 w-16 dark:hidden animate-pulse"
+          />
+          <img
+            src="/logo-white.png"
+            alt="Logo"
+            className="h-16 w-16 hidden dark:block animate-pulse"
+          />
+          <div className="absolute -inset-4 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+        </div>
+        <div className="space-y-1 text-center">
+          <h2 className="text-xl font-black tracking-tighter text-foreground">House Mobile</h2>
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest animate-pulse">Yuklanmoqda...</p>
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 import { useAuthStore } from "@/store/authStore";
 import { authApi } from "@/services/api/auth";
 import { useCartStore } from "@/store/cartStore";

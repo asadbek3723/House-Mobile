@@ -14,6 +14,8 @@ import {
     PackageCheck,
     PackageX,
     RefreshCw,
+    ShieldCheck,
+    AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -51,12 +53,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { orderService } from "@/services/api/orders";
 
 const statusConfig = {
-    pending: { label: 'Kutilmoqda', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20', icon: Clock, desc: 'Mijoz buyurtma berdi va tasdiqlashni kutmoqda' },
-    confirmed: { label: 'Tasdiqlandi', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: CheckCircle2, desc: 'Buyurtma admin tomonidan tekshirildi' },
-    processing: { label: 'Tayyorlanmoqda', color: 'bg-purple-500/10 text-purple-600 border-purple-500/20', icon: Package, desc: 'Mahsulot qadoqlanmoqda' },
-    shipped: { label: 'Yetkazilmoqda', color: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20', icon: Truck, desc: 'Buyurtma kurerga topshirildi' },
-    delivered: { label: 'Yetkazildi', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: PackageCheck, desc: 'Mijoz mahsulotni qabul qilib oldi' },
-    cancelled: { label: 'Bekor qilindi', color: 'bg-red-500/10 text-red-600 border-red-500/20', icon: PackageX, desc: 'Buyurtma bekor qilingan' },
+    CREATED: { label: "Yig'ilyabdi", color: 'bg-amber-500/10 text-amber-600 border-amber-500/20', icon: Clock, desc: 'Yangi buyurtma' },
+    PAID: { label: "To'landi", color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: CheckCircle2, desc: "To'lov qabul qilindi" },
+    ESCROW_HOLD: { label: "Safekeeping", color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: ShieldCheck, desc: "Pul escrowda ushlab turilibdi" },
+    DELIVERED: { label: "Yetkazildi", color: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20', icon: Truck, desc: 'Mijozga yetkazildi' },
+    CONFIRMED: { label: "Qabul qilindi", color: 'bg-green-500/10 text-green-600 border-green-500/20', icon: PackageCheck, desc: 'Mijoz sifatni tasdiqladi' },
+    DISPUTE: { label: "Muammo (Dispute)", color: 'bg-red-500/10 text-red-600 border-red-500/20', icon: AlertTriangle, desc: 'Mijoz shikoyat qildi' },
+    REFUNDED: { label: "Qaytarildi", color: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20', icon: PackageX, desc: 'To\'lov qaytarildi' },
+    COMPLETED: { label: "Yakunlandi", color: 'bg-green-700/10 text-green-700 border-green-700/20', icon: CheckCircle2, desc: 'Bitim muvaffaqiyatli yopildi' },
 };
 
 export default function OrdersAdmin() {
@@ -183,10 +187,10 @@ export default function OrdersAdmin() {
                             <Tabs value={statusFilter} onValueChange={setStatusFilter} className="w-full lg:w-auto">
                                 <TabsList className="bg-zinc-100/50 dark:bg-zinc-800/50 p-1.5 h-14 rounded-2xl">
                                     <TabsTrigger value="all" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Barchasi</TabsTrigger>
-                                    <TabsTrigger value="pending" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Kutilayotgan</TabsTrigger>
-                                    <TabsTrigger value="processing" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Jarayonda</TabsTrigger>
-                                    <TabsTrigger value="shipped" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Yo'lda</TabsTrigger>
-                                    <TabsTrigger value="delivered" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Yakunlangan</TabsTrigger>
+                                    <TabsTrigger value="CREATED" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Yangi</TabsTrigger>
+                                    <TabsTrigger value="ESCROW_HOLD" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Escrow</TabsTrigger>
+                                    <TabsTrigger value="DELIVERED" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Yetkazilgan</TabsTrigger>
+                                    <TabsTrigger value="DISPUTE" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg text-red-500">Muammoli</TabsTrigger>
                                 </TabsList>
                             </Tabs>
                             <div className="relative w-full lg:w-[400px] group">
@@ -225,7 +229,7 @@ export default function OrdersAdmin() {
                                             </TableRow>
                                         ) : (
                                             filteredOrders.map((order: any) => {
-                                                const cfg = statusConfig[order.status as keyof typeof statusConfig] || statusConfig.pending;
+                                                const cfg = statusConfig[order.status as keyof typeof statusConfig] || statusConfig.CREATED;
                                                 return (
                                                     <TableRow key={order.id} className="group hover:bg-zinc-50 dark:hover:bg-zinc-800/20 transition-colors border-zinc-100 dark:border-zinc-800">
                                                         <TableCell className="py-4 font-mono font-black text-sm text-[#3C50E0]">

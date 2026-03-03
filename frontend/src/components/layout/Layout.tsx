@@ -13,12 +13,14 @@ import { AiChatBubble } from "@/components/ai-chat/AiChatBubble";
 import { AiChatWindow } from "@/components/ai-chat/AiChatWindow";
 import { useAiChatStore } from "@/store/aiChatStore";
 
+import { Footer } from "@/components/layout/Footer";
+
 export const Layout = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const isMobile = useIsMobile();
     const isReelsPage = location.pathname === "/reels";
-    const { isCollapsed } = useSidebarStore();
+    const { isCollapsed, toggleCollapsed } = useSidebarStore();
     const isAiChatOpen = useAiChatStore((s) => s.isOpen);
 
     // Bottom Nav Routes Order for swiping
@@ -61,9 +63,16 @@ export const Layout = () => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
+    // Force sidebar to icon-only on Reels page (Instagram style)
+    useEffect(() => {
+        if (isReelsPage && !isCollapsed) {
+            toggleCollapsed();
+        }
+    }, [isReelsPage]);
+
     return (
         <div className="min-h-[100dvh] bg-background text-foreground">
-            {(!isReelsPage || !isMobile) && <Header />}
+            <Header />
 
             <Sidebar />
 
@@ -71,7 +80,7 @@ export const Layout = () => {
                 "transition-all duration-300 ease-in-out",
                 !isReelsPage
                     ? "min-h-[calc(100dvh-64px)] pt-16 pb-16 md:pb-8"
-                    : "h-[100dvh] md:h-screen pt-0 md:pt-16 overflow-hidden",
+                    : "h-screen pt-16 overflow-hidden",
                 !isMobile && (isCollapsed ? "pl-[72px]" : "pl-64"),
                 isMobile && isReelsPage && "pb-0" // Remove bottom padding for mobile reels
             )}>
@@ -110,7 +119,7 @@ export const Layout = () => {
             <AiChatWindow />
 
             {/* Mobile Bottom Nav — hide when AI chat is open */}
-            {!isAiChatOpen && <BottomNav isReelsPage={isReelsPage} />}
+            {!isAiChatOpen && !(isReelsPage && isMobile) && <BottomNav isReelsPage={isReelsPage} />}
         </div>
     );
 };

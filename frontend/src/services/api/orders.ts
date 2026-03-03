@@ -37,7 +37,7 @@ export interface Order {
   notes?: string;
   totalAmount: number;
   currency: string;
-  status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: 'CREATED' | 'PAID' | 'ESCROW_HOLD' | 'DELIVERED' | 'CONFIRMED' | 'DISPUTE' | 'REFUNDED' | 'COMPLETED';
   createdAt: string;
   updatedAt: string;
   user?: {
@@ -75,7 +75,7 @@ export const orderService = {
         notes: combinedNotes,
         total_amount: orderData.totalAmount,
         currency: orderData.currency,
-        status: 'pending',
+        status: 'CREATED',
       }])
       .select()
       .single();
@@ -247,14 +247,14 @@ export const orderService = {
       throw new Error("Bu buyurtma sizga tegishli emas");
     }
 
-    if (order.status !== 'pending') {
-      throw new Error("Faqat kutilayotgan buyurtmalarni bekor qilish mumkin");
+    if (order.status !== 'CREATED') {
+      throw new Error("Faqat yangi buyurtmalarni bekor qilish mumkin");
     }
 
     const { error } = await supabase
       .from('orders')
       .update({
-        status: 'cancelled',
+        status: 'REFUNDED', // If cancelled, we mark as refunded/void
         updated_at: new Date().toISOString()
       })
       .eq('id', orderId);
@@ -457,11 +457,11 @@ export const orderService = {
     };
 
     data?.forEach(order => {
-      if (order.status === 'pending') stats.pending++;
-      if (order.status === 'processing' || order.status === 'confirmed' || order.status === 'shipped') stats.processing++;
-      if (order.status === 'delivered') stats.delivered++;
-      if (order.status === 'cancelled') stats.cancelled++;
-      if (order.status !== 'cancelled') {
+      if (order.status === 'CREATED' || order.status === 'PAID') stats.pending++;
+      if (order.status === 'ESCROW_HOLD' || order.status === 'DELIVERED') stats.processing++;
+      if (order.status === 'CONFIRMED' || order.status === 'COMPLETED') stats.delivered++;
+      if (order.status === 'REFUNDED') stats.cancelled++;
+      if (order.status !== 'REFUNDED') {
         stats.totalRevenue += Number(order.total_amount) || 0;
       }
     });

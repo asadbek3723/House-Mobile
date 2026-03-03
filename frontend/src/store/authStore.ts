@@ -3,7 +3,7 @@ import { authApi } from "@/services/api/auth";
 import { useCartStore } from "./cartStore";
 import { useFavoritesStore } from "./favoritesStore";
 import { sessionStorage as sessionStorageUtil } from "@/lib/sessionStorage";
-import { referralService } from "@/services/api/referral";
+import { affiliateService } from "@/services/api/referral";
 import type { User } from "@/types/auth";
 
 interface AuthState {
@@ -46,10 +46,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     const response = await authApi.register({ name, username, phone, email, password, referral_code: referralCode });
     authApi.saveAuth(response);
 
-    // Link referral if code provided
+    // Link referral if code provided (with anti-fraud)
     if (referralCode) {
       try {
-        await referralService.registerReferral(referralCode, response.user.id);
+        const result = await affiliateService.registerReferral(referralCode, response.user.id);
+        if (!result.success) {
+          console.warn("Referral registration issue:", result.error);
+        }
       } catch (error) {
         console.error("Failed to register referral:", error);
         // We don't throw here to avoid failing the whole registration

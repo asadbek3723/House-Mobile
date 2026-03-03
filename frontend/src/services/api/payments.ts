@@ -156,7 +156,7 @@ export const paymentService = {
 
       if (error) throw error;
 
-      return ['paid', 'confirmed', 'processing', 'shipped', 'delivered'].includes(data.status);
+      return ['PAID', 'ESCROW_HOLD', 'DELIVERED', 'CONFIRMED', 'COMPLETED'].includes(data.status);
     } catch (error) {
       logger.error('Payment status check failed:', error);
       return false;

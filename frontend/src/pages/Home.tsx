@@ -17,6 +17,7 @@ import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { supabase } from "@/lib/supabase";
 import { useDebounce } from "@/hooks/useDebounce";
 import { searchService } from "@/services/api/searchService";
+import { Helmet } from "react-helmet-async";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -115,6 +116,14 @@ export default function Home() {
 
   return (
     <>
+      <Helmet>
+        <title>House Mobile - Smartfonlar, Noutbuklar va Smart Watchlar</title>
+        <meta name="description" content="House Mobile - O'zbekistondagi eng zamonaviy smartfonlar, noutbuklar va smart watchlar do'koni. Apple, Samsung, Xiaomi va boshqa brendlar." />
+        <meta property="og:title" content="House Mobile - Smartfonlar, Noutbuklar va Smart Watchlar" />
+        <meta property="og:description" content="Eng so'nggi texnologiyalar va hamyonbop narxlar. House Mobile - sizning smartfon, noutbuk va smart watch hamrohingiz." />
+        <meta property="og:image" content={`${window.location.origin}/og-image.png`} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </Helmet>
       <div className="md:hidden">
         <StoriesSection />
       </div>

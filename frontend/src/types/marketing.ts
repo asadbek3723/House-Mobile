@@ -16,14 +16,22 @@ export interface TelegramUser {
     updated_at: string;
 }
 
+// ============================================
+// AFFILIATE MARKETING TYPES
+// ============================================
+
 export interface Referral {
     id: string;
     referrer_id: string;
     referred_user_id: string | null;
     referral_code: string;
-    status: 'pending' | 'registered' | 'completed';
-    reward_amount: number;
-    reward_currency: string;
+    status: 'pending' | 'registered' | 'phone_verified' | 'active' | 'expired' | 'flagged';
+    registration_bonus: number;
+    bonus_activated: boolean;
+    phone_verified: boolean;
+    device_fingerprint?: string;
+    ip_address?: string;
+    commission_expires_at?: string;
     first_order_id?: string;
     created_at: string;
     completed_at?: string;
@@ -39,14 +47,84 @@ export interface Referral {
 
 export interface ReferralSettings {
     id: string;
-    reward_type: 'fixed' | 'percentage';
-    reward_value: number;
-    min_purchase_amount: number;
-    max_rewards_per_user: number;
+    registration_bonus: number;
+    min_activation_order: number;
+    commission_duration_months: number;
+    max_referrals_per_day: number;
+    min_balance_to_use: number;
+    max_discount_percent: number;
+    cookie_duration_days: number;
     is_active: boolean;
     updated_at: string;
     updated_by?: string;
 }
+
+export interface AffiliateBalance {
+    pending_bonus: number;
+    active_bonus: number;
+    commission_balance: number;
+    total_earned: number;
+    total_spent: number;
+    available: number;
+}
+
+export interface CommissionTransaction {
+    id: string;
+    referral_id: string;
+    order_id: string;
+    referrer_id: string;
+    referred_user_id: string;
+    order_amount: number;
+    product_category: string;
+    commission_rate: number;
+    commission_amount: number;
+    is_first_order: boolean;
+    status: 'pending' | 'completed' | 'reversed' | 'expired';
+    created_at: string;
+    completed_at?: string;
+    reversed_at?: string;
+    reversal_reason?: string;
+    referred_user_name?: string;
+}
+
+export interface CommissionRate {
+    id: string;
+    category: string;
+    first_order_rate: number;
+    recurring_rate: number;
+    is_active: boolean;
+}
+
+export interface FraudLog {
+    id: string;
+    user_id: string;
+    event_type: 'self_referral' | 'duplicate_device' | 'rate_limit_exceeded' | 'duplicate_card' | 'suspicious_order' | 'manual_flag' | 'bonus_abuse';
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    details: Record<string, unknown>;
+    ip_address?: string;
+    device_fingerprint?: string;
+    is_resolved: boolean;
+    resolved_by?: string;
+    resolved_at?: string;
+    resolution_notes?: string;
+    created_at: string;
+}
+
+export interface AffiliateDashboard {
+    balance: AffiliateBalance;
+    referrals: {
+        total_invited: number;
+        pending: number;
+        phone_verified: number;
+        active: number;
+        flagged: number;
+    };
+    recent_commissions: CommissionTransaction[];
+}
+
+// ============================================
+// EXISTING TYPES (unchanged)
+// ============================================
 
 export interface Badge {
     id: string;

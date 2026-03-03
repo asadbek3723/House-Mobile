@@ -21,21 +21,22 @@ from app.models.response_models import (
 )
 from app.dependencies import (
     get_llm, get_supabase, get_redis, get_search, get_currency,
-    get_current_user,
+    get_current_user, get_orchestrator,
 )
 from app.services.llm_service import LLMService
 from app.services.supabase_service import SupabaseService
 from app.services.redis_service import RedisService
 from app.services.search_service import SearchService
 from app.services.currency_service import CurrencyService
-from app.ai.intent import classify_intent
-from app.ai.emotion import detect_emotion, get_tone_instruction
-from app.ai.language import process_language, get_language_instruction
+from app.ai.orchestrator import AIOrchestrator
+from app.ai.emotion import get_tone_instruction
+from app.ai.language import get_language_instruction
 from app.ai.memory import MemoryManager
+from app.ai.rag import RAGPipeline
+from app.ai.utils import load_platform_guide
 from app.ai.cost_control import CostController
 from app.ai.recommend import RecommendationEngine
 from app.ai.compare import ComparisonEngine
-from app.ai.rag import RAGPipeline
 from app.middleware import detect_prompt_injection
 
 logger = logging.getLogger("house_ai")
@@ -60,54 +61,7 @@ BASE_SYSTEM_PROMPT = (
     "- For platform navigation questions, give exact step-by-step instructions\n"
 )
 
-PLATFORM_KNOWLEDGE_PROMPT = """
-## House Mobile Platform Guide
-
-House Mobile — O'zbekistonda smartfonlar uchun ijtimoiy savdo platformasi.
-
-### Asosiy Navigatsiya / Navigation
-- **Bosh sahifa (Home)**: Mahsulotlar, reels/videolar, hikoyalar lenti
-- **Qidiruv (Search)**: Yuqoridagi qidiruv paneli (lupa belgisi) — mahsulot va sotuvchilarni qidirish
-- **Savatcha (Cart)**: Pastki navigatsiya paneli, savatcha ikonkasi
-- **Reels/Videolar**: Pastki navigatsiya, play ikonkasi
-- **Profil (Profile)**: Pastki navigatsiya, eng o'ng ikonka
-
-### Profil Menyusi Funksiyalari / Profile Menu
-- **Buyurtmalarim (My Orders)** → Profil → "Buyurtmalarim" → /my-orders
-- **Sevimlilar (Favorites)** → Profil → "Sevimlilar" → /favorites
-- **Profilni tahrirlash (Edit Profile)** → Profil → "Profilni tahrirlash"
-- **Sozlamalar (Settings)** → Profil → "Sozlamalar"
-
-### Tilni O'zgartirish / Language Change
-- Yo'l: Profil → Sozlamalar → Til (Language) bo'limi
-- Qo'llab-quvvatlanadigan tillar: O'zbek, Русский, English
-
-### Sotuvchiga Ariza / Become a Seller
-- Profil menyusi → "Sotuvchiga ariza" tugmasi → /apply-seller sahifasi
-- Ariza formasini to'ldiring
-
-### Blogerlikga Ariza / Become a Blogger
-- Profil menyusi → "Blogerlikga ariza" tugmasi → /apply-blogger sahifasi
-- Ariza formasini to'ldiring
-
-### Telegram Bog'lash / Account Linking
-- Profil → Sozlamalar → "Telegramni ulash"
-
-### Yon Panel / Sidebar & Messages
-- O'ngga suring yoki menyu ikonkasini bosing
-- Chat/xabarlar, bildirishnomalar mavjud
-
-### Buyurtma Holati / Order Status
-- Profil → Buyurtmalarim → /my-orders
-- Holatlari: Kutilmoqda → Tasdiqlandi → Tayyorlanmoqda → Yetkazilmoqda → Yetkazildi
-
-### Mahsulot Joylash / Upload Product (Sellers only)
-- Profil → Sotuvchi paneli yoki /upload-product
-
-### Qo'llab-Quvvatlash / Support
-- Telegram: /start buyrug'i orqali bot bilan bog'laning
-- Profil → Sozlamalar → Yordam markazi
-"""
+# ... Guide is now loaded dynamically from utils
 
 
 # ── Chat Endpoint (REST) ────────────────────────────────────
@@ -116,6 +70,7 @@ House Mobile — O'zbekistonda smartfonlar uchun ijtimoiy savdo platformasi.
 async def chat(
     request: ChatRequest,
     llm: LLMService = Depends(get_llm),
+    orchestrator: AIOrchestrator = Depends(get_orchestrator),
     supabase: SupabaseService = Depends(get_supabase),
     redis: RedisService = Depends(get_redis),
     search: SearchService = Depends(get_search),
@@ -148,43 +103,36 @@ async def chat(
                     session_id=session_id,
                 )
 
-        # 3. Language processing
-        corrected_text, language = await process_language(
-            request.message,
-            override=request.language,
-            llm_service=llm,
-        )
-
-        # 4. Intent classification
-        intent, intent_conf = await classify_intent(corrected_text, llm)
-
-        # 5. Emotion detection
-        emotion, emotion_conf = detect_emotion(corrected_text)
-
-        # 6. Memory context
+        # 3. Consolidated Orchestration Analysis
+        # Fetch summary/context first to pass it to analysis if needed
         memory = MemoryManager(redis, supabase, llm, settings)
         context = await memory.get_context(session_id)
+        
+        analysis = await orchestrator.analyze_request(request.message)
+        
+        corrected_text = analysis["corrected_text"]
+        language = analysis["language"]
+        intent = analysis["intent"]
+        emotion = analysis["emotion"]
+        tokens_used_analysis = analysis["tokens_used"]
 
-        # 6b. Fetch user profile for personalization (non-blocking)
+        personalization_context = ""
         user_profile = None
         if user_id:
             try:
                 user_profile = await supabase.get_user_profile(user_id)
+                if user_profile:
+                    name = user_profile.get("full_name") or user_profile.get("username", "")
+                    order_count = user_profile.get("order_count", 0)
+                    role = user_profile.get("role", "user")
+                    if name:
+                        personalization_context += f"\nUser's name: {name}. Address them personally when appropriate."
+                    if order_count > 0:
+                        personalization_context += f"\nThis user has made {order_count} previous orders — they are an experienced buyer."
+                    if role in ("seller", "blogger"):
+                        personalization_context += f"\nUser is a {role} on the platform."
             except Exception:
-                pass  # Personalization is optional — never fail the request
-
-        # 7. Build system prompt
-        personalization_context = ""
-        if user_profile:
-            name = user_profile.get("full_name") or user_profile.get("username", "")
-            order_count = user_profile.get("order_count", 0)
-            role = user_profile.get("role", "user")
-            if name:
-                personalization_context += f"\nUser's name: {name}. Address them personally when appropriate."
-            if order_count > 0:
-                personalization_context += f"\nThis user has made {order_count} previous orders — they are an experienced buyer."
-            if role in ("seller", "blogger"):
-                personalization_context += f"\nUser is a {role} on the platform."
+                pass  # Personalization is optional
 
         system_prompt = (
             BASE_SYSTEM_PROMPT
@@ -345,14 +293,14 @@ async def chat(
             # Platform navigation / how-to — inject full platform knowledge
             platform_system = (
                 BASE_SYSTEM_PROMPT
-                + PLATFORM_KNOWLEDGE_PROMPT
+                + load_platform_guide()
                 + "\n" + get_language_instruction(language) + "\n"
                 + get_tone_instruction(emotion) + "\n"
                 + "\nWhen answering how-to questions about the platform, "
                 "give clear step-by-step navigation instructions. "
                 "Always mention the exact menu path or URL."
             )
-            model = cost_ctrl.select_model(intent, intent_conf)
+            model = cost_ctrl.select_model(intent, 0.9) # High confidence from orchestrator
             messages = memory.build_messages(platform_system, context, corrected_text)
             result = await llm.complete(messages, model=model)
             response_text = result["content"]
@@ -360,7 +308,7 @@ async def chat(
 
         else:
             # General chat — use LLM with memory context
-            model = cost_ctrl.select_model(intent, intent_conf)
+            model = cost_ctrl.select_model(intent, 0.9) # High confidence from orchestrator
             messages = memory.build_messages(system_prompt, context, corrected_text)
             result = await llm.complete(messages, model=model)
             response_text = result["content"]
@@ -373,8 +321,9 @@ async def chat(
         await memory.check_and_summarize(session_id)
 
         # 11. Track token usage
-        if user_id and tokens_used > 0:
-            await cost_ctrl.track_usage(user_id, tokens_used, settings.LLM_MODEL_DEFAULT)
+        total_tokens = tokens_used + tokens_used_analysis
+        if user_id and total_tokens > 0:
+            await cost_ctrl.track_usage(user_id, total_tokens, settings.LLM_MODEL_DEFAULT)
 
         return ChatResponse(
             message=response_text,
@@ -385,7 +334,7 @@ async def chat(
             products=products,
             comparison=comparison,
             sources=sources,
-            tokens_used=tokens_used,
+            tokens_used=total_tokens,
             model_used=settings.LLM_MODEL_DEFAULT,
         )
 
@@ -407,6 +356,7 @@ async def chat(
 async def chat_stream(
     websocket: WebSocket,
     llm: LLMService = Depends(get_llm),
+    orchestrator: AIOrchestrator = Depends(get_orchestrator),
     supabase: SupabaseService = Depends(get_supabase),
     redis: RedisService = Depends(get_redis),
     search: SearchService = Depends(get_search),
@@ -442,10 +392,12 @@ async def chat_stream(
                 await websocket.send_json(StreamChunk(type="done").model_dump())
                 continue
 
-            # Process language, intent, emotion
-            corrected_text, language = await process_language(message)
-            intent, intent_conf = await classify_intent(corrected_text, llm)
-            emotion, _ = detect_emotion(corrected_text)
+            # Consolidated Analysis
+            analysis = await orchestrator.analyze_request(message)
+            corrected_text = analysis["corrected_text"]
+            language = analysis["language"]
+            intent = analysis["intent"]
+            emotion = analysis["emotion"]
 
             # Memory context
             memory = MemoryManager(redis, supabase, llm, settings)
@@ -465,7 +417,7 @@ async def chat_stream(
                 # Platform navigation — inject knowledge prompt, stream response
                 platform_system = (
                     BASE_SYSTEM_PROMPT
-                    + PLATFORM_KNOWLEDGE_PROMPT
+                    + load_platform_guide()
                     + "\n" + get_language_instruction(language) + "\n"
                     + get_tone_instruction(emotion) + "\n"
                     + "\nGive clear step-by-step navigation instructions. Always mention the exact menu path or URL."
@@ -510,7 +462,7 @@ async def chat_stream(
 
             else:
                 # General chat (and RECOMMENDATION/COMPARISON — keep as general LLM stream)
-                model = cost_ctrl.select_model(intent, intent_conf)
+                model = cost_ctrl.select_model(intent, 0.9) # High confidence from orchestrator
                 ws_messages = memory.build_messages(system_prompt, context, corrected_text)
                 async for chunk in llm.stream(ws_messages, model=model):
                     full_response += chunk

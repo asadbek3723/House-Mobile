@@ -1,7 +1,79 @@
 import { supabase } from "@/lib/supabase";
-import { Referral, ReferralSettings } from "@/types/marketing";
+import { antifraudService } from "./antifraud";
 
-export const referralService = {
+/**
+ * Affiliate Marketing Service
+ * Handles referral codes, balance management, commissions, and dashboard
+ */
+
+export interface AffiliateBalance {
+    pending_bonus: number;
+    active_bonus: number;
+    commission_balance: number;
+    total_earned: number;
+    total_spent: number;
+    available: number;
+}
+
+export interface CommissionTransaction {
+    id: string;
+    order_amount: number;
+    commission_rate: number;
+    commission_amount: number;
+    product_category: string;
+    is_first_order: boolean;
+    status: 'pending' | 'completed' | 'reversed' | 'expired';
+    created_at: string;
+    referred_user_name?: string;
+}
+
+export interface AffiliateReferral {
+    id: string;
+    referrer_id: string;
+    referred_user_id: string | null;
+    referral_code: string;
+    status: string;
+    registration_bonus: number;
+    bonus_activated: boolean;
+    phone_verified: boolean;
+    commission_expires_at: string | null;
+    created_at: string;
+    completed_at: string | null;
+    referred_user?: {
+        full_name: string;
+        avatar_url: string;
+    };
+}
+
+export interface AffiliateDashboard {
+    balance: AffiliateBalance;
+    referrals: {
+        total_invited: number;
+        pending: number;
+        phone_verified: number;
+        active: number;
+        flagged: number;
+    };
+    recent_commissions: CommissionTransaction[];
+}
+
+export interface AffiliateSettings {
+    id: string;
+    registration_bonus: number;
+    min_activation_order: number;
+    commission_duration_months: number;
+    max_referrals_per_day: number;
+    min_balance_to_use: number;
+    max_discount_percent: number;
+    cookie_duration_days: number;
+    is_active: boolean;
+}
+
+export const affiliateService = {
+    // ========================================
+    // REFERRAL CODE MANAGEMENT
+    // ========================================
+
     /**
      * Get current user's referral code (creates one if doesn't exist)
      */
@@ -9,7 +81,6 @@ export const referralService = {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("Not authenticated");
 
-        // Use the database function to get or create referral code
         const { data, error } = await supabase.rpc("get_or_create_referral_code", {
             p_user_id: user.id
         });
@@ -30,18 +101,115 @@ export const referralService = {
         return `${window.location.origin}/auth?ref=${code}`;
     },
 
+    // ========================================
+    // REFERRAL REGISTRATION (with Anti-Fraud)
+    // ========================================
+
     /**
-     * Get user's referral statistics
+     * Register a referred user with fraud detection
      */
-    async getMyReferralStats(): Promise<{
-        total: number;
-        pending: number;
-        completed: number;
-        earnings: number;
-        referrals: Referral[];
+    async registerReferral(referralCode: string, newUserId: string): Promise<{
+        success: boolean;
+        error?: string;
     }> {
+        try {
+            // Collect fraud prevention data
+            const fraudData = await antifraudService.collectFraudData();
+
+            // Call the master registration function
+            const { data, error } = await supabase.rpc("register_affiliate_referral", {
+                p_referral_code: referralCode,
+                p_new_user_id: newUserId,
+                p_device_fp: fraudData.deviceFingerprint,
+                p_ip: fraudData.ipAddress,
+                p_user_agent: fraudData.userAgent
+            });
+
+            if (error) {
+                console.error("Error registering referral:", error);
+                return { success: false, error: error.message };
+            }
+
+            const result = data as { success: boolean; error?: string };
+
+            // Clear saved referral code on success
+            if (result.success) {
+                sessionStorage.removeItem("pending_referral_code");
+            }
+
+            return result;
+        } catch (err) {
+            console.error("Referral registration failed:", err);
+            return { success: false, error: "Registration failed" };
+        }
+    },
+
+    // ========================================
+    // DASHBOARD & STATS
+    // ========================================
+
+    /**
+     * Get full affiliate dashboard data
+     */
+    async getDashboard(): Promise<AffiliateDashboard> {
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return { total: 0, pending: 0, completed: 0, earnings: 0, referrals: [] };
+        if (!user) {
+            return {
+                balance: { pending_bonus: 0, active_bonus: 0, commission_balance: 0, total_earned: 0, total_spent: 0, available: 0 },
+                referrals: { total_invited: 0, pending: 0, phone_verified: 0, active: 0, flagged: 0 },
+                recent_commissions: []
+            };
+        }
+
+        const { data, error } = await supabase.rpc("get_affiliate_dashboard", {
+            p_user_id: user.id
+        });
+
+        if (error) {
+            console.error("Error fetching dashboard:", error);
+            return {
+                balance: { pending_bonus: 0, active_bonus: 0, commission_balance: 0, total_earned: 0, total_spent: 0, available: 0 },
+                referrals: { total_invited: 0, pending: 0, phone_verified: 0, active: 0, flagged: 0 },
+                recent_commissions: []
+            };
+        }
+
+        return data as AffiliateDashboard;
+    },
+
+    /**
+     * Get user's affiliate balance only
+     */
+    async getMyBalance(): Promise<AffiliateBalance> {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return { pending_bonus: 0, active_bonus: 0, commission_balance: 0, total_earned: 0, total_spent: 0, available: 0 };
+
+        const { data, error } = await supabase
+            .from("affiliate_balances")
+            .select("*")
+            .eq("user_id", user.id)
+            .single();
+
+        if (error) {
+            return { pending_bonus: 0, active_bonus: 0, commission_balance: 0, total_earned: 0, total_spent: 0, available: 0 };
+        }
+
+        return {
+            pending_bonus: Number(data.pending_bonus) || 0,
+            active_bonus: Number(data.active_bonus) || 0,
+            commission_balance: Number(data.commission_balance) || 0,
+            total_earned: Number(data.total_earned) || 0,
+            total_spent: Number(data.total_spent) || 0,
+            available: (Number(data.active_bonus) || 0) + (Number(data.commission_balance) || 0)
+        };
+    },
+
+    /**
+     * Get my referred users list
+     */
+    async getMyReferrals(): Promise<AffiliateReferral[]> {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return [];
 
         const { data, error } = await supabase
             .from("referrals")
@@ -54,57 +222,80 @@ export const referralService = {
             .order("created_at", { ascending: false });
 
         if (error) {
-            console.error("Error fetching referral stats:", error);
-            return { total: 0, pending: 0, completed: 0, earnings: 0, referrals: [] };
+            console.error("Error fetching referrals:", error);
+            return [];
         }
 
-        const referrals = data as Referral[];
-        const total = referrals.length;
-        const pending = referrals.filter(r => r.status === 'registered').length;
-        const completed = referrals.filter(r => r.status === 'completed').length;
-        const earnings = referrals.reduce((sum, r) => sum + (r.status === 'completed' ? r.reward_amount : 0), 0);
-
-        return { total, pending, completed, earnings, referrals };
+        return data as AffiliateReferral[];
     },
 
     /**
-     * Register a referred user (called during signup)
+     * Get commission history
      */
-    async registerReferral(referralCode: string, newUserId: string): Promise<boolean> {
-        // Find the referral entry by code
-        const { data: referral, error: findError } = await supabase
-            .from("referrals")
-            .select("*")
-            .eq("referral_code", referralCode)
-            .is("referred_user_id", null)
-            .single();
+    async getCommissionHistory(limit: number = 50): Promise<CommissionTransaction[]> {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return [];
 
-        if (findError || !referral) {
-            console.error("Invalid referral code:", referralCode);
-            return false;
+        const { data, error } = await supabase
+            .from("commission_transactions")
+            .select(`
+                *,
+                referred_user:referred_user_id(full_name)
+            `)
+            .eq("referrer_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(limit);
+
+        if (error) {
+            console.error("Error fetching commissions:", error);
+            return [];
         }
 
-        // Update the referral with the new user
-        const { error: updateError } = await supabase
-            .from("referrals")
-            .update({
-                referred_user_id: newUserId,
-                status: 'registered'
-            })
-            .eq("id", referral.id);
-
-        if (updateError) {
-            console.error("Error registering referral:", updateError);
-            return false;
-        }
-
-        return true;
+        return (data || []).map(tx => ({
+            ...tx,
+            referred_user_name: tx.referred_user?.full_name
+        }));
     },
 
+    // ========================================
+    // BALANCE USAGE (Checkout)
+    // ========================================
+
     /**
-     * Get referral settings (admin)
+     * Apply affiliate balance as discount to order
      */
-    async getSettings(): Promise<ReferralSettings | null> {
+    async applyBalanceToOrder(
+        orderAmount: number,
+        bonusAmount: number = 0,
+        commissionAmount: number = 0
+    ): Promise<{ success: boolean; error?: string; total_discount?: number }> {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return { success: false, error: "Not authenticated" };
+
+        const { data, error } = await supabase.rpc("apply_affiliate_balance_to_order", {
+            p_user_id: user.id,
+            p_order_amount: orderAmount,
+            p_bonus_amount: bonusAmount,
+            p_commission_amount: commissionAmount
+        });
+
+        if (error) {
+            console.error("Error applying balance:", error);
+            return { success: false, error: error.message };
+        }
+
+        const result = data as { success: boolean; error?: string; total_discount?: number };
+        return result;
+    },
+
+    // ========================================
+    // SETTINGS
+    // ========================================
+
+    /**
+     * Get affiliate program settings
+     */
+    async getSettings(): Promise<AffiliateSettings | null> {
         const { data, error } = await supabase
             .from("referral_settings")
             .select("*")
@@ -112,17 +303,17 @@ export const referralService = {
             .single();
 
         if (error) {
-            console.error("Error fetching referral settings:", error);
+            console.error("Error fetching settings:", error);
             return null;
         }
 
-        return data as ReferralSettings;
+        return data as AffiliateSettings;
     },
 
     /**
-     * Update referral settings (admin only)
+     * Update settings (admin only)
      */
-    async updateSettings(settings: Partial<ReferralSettings>): Promise<void> {
+    async updateSettings(settings: Partial<AffiliateSettings>): Promise<void> {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error("Not authenticated");
 
@@ -136,101 +327,5 @@ export const referralService = {
             .eq("is_active", true);
 
         if (error) throw error;
-    },
-
-    /**
-     * Get top referrers (admin dashboard)
-     */
-    async getTopReferrers(limit: number = 10): Promise<Array<{
-        referrer_id: string;
-        full_name: string;
-        avatar_url: string;
-        referral_count: number;
-        total_earnings: number;
-    }>> {
-        const { data, error } = await supabase
-            .from("referrals")
-            .select(`
-                referrer_id,
-                reward_amount,
-                profiles!referrer_id(full_name, avatar_url)
-            `)
-            .eq("status", "completed");
-
-        if (error) {
-            console.error("Error fetching top referrers:", error);
-            return [];
-        }
-
-        // Aggregate by referrer
-        const referrerMap = new Map<string, {
-            referrer_id: string;
-            full_name: string;
-            avatar_url: string;
-            referral_count: number;
-            total_earnings: number;
-        }>();
-
-        interface ReferralWithProfile {
-            referrer_id: string;
-            reward_amount: number;
-            profiles: {
-                full_name: string;
-                avatar_url: string;
-            } | null;
-        }
-
-        (data as ReferralWithProfile[]).forEach(r => {
-            const existing = referrerMap.get(r.referrer_id);
-            if (existing) {
-                existing.referral_count++;
-                existing.total_earnings += r.reward_amount;
-            } else {
-                referrerMap.set(r.referrer_id, {
-                    referrer_id: r.referrer_id,
-                    full_name: r.profiles?.full_name || 'Unknown',
-                    avatar_url: r.profiles?.avatar_url || '',
-                    referral_count: 1,
-                    total_earnings: r.reward_amount
-                });
-            }
-        });
-
-        // Sort by count and return top N
-        return Array.from(referrerMap.values())
-            .sort((a, b) => b.referral_count - a.referral_count)
-            .slice(0, limit);
-    },
-
-    /**
-     * Get all referrals (admin)
-     */
-    async getAllReferrals(page: number = 1, pageSize: number = 20): Promise<{
-        referrals: Referral[];
-        total: number;
-    }> {
-        const from = (page - 1) * pageSize;
-        const to = from + pageSize - 1;
-
-        const { data, error, count } = await supabase
-            .from("referrals")
-            .select(`
-                *,
-                referrer:referrer_id(full_name, avatar_url),
-                referred_user:referred_user_id(full_name, avatar_url)
-            `, { count: 'exact' })
-            .not("referred_user_id", "is", null)
-            .order("created_at", { ascending: false })
-            .range(from, to);
-
-        if (error) {
-            console.error("Error fetching all referrals:", error);
-            return { referrals: [], total: 0 };
-        }
-
-        return {
-            referrals: data as Referral[],
-            total: count || 0
-        };
     }
 };

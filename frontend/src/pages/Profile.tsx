@@ -264,9 +264,24 @@ export default function Profile() {
                     {/* Service Grid */}
                     <div className="space-y-3">
                       <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">Asosiy Xizmatlar</p>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-2 gap-3 pb-2">
+                        {/* Affiliate CTA Card */}
+                        <div
+                          className="col-span-2 flex items-center justify-between p-5 bg-gradient-to-r from-primary/20 to-purple-500/10 border border-primary/20 rounded-2xl cursor-pointer hover:bg-primary/25 transition-all active:scale-[0.98]"
+                          onClick={() => navigate("/referral")}
+                        >
+                          <div>
+                            <span className="block text-[10px] font-bold text-primary/80 uppercase tracking-widest mb-1">Affiliate Dasturi</span>
+                            <span className="block text-sm font-bold text-white">Do'stlaringizni taklif qiling, pul ishlang →</span>
+                          </div>
+                          <div className="p-3 rounded-xl bg-primary/20 text-primary">
+                            <Gift className="h-6 w-6" />
+                          </div>
+                        </div>
+
                         {[
                           { label: "Referal Hub", desc: "Bonuslar oling", icon: Gift, color: "blue", path: "/referral" },
+                          ...(user.role === 'seller' ? [{ label: "Hamyon", desc: "Sotuvlar", icon: Wallet, color: "emerald", path: "/seller/wallet" }] : []),
                           { label: "Buyurtmalar", desc: "Holatni ko'rish", icon: ShoppingBag, color: "emerald", path: "/my-orders" },
                           { label: "Sevimlilar", desc: "Saqlanganlar", icon: Heart, color: "pink", path: "/favorites" },
                           { label: "Tarix", desc: "Ko'rishlar", icon: History, color: "amber", path: "/history" },

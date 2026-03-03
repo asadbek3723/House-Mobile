@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
 import {
@@ -6,16 +6,13 @@ import {
     Loader2,
     Clock,
     CheckCircle2,
-    XCircle,
     Package,
     Truck,
-    Filter,
     Search,
     Eye,
     Download,
     MessageSquare,
     MoreVertical,
-    ChevronDown,
     ArrowUpDown,
     PackageCheck,
     PackageX,
@@ -23,14 +20,15 @@ import {
     Phone,
     MapPin,
     Calendar,
-    DollarSign,
+    ShieldCheck,
+    RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { cn, formatPriceNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,9 +62,46 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+
+// DB bilan mos keluvchi to'g'ri statuslar
+type OrderStatus = 'CREATED' | 'PAID' | 'ESCROW_HOLD' | 'DELIVERED' | 'CONFIRMED' | 'COMPLETED' | 'REFUNDED' | 'DISPUTE';
+
+const STATUS_CONFIG: Record<OrderStatus, { label: string; color: string; icon: React.ElementType; desc: string }> = {
+    CREATED:     { label: 'Yangi',         color: 'bg-amber-500/10 text-amber-600 border-amber-500/20',    icon: Clock,        desc: 'Yangi buyurtma' },
+    PAID:        { label: "To'landi",       color: 'bg-blue-500/10 text-blue-600 border-blue-500/20',      icon: CheckCircle2, desc: "To'lov qabul qilindi" },
+    ESCROW_HOLD: { label: 'Qabul qilindi', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: ShieldCheck, desc: 'Sotuvchi tasdiqladi' },
+    DELIVERED:   { label: 'Yetkazildi',    color: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20',  icon: Truck,        desc: 'Mijozga yetkazildi' },
+    CONFIRMED:   { label: 'Tasdiq',        color: 'bg-green-500/10 text-green-600 border-green-500/20',     icon: PackageCheck, desc: 'Mijoz sifatni tasdiqladi' },
+    COMPLETED:   { label: 'Yakunlandi',    color: 'bg-green-700/10 text-green-700 border-green-700/20',     icon: CheckCircle2, desc: 'Muvaffaqiyatli bitim' },
+    DISPUTE:     { label: 'Muammo',        color: 'bg-red-500/10 text-red-600 border-red-500/20',           icon: AlertCircle,  desc: 'Mijoz shikoyat qildi' },
+    REFUNDED:    { label: 'Qaytarildi',    color: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20',        icon: PackageX,     desc: "To'lov qaytarildi" },
+};
+
+// Sotuvchi amalga oshira oladigan o'tishlar
+const SELLER_TRANSITIONS: Partial<Record<OrderStatus, { next: OrderStatus; label: string; icon: React.ElementType; color: string }[]>> = {
+    CREATED:     [
+        { next: 'ESCROW_HOLD', label: 'Qabul qilish', icon: PackageCheck, color: 'text-emerald-600' },
+        { next: 'REFUNDED',    label: 'Rad etish',     icon: PackageX,     color: 'text-red-600' },
+    ],
+    PAID:        [
+        { next: 'ESCROW_HOLD', label: 'Qabul qilish', icon: PackageCheck, color: 'text-emerald-600' },
+        { next: 'REFUNDED',    label: 'Rad etish',     icon: PackageX,     color: 'text-red-600' },
+    ],
+    ESCROW_HOLD: [
+        { next: 'DELIVERED',   label: 'Yetkazildi',   icon: Truck,        color: 'text-indigo-600' },
+        { next: 'REFUNDED',    label: 'Bekor qilish', icon: PackageX,     color: 'text-red-600' },
+    ],
+};
+
+interface OrderItem {
+    id: string;
+    product_id: string;
+    quantity: number;
+    price: number;
+    product?: { title: string; media?: { url: string }[] };
+}
 
 interface Order {
     id: string;
@@ -76,32 +111,12 @@ interface Order {
     customer_address: string;
     total_amount: number;
     currency: string;
-    status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+    status: OrderStatus;
     created_at: string;
     updated_at: string;
     user_id: string;
     items?: OrderItem[];
 }
-
-interface OrderItem {
-    id: string;
-    product_id: string;
-    quantity: number;
-    price: number;
-    product?: {
-        title: string;
-        media?: { url: string }[];
-    };
-}
-
-const statusConfig = {
-    pending: { label: 'Kutilmoqda', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20', icon: Clock },
-    confirmed: { label: 'Tasdiqlandi', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: CheckCircle2 },
-    processing: { label: 'Tayyorlanmoqda', color: 'bg-purple-500/10 text-purple-600 border-purple-500/20', icon: Package },
-    shipped: { label: 'Yetkazilmoqda', color: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20', icon: Truck },
-    delivered: { label: 'Yetkazildi', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: PackageCheck },
-    cancelled: { label: 'Bekor qilindi', color: 'bg-red-500/10 text-red-600 border-red-500/20', icon: PackageX },
-};
 
 export default function SellerOrders() {
     const { user } = useAuthStore();
@@ -113,161 +128,135 @@ export default function SellerOrders() {
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [sortBy, setSortBy] = useState<'date' | 'amount'>('date');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+    const [updatingId, setUpdatingId] = useState<string | null>(null);
 
     useEffect(() => {
         if (!user || (user.role !== 'blogger' && user.role !== 'super_admin' && user.role !== 'seller')) {
             navigate("/");
             return;
         }
-
         fetchOrders();
     }, [user, navigate]);
 
     useEffect(() => {
-        filterAndSortOrders();
-    }, [orders, searchQuery, statusFilter, sortBy, sortOrder]);
+        let filtered = [...orders];
+        if (searchQuery) {
+            filtered = filtered.filter(o =>
+                o.order_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                o.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                o.customer_phone.includes(searchQuery)
+            );
+        }
+        if (statusFilter !== 'all') {
+            filtered = filtered.filter(o => o.status === statusFilter);
+        }
+        filtered.sort((a, b) => {
+            const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+            return sortOrder === 'desc' ? diff : -diff;
+        });
+        setFilteredOrders(filtered);
+    }, [orders, searchQuery, statusFilter, sortOrder]);
 
-    const fetchOrders = async () => {
+    const fetchOrders = useCallback(async () => {
+        if (!user) return;
         try {
             setLoading(true);
-
-            // 1. Fetch seller's products
-            const { data: products, error: productsError } = await supabase
-                .from('products')
-                .select('id')
-                .eq('seller_id', user!.id);
-
-            if (productsError) throw productsError;
+            const { data: products, error: pe } = await supabase
+                .from('products').select('id').eq('seller_id', user.id);
+            if (pe) throw pe;
 
             const productIds = products?.map(p => p.id) || [];
+            if (productIds.length === 0) { setOrders([]); setFilteredOrders([]); return; }
 
-            if (productIds.length === 0) {
-                setOrders([]);
-                setFilteredOrders([]);
-                setLoading(false);
-                return;
-            }
-
-            // 2. Fetch order items for these products
-            const { data: orderItems, error: orderItemsError } = await supabase
+            const { data: orderItems, error: ie } = await supabase
                 .from('order_items')
                 .select('order_id, product_id, quantity, price, product:products(title, media:product_media(url))')
                 .in('product_id', productIds);
+            if (ie) throw ie;
 
-            if (orderItemsError) throw orderItemsError;
+            const uniqueOrderIds = Array.from(new Set((orderItems || []).map(oi => oi.order_id)));
+            if (uniqueOrderIds.length === 0) { setOrders([]); setFilteredOrders([]); return; }
 
-            const uniqueOrderIds = Array.from(new Set(orderItems?.map(oi => oi.order_id) || []));
+            const { data: ordersData, error: oe } = await supabase
+                .from('orders').select('*').in('id', uniqueOrderIds).order('created_at', { ascending: false });
+            if (oe) throw oe;
 
-            // 3. Fetch orders
-            const { data: ordersData, error: ordersError } = await supabase
-                .from('orders')
-                .select('*')
-                .in('id', uniqueOrderIds)
-                .order('created_at', { ascending: false });
-
-            if (ordersError) throw ordersError;
-
-            // 4. Combine orders with their items
-            const ordersWithItems = ordersData?.map(order => ({
-                ...order,
-                items: orderItems?.filter(item => item.order_id === order.id).map(item => ({
-                    id: item.order_id,
-                    product_id: item.product_id,
-                    quantity: item.quantity,
-                    price: item.price,
-                    product: item.product as any,
-                })) || []
-            })) || [];
-
-            setOrders(ordersWithItems);
-            setFilteredOrders(ordersWithItems);
-
+            const combined: Order[] = (ordersData || []).map(o => ({
+                ...o,
+                status: o.status as OrderStatus,
+                items: (orderItems || []).filter(i => i.order_id === o.id).map(i => ({
+                    id: `${i.product_id}-${i.order_id}`,
+                    product_id: i.product_id,
+                    quantity: i.quantity,
+                    price: i.price,
+                    product: i.product as any,
+                })),
+            }));
+            setOrders(combined);
+            setFilteredOrders(combined);
         } catch (error) {
-            console.error("Error fetching orders:", error);
+            console.error("Orders fetch:", error);
             toast.error("Buyurtmalarni yuklashda xatolik");
         } finally {
             setLoading(false);
         }
-    };
+    }, [user]);
 
-    const filterAndSortOrders = () => {
-        let filtered = [...orders];
-
-        // Filter by search query
-        if (searchQuery) {
-            filtered = filtered.filter(order =>
-                order.order_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                order.customer_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                order.customer_phone.includes(searchQuery)
-            );
-        }
-
-        // Filter by status
-        if (statusFilter !== 'all') {
-            filtered = filtered.filter(order => order.status === statusFilter);
-        }
-
-        // Sort
-        filtered.sort((a, b) => {
-            if (sortBy === 'date') {
-                const dateA = new Date(a.created_at).getTime();
-                const dateB = new Date(b.created_at).getTime();
-                return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
-            } else {
-                return sortOrder === 'desc'
-                    ? b.total_amount - a.total_amount
-                    : a.total_amount - b.total_amount;
-            }
-        });
-
-        setFilteredOrders(filtered);
-    };
-
-    const updateOrderStatus = async (orderId: string, newStatus: Order['status']) => {
+    const updateOrderStatus = async (orderId: string, newStatus: OrderStatus) => {
         try {
+            setUpdatingId(orderId);
             const { error } = await supabase
                 .from('orders')
                 .update({ status: newStatus, updated_at: new Date().toISOString() })
                 .eq('id', orderId);
-
             if (error) throw error;
-
-            toast.success("Buyurtma holati yangilandi");
-            fetchOrders();
-
+            toast.success(`Holat: ${STATUS_CONFIG[newStatus].label}`);
+            setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
             if (selectedOrder?.id === orderId) {
-                setSelectedOrder({ ...selectedOrder, status: newStatus });
+                setSelectedOrder(prev => prev ? { ...prev, status: newStatus } : null);
             }
-        } catch (error) {
-            console.error("Error updating order status:", error);
+        } catch {
             toast.error("Holat yangilashda xatolik");
+        } finally {
+            setUpdatingId(null);
         }
     };
 
-    const viewOrderDetails = (order: Order) => {
-        setSelectedOrder(order);
-        setDetailsDialogOpen(true);
+    const counts = {
+        all:       orders.length,
+        new:       orders.filter(o => o.status === 'CREATED' || o.status === 'PAID').length,
+        escrow:    orders.filter(o => o.status === 'ESCROW_HOLD').length,
+        delivered: orders.filter(o => o.status === 'DELIVERED').length,
+        completed: orders.filter(o => o.status === 'CONFIRMED' || o.status === 'COMPLETED').length,
+        problem:   orders.filter(o => o.status === 'DISPUTE' || o.status === 'REFUNDED').length,
+        totalSale: orders.filter(o => o.status !== 'REFUNDED').reduce((s, o) => s + o.total_amount, 0),
     };
 
-    const getStatusCounts = () => {
-        return {
-            all: orders.length,
-            pending: orders.filter(o => o.status === 'pending').length,
-            confirmed: orders.filter(o => o.status === 'confirmed').length,
-            processing: orders.filter(o => o.status === 'processing').length,
-            shipped: orders.filter(o => o.status === 'shipped').length,
-            delivered: orders.filter(o => o.status === 'delivered').length,
-            cancelled: orders.filter(o => o.status === 'cancelled').length,
-        };
+    const exportCSV = () => {
+        const rows = [
+            ['Raqam', 'Mijoz', 'Telefon', 'Manzil', 'Summa', 'Valyuta', 'Holat', 'Sana'],
+            ...filteredOrders.map(o => [
+                o.order_number, o.customer_name, o.customer_phone, o.customer_address,
+                o.total_amount.toString(), o.currency,
+                STATUS_CONFIG[o.status]?.label || o.status,
+                new Date(o.created_at).toLocaleDateString('uz-UZ'),
+            ])
+        ];
+        const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `buyurtmalar-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast.success("CSV fayl yuklab olindi");
     };
-
-    const statusCounts = getStatusCounts();
 
     if (loading) {
         return (
-            <div className="h-screen flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-background via-background to-primary/5">
+            <div className="h-screen flex flex-col items-center justify-center gap-4">
                 <Loader2 className="h-12 w-12 text-primary animate-spin" />
                 <p className="text-muted-foreground font-semibold animate-pulse">Buyurtmalar yuklanmoqda...</p>
             </div>
@@ -276,133 +265,87 @@ export default function SellerOrders() {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 pb-24 md:pb-12 pt-20">
-            <Helmet>
-                <title>Buyurtmalarni Boshqarish - House Mobile</title>
-            </Helmet>
+            <Helmet><title>Buyurtmalar — House Mobile</title></Helmet>
 
             <div className="max-w-[1600px] mx-auto px-4 md:px-6 lg:px-8">
                 {/* Header */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
                     <div>
                         <h1 className="text-3xl lg:text-4xl font-black tracking-tight bg-gradient-to-r from-primary to-blue-600 bg-clip-text text-transparent">
-                            Buyurtmalarni Boshqarish
+                            Buyurtmalar
                         </h1>
                         <p className="text-muted-foreground mt-1">Mahsulotlaringiz uchun kelgan barcha buyurtmalar</p>
                     </div>
                     <div className="flex items-center gap-3">
-                        <Button variant="outline" className="rounded-lg font-semibold text-sm">
+                        <Button variant="outline" size="icon" className="rounded-lg" onClick={fetchOrders} title="Yangilash">
+                            <RefreshCw className="h-4 w-4" />
+                        </Button>
+                        <Button variant="outline" className="rounded-lg font-semibold text-sm" onClick={exportCSV}>
                             <Download className="mr-2 h-4 w-4" />
-                            Eksport
+                            CSV Export
                         </Button>
                     </div>
                 </div>
 
-                {/* Stats Cards */}
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-                    <Card className="shadow-md hover:shadow-lg transition-all cursor-pointer" onClick={() => setStatusFilter('all')}>
-                        <CardContent className="pt-6">
-                            <div className="flex items-center gap-2 mb-2">
-                                <ShoppingBag className="h-5 w-5 text-primary" />
-                                <h3 className="text-2xl font-black">{statusCounts.all}</h3>
-                            </div>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase">Jami</p>
-                        </CardContent>
-                    </Card>
+                {/* Stats */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+                    {([
+                        { label: 'Jami',       count: counts.all,       color: 'text-primary',    filter: 'all',         icon: ShoppingBag },
+                        { label: 'Yangi',       count: counts.new,       color: 'text-amber-500',  filter: 'CREATED',     icon: Clock },
+                        { label: 'Qabul',       count: counts.escrow,    color: 'text-emerald-500',filter: 'ESCROW_HOLD', icon: ShieldCheck },
+                        { label: "Yo'lda",      count: counts.delivered, color: 'text-indigo-500', filter: 'DELIVERED',   icon: Truck },
+                        { label: 'Yakunlangan', count: counts.completed, color: 'text-green-600',  filter: 'CONFIRMED',   icon: PackageCheck },
+                        { label: 'Muammo',      count: counts.problem,   color: 'text-red-500',    filter: 'DISPUTE',     icon: AlertCircle },
+                    ] as const).map(({ label, count, color, filter, icon: Icon }) => (
+                        <Card
+                            key={filter}
+                            className={cn("shadow-sm hover:shadow-md transition-all cursor-pointer", statusFilter === filter && "ring-2 ring-primary")}
+                            onClick={() => setStatusFilter(filter)}
+                        >
+                            <CardContent className="pt-5 pb-4 px-4">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <Icon className={cn("h-4 w-4", color)} />
+                                    <span className={cn("text-2xl font-black", color)}>{count}</span>
+                                </div>
+                                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{label}</p>
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
 
-                    <Card className="shadow-md hover:shadow-lg transition-all cursor-pointer border-l-4 border-l-amber-500" onClick={() => setStatusFilter('pending')}>
-                        <CardContent className="pt-6">
-                            <div className="flex items-center gap-2 mb-2">
-                                <Clock className="h-5 w-5 text-amber-500" />
-                                <h3 className="text-2xl font-black">{statusCounts.pending}</h3>
-                            </div>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase">Kutilmoqda</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="shadow-md hover:shadow-lg transition-all cursor-pointer border-l-4 border-l-blue-500" onClick={() => setStatusFilter('confirmed')}>
-                        <CardContent className="pt-6">
-                            <div className="flex items-center gap-2 mb-2">
-                                <CheckCircle2 className="h-5 w-5 text-blue-500" />
-                                <h3 className="text-2xl font-black">{statusCounts.confirmed}</h3>
-                            </div>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase">Tasdiqlandi</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="shadow-md hover:shadow-lg transition-all cursor-pointer border-l-4 border-l-purple-500" onClick={() => setStatusFilter('processing')}>
-                        <CardContent className="pt-6">
-                            <div className="flex items-center gap-2 mb-2">
-                                <Package className="h-5 w-5 text-purple-500" />
-                                <h3 className="text-2xl font-black">{statusCounts.processing}</h3>
-                            </div>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase">Tayyorlanmoqda</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="shadow-md hover:shadow-lg transition-all cursor-pointer border-l-4 border-l-cyan-500" onClick={() => setStatusFilter('shipped')}>
-                        <CardContent className="pt-6">
-                            <div className="flex items-center gap-2 mb-2">
-                                <Truck className="h-5 w-5 text-cyan-500" />
-                                <h3 className="text-2xl font-black">{statusCounts.shipped}</h3>
-                            </div>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase">Yo'lda</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="shadow-md hover:shadow-lg transition-all cursor-pointer border-l-4 border-l-emerald-500" onClick={() => setStatusFilter('delivered')}>
-                        <CardContent className="pt-6">
-                            <div className="flex items-center gap-2 mb-2">
-                                <PackageCheck className="h-5 w-5 text-emerald-500" />
-                                <h3 className="text-2xl font-black">{statusCounts.delivered}</h3>
-                            </div>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase">Yetkazildi</p>
-                        </CardContent>
-                    </Card>
+                {/* Total revenue */}
+                <div className="mb-5 p-4 bg-primary/5 border border-primary/20 rounded-xl flex items-center justify-between">
+                    <span className="text-sm font-semibold text-muted-foreground">Jami savdo (qaytarilmaganlar)</span>
+                    <span className="text-xl font-black text-primary">{formatPriceNumber(counts.totalSale)} UZS</span>
                 </div>
 
                 {/* Filters */}
-                <Card className="shadow-lg mb-6">
-                    <CardContent className="pt-6">
-                        <div className="flex flex-col md:flex-row gap-4">
-                            <div className="flex-1">
-                                <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                    <Input
-                                        placeholder="Buyurtma raqami, mijoz nomi yoki telefon bo'yicha qidirish..."
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="pl-10 rounded-lg"
-                                    />
-                                </div>
+                <Card className="shadow-sm mb-5">
+                    <CardContent className="pt-5 pb-4">
+                        <div className="flex flex-col md:flex-row gap-3">
+                            <div className="flex-1 relative">
+                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Raqam, mijoz nomi yoki telefon..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="pl-10 rounded-lg"
+                                />
                             </div>
                             <Select value={statusFilter} onValueChange={setStatusFilter}>
-                                <SelectTrigger className="w-full md:w-[200px] rounded-lg">
+                                <SelectTrigger className="w-full md:w-[220px] rounded-lg">
                                     <SelectValue placeholder="Holat bo'yicha" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">Barcha buyurtmalar</SelectItem>
-                                    <SelectItem value="pending">Kutilmoqda</SelectItem>
-                                    <SelectItem value="confirmed">Tasdiqlandi</SelectItem>
-                                    <SelectItem value="processing">Tayyorlanmoqda</SelectItem>
-                                    <SelectItem value="shipped">Yetkazilmoqda</SelectItem>
-                                    <SelectItem value="delivered">Yetkazildi</SelectItem>
-                                    <SelectItem value="cancelled">Bekor qilindi</SelectItem>
+                                    {(Object.keys(STATUS_CONFIG) as OrderStatus[]).map(s => (
+                                        <SelectItem key={s} value={s}>{STATUS_CONFIG[s].label}</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
-                            <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
-                                <SelectTrigger className="w-full md:w-[180px] rounded-lg">
-                                    <SelectValue placeholder="Saralash" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="date">Sana bo'yicha</SelectItem>
-                                    <SelectItem value="amount">Summa bo'yicha</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="rounded-lg"
-                                onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+                            <Button variant="outline" size="icon" className="rounded-lg shrink-0"
+                                onClick={() => setSortOrder(s => s === 'asc' ? 'desc' : 'asc')}
+                                title={sortOrder === 'desc' ? 'Eng yangi birinchi' : 'Eng eski birinchi'}
                             >
                                 <ArrowUpDown className="h-4 w-4" />
                             </Button>
@@ -410,113 +353,92 @@ export default function SellerOrders() {
                     </CardContent>
                 </Card>
 
-                {/* Orders Table */}
-                <Card className="shadow-lg">
+                {/* Table */}
+                <Card className="shadow-sm overflow-hidden">
                     <CardContent className="p-0">
                         {filteredOrders.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <Table>
                                     <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Buyurtma</TableHead>
-                                            <TableHead>Mijoz</TableHead>
-                                            <TableHead>Mahsulotlar</TableHead>
-                                            <TableHead>Summa</TableHead>
-                                            <TableHead>Holat</TableHead>
-                                            <TableHead>Sana</TableHead>
-                                            <TableHead className="text-right">Amallar</TableHead>
+                                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Buyurtma</TableHead>
+                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Mijoz</TableHead>
+                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Mahsulotlar</TableHead>
+                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Summa</TableHead>
+                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Holat</TableHead>
+                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Sana</TableHead>
+                                            <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Amallar</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {filteredOrders.map((order) => {
-                                            const StatusIcon = statusConfig[order.status].icon;
+                                            const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.CREATED;
+                                            const StatusIcon = cfg.icon;
+                                            const transitions = SELLER_TRANSITIONS[order.status] || [];
                                             return (
-                                                <TableRow key={order.id} className="hover:bg-muted/50">
-                                                    <TableCell className="font-mono text-sm font-semibold">
+                                                <TableRow key={order.id} className="hover:bg-muted/30 transition-colors">
+                                                    <TableCell className="font-mono text-sm font-bold text-primary">
                                                         #{order.order_number}
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div>
-                                                            <p className="font-semibold">{order.customer_name}</p>
-                                                            <p className="text-xs text-muted-foreground">{order.customer_phone}</p>
-                                                        </div>
+                                                        <p className="font-semibold text-sm">{order.customer_name}</p>
+                                                        <p className="text-xs text-muted-foreground">{order.customer_phone}</p>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <div className="flex items-center gap-2">
+                                                        <div className="flex items-center gap-2 text-sm">
                                                             <Package className="h-4 w-4 text-muted-foreground" />
-                                                            <span className="text-sm">{order.items?.length || 0} ta mahsulot</span>
+                                                            <span>{order.items?.length || 0} ta</span>
                                                         </div>
                                                     </TableCell>
                                                     <TableCell className="font-bold">
-                                                        {formatPriceNumber(order.total_amount)} <span className="text-xs font-normal text-muted-foreground">{order.currency}</span>
+                                                        {formatPriceNumber(order.total_amount)}{' '}
+                                                        <span className="text-xs font-normal text-muted-foreground">{order.currency}</span>
                                                     </TableCell>
                                                     <TableCell>
-                                                        <Badge variant="outline" className={cn("gap-1", statusConfig[order.status].color)}>
+                                                        <Badge variant="outline" className={cn("gap-1.5 text-[11px]", cfg.color)}>
                                                             <StatusIcon className="h-3 w-3" />
-                                                            {statusConfig[order.status].label}
+                                                            {cfg.label}
                                                         </Badge>
                                                     </TableCell>
                                                     <TableCell className="text-sm text-muted-foreground">
                                                         {new Date(order.created_at).toLocaleDateString('uz-UZ')}
                                                     </TableCell>
                                                     <TableCell className="text-right">
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" size="icon" className="rounded-lg">
-                                                                    <MoreVertical className="h-4 w-4" />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end" className="w-56">
-                                                                <DropdownMenuLabel>Amallar</DropdownMenuLabel>
-                                                                <DropdownMenuSeparator />
-                                                                <DropdownMenuItem onClick={() => viewOrderDetails(order)}>
-                                                                    <Eye className="mr-2 h-4 w-4" />
-                                                                    Batafsil ko'rish
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem>
-                                                                    <MessageSquare className="mr-2 h-4 w-4" />
-                                                                    Mijozga xabar
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuSeparator />
-                                                                <DropdownMenuLabel>Holatni o'zgartirish</DropdownMenuLabel>
-                                                                {order.status === 'pending' && (
-                                                                    <DropdownMenuItem onClick={() => updateOrderStatus(order.id, 'confirmed')}>
-                                                                        <CheckCircle2 className="mr-2 h-4 w-4 text-blue-500" />
-                                                                        Tasdiqlash
-                                                                    </DropdownMenuItem>
-                                                                )}
-                                                                {order.status === 'confirmed' && (
-                                                                    <DropdownMenuItem onClick={() => updateOrderStatus(order.id, 'processing')}>
-                                                                        <Package className="mr-2 h-4 w-4 text-purple-500" />
-                                                                        Tayyorlash
-                                                                    </DropdownMenuItem>
-                                                                )}
-                                                                {order.status === 'processing' && (
-                                                                    <DropdownMenuItem onClick={() => updateOrderStatus(order.id, 'shipped')}>
-                                                                        <Truck className="mr-2 h-4 w-4 text-cyan-500" />
-                                                                        Yuborish
-                                                                    </DropdownMenuItem>
-                                                                )}
-                                                                {order.status === 'shipped' && (
-                                                                    <DropdownMenuItem onClick={() => updateOrderStatus(order.id, 'delivered')}>
-                                                                        <PackageCheck className="mr-2 h-4 w-4 text-emerald-500" />
-                                                                        Yetkazildi
-                                                                    </DropdownMenuItem>
-                                                                )}
-                                                                {order.status !== 'cancelled' && order.status !== 'delivered' && (
-                                                                    <>
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"
+                                                                onClick={() => { setSelectedOrder(order); setDetailsDialogOpen(true); }}>
+                                                                <Eye className="h-4 w-4" />
+                                                            </Button>
+                                                            {transitions.length > 0 && (
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"
+                                                                            disabled={updatingId === order.id}>
+                                                                            {updatingId === order.id
+                                                                                ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                                                : <MoreVertical className="h-4 w-4" />}
+                                                                        </Button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end" className="w-52">
+                                                                        <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                                                                            Holatni o'zgartirish
+                                                                        </DropdownMenuLabel>
                                                                         <DropdownMenuSeparator />
-                                                                        <DropdownMenuItem
-                                                                            onClick={() => updateOrderStatus(order.id, 'cancelled')}
-                                                                            className="text-red-600"
-                                                                        >
-                                                                            <PackageX className="mr-2 h-4 w-4" />
-                                                                            Bekor qilish
-                                                                        </DropdownMenuItem>
-                                                                    </>
-                                                                )}
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
+                                                                        {transitions.map((t) => {
+                                                                            const TIcon = t.icon;
+                                                                            return (
+                                                                                <DropdownMenuItem key={t.next}
+                                                                                    onClick={() => updateOrderStatus(order.id, t.next)}
+                                                                                    className={cn("gap-2", t.color)}>
+                                                                                    <TIcon className="h-4 w-4" />
+                                                                                    {t.label}
+                                                                                </DropdownMenuItem>
+                                                                            );
+                                                                        })}
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            )}
+                                                        </div>
                                                     </TableCell>
                                                 </TableRow>
                                             );
@@ -528,19 +450,13 @@ export default function SellerOrders() {
                             <div className="text-center py-16">
                                 <ShoppingBag className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-20" />
                                 <h3 className="text-lg font-bold mb-2">Buyurtmalar topilmadi</h3>
-                                <p className="text-sm text-muted-foreground mb-6">
+                                <p className="text-sm text-muted-foreground mb-4">
                                     {searchQuery || statusFilter !== 'all'
-                                        ? "Qidiruv kriteriyalariga mos buyurtmalar yo'q"
+                                        ? "Filtrga mos buyurtmalar yo'q"
                                         : "Hozircha hech qanday buyurtma yo'q"}
                                 </p>
                                 {(searchQuery || statusFilter !== 'all') && (
-                                    <Button
-                                        variant="outline"
-                                        onClick={() => {
-                                            setSearchQuery("");
-                                            setStatusFilter("all");
-                                        }}
-                                    >
+                                    <Button variant="outline" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }}>
                                         Filterni tozalash
                                     </Button>
                                 )}
@@ -550,61 +466,60 @@ export default function SellerOrders() {
                 </Card>
             </div>
 
-            {/* Order Details Dialog */}
+            {/* Details Dialog */}
             <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
-                <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden">
-                    <DialogHeader>
+                <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col gap-0">
+                    <DialogHeader className="shrink-0 pb-4">
                         <DialogTitle className="flex items-center gap-2">
                             <ShoppingBag className="h-5 w-5 text-primary" />
                             Buyurtma #{selectedOrder?.order_number}
                         </DialogTitle>
-                        <DialogDescription>
-                            Buyurtma tafsilotlari va mijoz ma'lumotlari
-                        </DialogDescription>
+                        <DialogDescription>Buyurtma tafsilotlari va mijoz ma'lumotlari</DialogDescription>
                     </DialogHeader>
 
                     {selectedOrder && (
-                        <ScrollArea className="max-h-[calc(90vh-200px)] pr-4">
-                            <div className="space-y-6">
-                                {/* Status */}
+                        <ScrollArea className="flex-1 pr-1">
+                            <div className="space-y-5">
+                                {/* Status + actions */}
                                 <div>
-                                    <h4 className="text-sm font-semibold mb-3">Holat</h4>
-                                    <div className="flex items-center gap-3">
-                                        <Badge variant="outline" className={cn("gap-2 py-2 px-4", statusConfig[selectedOrder.status].color)}>
-                                            {(() => {
-                                                const StatusIcon = statusConfig[selectedOrder.status].icon;
-                                                return <StatusIcon className="h-4 w-4" />;
-                                            })()}
-                                            {statusConfig[selectedOrder.status].label}
-                                        </Badge>
-                                        <Select
-                                            value={selectedOrder.status}
-                                            onValueChange={(value) => updateOrderStatus(selectedOrder.id, value as any)}
-                                        >
-                                            <SelectTrigger className="w-[200px]">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="pending">Kutilmoqda</SelectItem>
-                                                <SelectItem value="confirmed">Tasdiqlandi</SelectItem>
-                                                <SelectItem value="processing">Tayyorlanmoqda</SelectItem>
-                                                <SelectItem value="shipped">Yetkazilmoqda</SelectItem>
-                                                <SelectItem value="delivered">Yetkazildi</SelectItem>
-                                                <SelectItem value="cancelled">Bekor qilindi</SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                                    <h4 className="text-sm font-bold mb-3">Hozirgi holat</h4>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {(() => {
+                                            const cfg = STATUS_CONFIG[selectedOrder.status] || STATUS_CONFIG.CREATED;
+                                            const SIcon = cfg.icon;
+                                            return (
+                                                <Badge variant="outline" className={cn("gap-2 py-1.5 px-3", cfg.color)}>
+                                                    <SIcon className="h-4 w-4" />
+                                                    {cfg.label}
+                                                </Badge>
+                                            );
+                                        })()}
+                                        {(SELLER_TRANSITIONS[selectedOrder.status] || []).map(t => {
+                                            const TIcon = t.icon;
+                                            return (
+                                                <Button key={t.next} size="sm" variant="outline"
+                                                    className={cn("gap-2 rounded-lg", t.color)}
+                                                    disabled={updatingId === selectedOrder.id}
+                                                    onClick={() => updateOrderStatus(selectedOrder.id, t.next)}>
+                                                    {updatingId === selectedOrder.id
+                                                        ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                        : <TIcon className="h-3.5 w-3.5" />}
+                                                    {t.label}
+                                                </Button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
 
                                 <Separator />
 
-                                {/* Customer Info */}
+                                {/* Customer */}
                                 <div>
-                                    <h4 className="text-sm font-semibold mb-3">Mijoz ma'lumotlari</h4>
-                                    <div className="space-y-3">
+                                    <h4 className="text-sm font-bold mb-3">Mijoz ma'lumotlari</h4>
+                                    <div className="space-y-2">
                                         <div className="flex items-center gap-3">
-                                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center text-white font-bold">
-                                                {selectedOrder.customer_name.charAt(0)}
+                                            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                                                {selectedOrder.customer_name.charAt(0).toUpperCase()}
                                             </div>
                                             <div>
                                                 <p className="font-semibold">{selectedOrder.customer_name}</p>
@@ -614,8 +529,8 @@ export default function SellerOrders() {
                                                 </p>
                                             </div>
                                         </div>
-                                        <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg">
-                                            <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
+                                        <div className="flex items-start gap-2 p-3 bg-muted/40 rounded-lg">
+                                            <MapPin className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                                             <p className="text-sm">{selectedOrder.customer_address}</p>
                                         </div>
                                     </div>
@@ -623,29 +538,26 @@ export default function SellerOrders() {
 
                                 <Separator />
 
-                                {/* Order Items */}
+                                {/* Items */}
                                 <div>
-                                    <h4 className="text-sm font-semibold mb-3">Buyurtma mahsulotlari</h4>
+                                    <h4 className="text-sm font-bold mb-3">Buyurtma mahsulotlari</h4>
                                     <div className="space-y-3">
-                                        {selectedOrder.items?.map((item, index) => (
-                                            <div key={index} className="flex items-center gap-4 p-3 bg-muted/30 rounded-lg">
+                                        {(selectedOrder.items || []).map(item => (
+                                            <div key={item.id} className="flex items-center gap-4 p-3 bg-muted/30 rounded-xl">
                                                 {item.product?.media?.[0]?.url ? (
-                                                    <img
-                                                        src={item.product.media[0].url}
-                                                        alt={item.product.title}
-                                                        className="h-16 w-16 object-cover rounded-lg"
-                                                    />
+                                                    <img src={item.product.media[0].url} alt={item.product.title}
+                                                        className="h-14 w-14 object-cover rounded-lg shrink-0" />
                                                 ) : (
-                                                    <div className="h-16 w-16 bg-muted rounded-lg flex items-center justify-center">
-                                                        <Package className="h-6 w-6 text-muted-foreground" />
+                                                    <div className="h-14 w-14 bg-muted rounded-lg flex items-center justify-center shrink-0">
+                                                        <Package className="h-5 w-5 text-muted-foreground" />
                                                     </div>
                                                 )}
-                                                <div className="flex-1">
-                                                    <p className="font-semibold">{item.product?.title || 'Unknown'}</p>
-                                                    <p className="text-sm text-muted-foreground">Miqdor: {item.quantity} ta</p>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="font-semibold text-sm truncate">{item.product?.title || "Noma'lum mahsulot"}</p>
+                                                    <p className="text-xs text-muted-foreground">Miqdor: {item.quantity} ta</p>
                                                 </div>
-                                                <div className="text-right">
-                                                    <p className="font-bold">{formatPriceNumber(item.price * item.quantity)} UZS</p>
+                                                <div className="text-right shrink-0">
+                                                    <p className="font-bold text-sm">{formatPriceNumber(item.price * item.quantity)} UZS</p>
                                                     <p className="text-xs text-muted-foreground">{formatPriceNumber(item.price)} × {item.quantity}</p>
                                                 </div>
                                             </div>
@@ -656,29 +568,25 @@ export default function SellerOrders() {
                                 <Separator />
 
                                 {/* Total */}
-                                <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <DollarSign className="h-5 w-5 text-primary" />
-                                            <span className="font-semibold">Jami summa</span>
-                                        </div>
-                                        <p className="text-2xl font-black">
-                                            {formatPriceNumber(selectedOrder.total_amount)} <span className="text-sm font-normal text-muted-foreground">{selectedOrder.currency}</span>
-                                        </p>
-                                    </div>
+                                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex items-center justify-between">
+                                    <span className="font-semibold">Jami summa</span>
+                                    <p className="text-2xl font-black">
+                                        {formatPriceNumber(selectedOrder.total_amount)}{' '}
+                                        <span className="text-sm font-normal text-muted-foreground">{selectedOrder.currency}</span>
+                                    </p>
                                 </div>
 
                                 {/* Dates */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                                <div className="grid grid-cols-2 gap-4 text-sm pb-2">
+                                    <div className="flex items-center gap-2">
+                                        <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                                         <div>
                                             <p className="text-xs text-muted-foreground">Yaratilgan</p>
                                             <p className="font-medium">{new Date(selectedOrder.created_at).toLocaleString('uz-UZ')}</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                                    <div className="flex items-center gap-2">
+                                        <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                                         <div>
                                             <p className="text-xs text-muted-foreground">Yangilangan</p>
                                             <p className="font-medium">{new Date(selectedOrder.updated_at).toLocaleString('uz-UZ')}</p>
@@ -689,17 +597,32 @@ export default function SellerOrders() {
                         </ScrollArea>
                     )}
 
-                    <DialogFooter className="gap-2">
-                        <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>
-                            Yopish
-                        </Button>
-                        <Button variant="outline">
-                            <MessageSquare className="mr-2 h-4 w-4" />
-                            Mijozga xabar
-                        </Button>
-                        <Button>
+                    <DialogFooter className="shrink-0 gap-2 pt-4 border-t mt-2">
+                        <Button variant="outline" onClick={() => setDetailsDialogOpen(false)}>Yopish</Button>
+                        {selectedOrder && (
+                            <Button variant="outline" onClick={() => window.open(`tel:${selectedOrder.customer_phone}`)}>
+                                <MessageSquare className="mr-2 h-4 w-4" />
+                                Qo'ng'iroq
+                            </Button>
+                        )}
+                        <Button onClick={() => {
+                            if (!selectedOrder) return;
+                            const rows = [
+                                ['Buyurtma', 'Mijoz', 'Telefon', 'Manzil', 'Summa', 'Holat', 'Sana'],
+                                [selectedOrder.order_number, selectedOrder.customer_name, selectedOrder.customer_phone,
+                                    selectedOrder.customer_address, selectedOrder.total_amount.toString(),
+                                    STATUS_CONFIG[selectedOrder.status]?.label || selectedOrder.status,
+                                    new Date(selectedOrder.created_at).toLocaleDateString('uz-UZ')]
+                            ];
+                            const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+                            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url; a.download = `buyurtma-${selectedOrder.order_number}.csv`; a.click();
+                            URL.revokeObjectURL(url);
+                        }}>
                             <Download className="mr-2 h-4 w-4" />
-                            Chop etish
+                            CSV
                         </Button>
                     </DialogFooter>
                 </DialogContent>

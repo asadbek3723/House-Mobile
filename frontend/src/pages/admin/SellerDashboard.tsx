@@ -172,9 +172,10 @@ export default function SellerDashboard() {
                 acc + (Number(curr.price) * curr.quantity), 0
             ) || 0;
 
-            const pendingOrders = filteredOrders.filter(o => o.status === 'pending' || o.status === 'confirmed').length;
-            const completedOrders = filteredOrders.filter(o => o.status === 'delivered').length;
-            const cancelledOrders = filteredOrders.filter(o => o.status === 'cancelled').length;
+            const pendingOrders = filteredOrders.filter(o => o.status === 'CREATED' || o.status === 'PAID' || o.status === 'ESCROW_HOLD').length;
+            const completedOrders = filteredOrders.filter(o => o.status === 'COMPLETED' || o.status === 'CONFIRMED').length;
+            const revenue = filteredOrders
+                .filter(o => o.status !== 'REFUNDED').length;
             const averageOrderValue = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
 
             // Calculate unique customers

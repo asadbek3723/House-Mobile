@@ -70,20 +70,31 @@ class LLMService:
         model: Optional[str] = None,
         temperature: float = 0.7,
         max_tokens: Optional[int] = None,
+        tools: Optional[list] = None,
+        tool_choice: Optional[str] = None,
+        response_format: Optional[dict] = None,
     ) -> dict:
         """
-        Single completion call. Returns dict with 'content', 'model', 'tokens'.
+        Single completion call. Returns dict with 'content', 'model', 'tokens', and 'tool_calls'.
         """
         model = model or self.model_default
         max_tokens = max_tokens or self.max_response_tokens
 
         try:
-            response = await self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-            )
+            kwargs = {
+                "model": model,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+            if tools:
+                kwargs["tools"] = tools
+            if tool_choice:
+                kwargs["tool_choice"] = tool_choice
+            if response_format:
+                kwargs["response_format"] = response_format
+
+            response = await self.client.chat.completions.create(**kwargs)
             choice = response.choices[0]
             usage = response.usage
 
@@ -96,10 +107,12 @@ class LLMService:
                     "total": usage.total_tokens if usage else 0,
                 },
                 "finish_reason": choice.finish_reason,
+                "tool_calls": choice.message.tool_calls,
             }
         except Exception as e:
             logger.warning(f"Primary LLM failed: {e}")
             if self.client_groq:
+                # Note: Fallback rarely supports identical tool schemas, but we try base completion
                 logger.info("Switching to Groq fallback...")
                 try:
                     response = await self.client_groq.chat.completions.create(
@@ -119,6 +132,7 @@ class LLMService:
                             "total": usage.total_tokens if usage else 0,
                         },
                         "finish_reason": choice.finish_reason,
+                        "tool_calls": None,
                     }
                 except Exception as e2:
                     logger.error(f"Groq fallback failed: {e2}")

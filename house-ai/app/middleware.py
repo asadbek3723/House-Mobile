@@ -57,29 +57,55 @@ class RateLimiter:
         """Set Redis client after initialization."""
         self._redis = redis_client
 
-    def is_allowed(self, key: str, limit: int, window: int = 60) -> bool:
-        # Try Redis first
+    async def is_allowed(self, key: str, limit: int, window: int = 60) -> bool:
+        """Check if request is allowed using Redis sliding window."""
+        now = time.time()
+        
         if self._redis:
             try:
-                import asyncio
-                # Sync wrapper — middleware dispatch is sync context for rate check
+                # Use Redis sorted set for sliding window
                 rl_key = f"rl:{key}"
-                # Fallback to in-memory if event loop issues
-            except Exception:
-                pass
+                pipe = self._redis.client.pipeline()
+                # Remove timestamps older than windows
+                pipe.zremrangebyscore(rl_key, 0, now - window)
+                # Count remaining
+                pipe.zcard(rl_key)
+                # Add current timestamp
+                pipe.zadd(rl_key, {str(now): now})
+                # Set expiry for the key
+                pipe.expire(rl_key, window)
+                
+                _, count, _, _ = await pipe.execute()
+                
+                if count >= limit:
+                    logger.warning(f"Rate limit exceeded (Redis): {key}")
+                    return False
+                return True
+            except Exception as e:
+                logger.error(f"Redis rate limiter error: {e}")
 
         # In-memory fallback
-        now = time.time()
         self._fallback[key] = [
             t for t in self._fallback[key] if t > now - window
         ]
         if len(self._fallback[key]) >= limit:
+            logger.warning(f"Rate limit exceeded (Memory): {key}")
             return False
         self._fallback[key].append(now)
         return True
 
-    def get_remaining(self, key: str, limit: int, window: int = 60) -> int:
+    async def get_remaining(self, key: str, limit: int, window: int = 60) -> int:
+        """Get remaining request count."""
         now = time.time()
+        if self._redis:
+            try:
+                rl_key = f"rl:{key}"
+                count = await self._redis.client.zcount(rl_key, now - window, now)
+                return max(0, limit - count)
+            except Exception:
+                pass
+
+        # In-memory fallback
         self._fallback[key] = [
             t for t in self._fallback[key] if t > now - window
         ]
@@ -160,8 +186,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             limit = self.anon_rate_limit
             key = f"rate:anon:{client_ip}"
 
-        if not rate_limiter.is_allowed(key, limit):
-            remaining = rate_limiter.get_remaining(key, limit)
+        if not await rate_limiter.is_allowed(key, limit):
+            remaining = await rate_limiter.get_remaining(key, limit)
             return JSONResponse(
                 status_code=429,
                 content={
@@ -176,7 +202,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             )
 
         response = await call_next(request)
-        remaining = rate_limiter.get_remaining(key, limit)
+        remaining = await rate_limiter.get_remaining(key, limit)
         response.headers["X-RateLimit-Limit"] = str(limit)
         response.headers["X-RateLimit-Remaining"] = str(remaining)
         return response

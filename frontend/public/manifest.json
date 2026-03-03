@@ -1,40 +1,21 @@
 {
-  "name": "House Mobile",
+  "name": "House Mobile — Tech Marketplace",
   "short_name": "House Mobile",
-  "description": "E-commerce va ijtimoiy tarmoq platformasi",
+  "description": "O'zbekistondagi yetakchi texnologik savdo va blogger daromad platformasi",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#3C50E0",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "orientation": "portrait-primary",
+  "lang": "uz",
+  "dir": "ltr",
+  "scope": "/",
+  "categories": ["shopping", "social", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
-    {
-      "src": "/icons/icon-72x72.png",
-      "sizes": "72x72",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-96x96.png",
-      "sizes": "96x96",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-128x128.png",
-      "sizes": "128x128",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
     {
       "src": "/icons/icon-144x144.png",
       "sizes": "144x144",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-152x152.png",
-      "sizes": "152x152",
       "type": "image/png",
       "purpose": "any maskable"
     },
@@ -45,20 +26,33 @@
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-384x384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
       "src": "/icons/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
   ],
-  "categories": ["shopping", "social"],
-  "lang": "uz",
-  "dir": "ltr",
-  "prefer_related_applications": false
+  "screenshots": [
+    {
+      "src": "/logo-black.png",
+      "type": "image/png",
+      "label": "House Mobile Bosh Sahifasi"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Reels",
+      "short_name": "Reels",
+      "description": "Video Reels ko'rish",
+      "url": "/reels",
+      "icons": [{ "src": "/favicon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Mahsulotlar",
+      "short_name": "Mahsulotlar",
+      "description": "Barcha mahsulotlar",
+      "url": "/products",
+      "icons": [{ "src": "/favicon.png", "sizes": "96x96" }]
+    }
+  ]
 }

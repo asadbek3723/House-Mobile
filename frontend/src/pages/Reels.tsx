@@ -5,20 +5,48 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { productService } from "@/services/api/products";
-import { Loader2, Clapperboard } from "lucide-react";
+import { Loader2, Clapperboard, ChevronUp, ChevronDown } from "lucide-react";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
+import { Helmet } from "react-helmet-async";
+import { useCurrency } from "@/hooks/useCurrency";
+import { Button } from "@/components/ui/button";
 
 export default function Reels() {
+  const { data: reels = [], isLoading } = useQuery({
+    queryKey: ["reels"],
+    queryFn: productService.getReels,
+  });
+
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchParams, setSearchParams] = useSearchParams();
   const reelId = searchParams.get("id") || searchParams.get("productId");
   const containerRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  const { formatPrice } = useCurrency();
+  const currentReel = reels[activeIndex];
 
-  const { data: reels = [], isLoading } = useQuery({
-    queryKey: ["reels"],
-    queryFn: productService.getReels,
-  });
+  const scrollToIndex = (index: number) => {
+    if (containerRef.current) {
+      const itemHeight = containerRef.current.clientHeight;
+      containerRef.current.scrollTo({
+        top: index * itemHeight,
+        behavior: "smooth"
+      });
+      setActiveIndex(index);
+    }
+  };
+
+  const scrollNext = () => {
+    if (activeIndex < reels.length - 1) {
+      scrollToIndex(activeIndex + 1);
+    }
+  };
+
+  const scrollPrev = () => {
+    if (activeIndex > 0) {
+      scrollToIndex(activeIndex - 1);
+    }
+  };
 
   // Handle deep linking from profile
   useEffect(() => {
@@ -99,11 +127,14 @@ export default function Reels() {
   }
 
   const searchQuery = searchParams.get("search") || "";
-  const filteredReels = reels.filter(reel =>
-    !searchQuery || reel.product.title.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
-  if (searchQuery) {
+  // Show search results ONLY if there is a query AND no specific reel is selected
+  if (searchQuery && !reelId) {
+    const filteredReels = reels.filter(reel =>
+      reel.product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      reel.product.description?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
     return (
       <div className={cn(
         "bg-background min-h-screen p-4 pb-20 md:pb-4 transition-colors duration-300",
@@ -174,29 +205,113 @@ export default function Reels() {
 
   return (
     <div className={cn(
-      "bg-reels overflow-hidden select-none relative transition-colors duration-300",
-      isMobile ? "" : "w-full"
+      "bg-[#000] overflow-hidden select-none relative transition-colors duration-300",
+      isMobile ? "" : "w-full flex items-center justify-center h-full"
     )}
       style={{ height: '100%', overscrollBehaviorX: 'none' }}
     >
+      {currentReel && (
+        <Helmet>
+          <title>{`${currentReel.product.title} | House Mobile Reels`}</title>
+          <meta name="description" content={currentReel.product.description?.substring(0, 160) || `House Mobile: ${currentReel.product.title}`} />
+          <link rel="canonical" href={`${window.location.origin}/reels?id=${currentReel.product.id}`} />
+
+          {/* Open Graph / Facebook / Telegram */}
+          <meta property="og:type" content="video.other" />
+          <meta property="og:site_name" content="House Mobile" />
+          <meta property="og:url" content={`${window.location.origin}/reels?id=${currentReel.product.id}`} />
+          <meta property="og:title" content={`${currentReel.product.title} | House Mobile`} />
+          <meta property="og:description" content={`${currentReel.product.description?.substring(0, 150) || currentReel.product.title} — House Mobile Reels`} />
+          <meta property="og:image" content={currentReel.thumbnailUrl} />
+          <meta property="og:image:secure_url" content={currentReel.thumbnailUrl} />
+          <meta property="og:image:type" content="image/jpeg" />
+          <meta property="og:image:width" content="720" />
+          <meta property="og:image:height" content="1280" />
+          <meta property="og:video" content={currentReel.videoUrl} />
+          <meta property="og:video:secure_url" content={currentReel.videoUrl} />
+          <meta property="og:video:type" content="video/mp4" />
+          <meta property="og:video:width" content="720" />
+          <meta property="og:video:height" content="1280" />
+
+          {/* Twitter */}
+          <meta name="twitter:card" content="player" />
+          <meta name="twitter:site" content="@housemobileuz" />
+          <meta name="twitter:title" content={`${currentReel.product.title} | House Mobile`} />
+          <meta name="twitter:description" content={currentReel.product.description?.substring(0, 150) || currentReel.product.title} />
+          <meta name="twitter:image" content={currentReel.thumbnailUrl} />
+          <meta name="twitter:player" content={`${window.location.origin}/reels?id=${currentReel.product.id}`} />
+          <meta name="twitter:player:stream" content={currentReel.videoUrl} />
+          <meta name="twitter:player:stream:content_type" content="video/mp4" />
+          <meta name="twitter:player:width" content="720" />
+          <meta name="twitter:player:height" content="1280" />
+
+          {/* VideoObject Structured Data */}
+          <script type="application/ld+json">{JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "VideoObject",
+            "name": currentReel.product.title,
+            "description": currentReel.product.description || currentReel.product.title,
+            "thumbnailUrl": currentReel.thumbnailUrl,
+            "contentUrl": currentReel.videoUrl,
+            "embedUrl": `${window.location.origin}/reels?id=${currentReel.product.id}`,
+            "uploadDate": currentReel.product.createdAt || new Date().toISOString(),
+            "duration": "PT1M",
+            "publisher": {
+              "@type": "Organization",
+              "name": "House Mobile",
+              "url": "https://house-mobile.uz",
+              "logo": {
+                "@type": "ImageObject",
+                "url": "https://house-mobile.uz/logo-black.png"
+              }
+            },
+            "interactionStatistic": {
+              "@type": "InteractionCounter",
+              "interactionType": "https://schema.org/WatchAction",
+              "userInteractionCount": currentReel.product.views || 0
+            }
+          })}</script>
+        </Helmet>
+      )}
+
+      {/* Desktop Navigation Arrows (Right side) - Instagram Style */}
+      {!isMobile && (
+        <div className="absolute right-10 top-1/2 -translate-y-1/2 flex flex-col gap-4 z-50">
+          <button
+            onClick={scrollPrev}
+            disabled={activeIndex === 0}
+            className="p-2 rounded-full bg-zinc-900/40 hover:bg-zinc-800 text-white/50 hover:text-white transition-all active:scale-90 shadow-[0_4px_12px_rgba(0,0,0,0.5)] disabled:opacity-0"
+          >
+            <ChevronUp className="h-6 w-6" strokeWidth={2.5} />
+          </button>
+          <button
+            onClick={scrollNext}
+            disabled={activeIndex === reels.length - 1}
+            className="p-2 rounded-full bg-zinc-900/40 hover:bg-zinc-800 text-white/50 hover:text-white transition-all active:scale-90 shadow-[0_4px_12px_rgba(0,0,0,0.5)] disabled:opacity-0"
+          >
+            <ChevronDown className="h-6 w-6" strokeWidth={2.5} />
+          </button>
+        </div>
+      )}
+
       <div
         ref={containerRef}
         className={cn(
           "h-full w-full overflow-y-scroll snap-y snap-mandatory scrollbar-none",
-          isMobile ? "flex flex-col items-center" : "flex flex-col"
+          isMobile ? "flex flex-col items-center" : "h-full mx-auto"
         )}
         style={{
           scrollSnapType: 'y mandatory',
           scrollBehavior: 'smooth',
-          overscrollBehavior: 'contain'
+          overscrollBehavior: 'contain',
+          ...((!isMobile) && { width: 'fit-content' })
         }}
       >
         {reels.map((reel, index) => (
           <div
             key={reel.id}
             className={cn(
-              "w-full snap-start snap-always shrink-0 relative",
-              isMobile ? "flex items-center justify-center" : "flex items-center justify-center"
+              "w-full snap-start snap-always shrink-0 relative flex items-center justify-center",
             )}
             style={{
               height: '100%',
@@ -206,10 +321,10 @@ export default function Reels() {
             }}
           >
             <div className={cn(
-              "h-full relative bg-reels/5",
+              "h-full relative bg-black shadow-[0_0_100px_rgba(0,0,0,0.9)] transition-all duration-500",
               isMobile
-                ? "w-full md:h-full md:aspect-[9/16] md:w-auto md:my-auto md:rounded-[32px] md:shadow-[0_0_40px_rgba(0,0,0,0.8)] mx-auto overflow-hidden"
-                : "w-full max-w-7xl mx-auto flex items-center"
+                ? "w-full overflow-hidden"
+                : "rounded-[8px] flex flex-row"
             )}>
               <ReelCard
                 reel={reel}

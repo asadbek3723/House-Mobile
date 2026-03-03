@@ -69,11 +69,19 @@ export default function Auth() {
     if (modeParam === "reset-password") {
       setMode("reset-password");
     } else if (refParam) {
+      // Save code to sessionStorage for persistence across navigation
+      sessionStorage.setItem("pending_referral_code", refParam);
       setMode("register");
       setValue("referral_code", refParam);
       toast.info("Referal kod aniqlandi!");
+    } else {
+      // Check if there is a saved code in sessionStorage
+      const savedCode = sessionStorage.getItem("pending_referral_code");
+      if (savedCode && mode === "register") {
+        setValue("referral_code", savedCode);
+      }
     }
-  }, [searchParams, setValue]);
+  }, [searchParams, setValue, mode]);
 
   const checkUsernameAvailability = async (username: string): Promise<boolean> => {
     try {
@@ -252,9 +260,12 @@ export default function Auth() {
       {/* Content */}
       <main className="flex flex-col items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm space-y-8">
-          {/* Logo & Title */}
+          <div className="flex justify-center mb-6">
+            <img src="/logo-black.png" alt="Logo" className="h-16 w-16 dark:hidden object-contain" />
+            <img src="/logo-white.png" alt="Logo" className="h-16 w-16 hidden dark:block object-contain" />
+          </div>
           <div className="text-center space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="text-2xl font-black tracking-tighter text-foreground uppercase">
               House Mobile
             </h1>
             <p className="text-muted-foreground">

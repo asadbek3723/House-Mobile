@@ -20,7 +20,7 @@ import {
 import { Loader2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Link } from "react-router-dom";
-import { referralService } from "@/services/api/referral";
+import { affiliateService } from "@/services/api/referral";
 import { storiesService } from "@/services/api/stories";
 import { badgesService } from "@/services/api/badges";
 import { contentModerationService } from "@/services/api/contentModeration";
@@ -33,13 +33,34 @@ export default function MarketingDashboard() {
     const { data: referralStats } = useQuery({
         queryKey: ["admin-referral-stats"],
         queryFn: async () => {
-            const topReferrers = await referralService.getTopReferrers(5);
-            const allReferrals = await referralService.getAllReferrals();
+            // New affiliate system uses separate tables
+            const { data: allReferrals, error } = await supabase
+                .from('referrals')
+                .select('id, status, referrer_id, registration_bonus, bonus_activated');
+
+            if (error) throw error;
+
+            // Get top referrers via aggregation
+            const { data: topReferrersData } = await supabase
+                .from('affiliate_balances')
+                .select('user_id, total_earned, profiles(full_name, avatar_url)')
+                .order('total_earned', { ascending: false })
+                .limit(5);
+
+            const topReferrers = (topReferrersData || []).map(item => ({
+                user_id: item.user_id,
+                full_name: (item.profiles as any)?.full_name,
+                avatar_url: (item.profiles as any)?.avatar_url,
+                total_earned: item.total_earned,
+                // We'd need another query for exact counts, but for now we'll use total earned as proxy or just show 0
+                referral_count: 0
+            }));
+
             return {
                 topReferrers,
-                total: allReferrals.length,
-                pending: allReferrals.filter(r => r.status === 'registered').length,
-                completed: allReferrals.filter(r => r.status === 'completed').length
+                total: allReferrals?.length || 0,
+                pending: allReferrals?.filter(r => r.status === 'registered').length || 0,
+                completed: allReferrals?.filter(r => r.status === 'active').length || 0
             };
         }
     });

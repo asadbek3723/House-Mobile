@@ -14,6 +14,8 @@ from app.services.supabase_service import SupabaseService
 from app.services.redis_service import RedisService
 from app.services.search_service import SearchService
 from app.services.currency_service import CurrencyService
+from app.ai.orchestrator import AIOrchestrator
+from app.middleware import rate_limiter
 
 logger = logging.getLogger("house_ai")
 
@@ -25,19 +27,25 @@ _supabase_service: Optional[SupabaseService] = None
 _redis_service: Optional[RedisService] = None
 _search_service: Optional[SearchService] = None
 _currency_service: Optional[CurrencyService] = None
+_orchestrator: Optional[AIOrchestrator] = None
 
 
 async def init_services(settings: Settings) -> None:
     """Initialize all services on startup."""
-    global _llm_service, _supabase_service, _redis_service, _search_service, _currency_service
+    global _llm_service, _supabase_service, _redis_service, _search_service, _currency_service, _orchestrator
 
     _llm_service = LLMService(settings)
     _supabase_service = SupabaseService(settings)
     _redis_service = RedisService(settings)
     _search_service = SearchService(settings)
     _currency_service = CurrencyService(settings)
+    _orchestrator = AIOrchestrator(_llm_service)
 
     await _redis_service.connect()
+    
+    # Connect rate limiter to Redis
+    rate_limiter.set_redis(_redis_service)
+    
     logger.info("All services initialized")
 
 
@@ -79,6 +87,12 @@ def get_currency() -> CurrencyService:
     if _currency_service is None:
         raise RuntimeError("CurrencyService not initialized")
     return _currency_service
+
+
+def get_orchestrator() -> AIOrchestrator:
+    if _orchestrator is None:
+        raise RuntimeError("AIOrchestrator not initialized")
+    return _orchestrator
 
 
 # ── Auth Dependency ──────────────────────────────────────────

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+
+  <!-- Ana sahifa -->
+  <url>
+    <loc>https://house-mobile.uz/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+    <lastmod>2024-12-01</lastmod>
+  </url>
+
+  <!-- Reels -->
+  <url>
+    <loc>https://house-mobile.uz/reels</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.95</priority>
+    <lastmod>2024-12-01</lastmod>
+  </url>
+
+  <!-- Mahsulotlar -->
+  <url>
+    <loc>https://house-mobile.uz/products</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+    <lastmod>2024-12-01</lastmod>
+  </url>
+
+  <!-- Qidiruv -->
+  <url>
+    <loc>https://house-mobile.uz/search</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Bloggerlar uchun -->
+  <url>
+    <loc>https://house-mobile.uz/bloggers</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Haqimizda -->
+  <url>
+    <loc>https://house-mobile.uz/about</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- Aloqa -->
+  <url>
+    <loc>https://house-mobile.uz/contact</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- Reklama -->
+  <url>
+    <loc>https://house-mobile.uz/advertising</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+
+  <!-- Matbuot -->
+  <url>
+    <loc>https://house-mobile.uz/press</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+
+  <!-- Mualliflik huquqi -->
+  <url>
+    <loc>https://house-mobile.uz/copyright</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+</urlset>
