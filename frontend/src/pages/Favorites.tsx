@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ProductCard } from "@/components/products/ProductCard";
 import { PostCard } from "@/components/social/PostCard";
 import { useFavoritesStore } from "@/store/favoritesStore";
@@ -9,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { EmptyState } from "@/components/shared/EmptyState";
 
 export default function Favorites() {
+  const { t } = useTranslation();
   const { favorites } = useFavoritesStore();
   const [activeTab, setActiveTab] = useState("products");
 
@@ -23,9 +25,9 @@ export default function Favorites() {
       <div className="max-w-[1600px] mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
-            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tighter">Sevimlilar</h1>
+            <h1 className="text-3xl md:text-4xl font-black uppercase tracking-tighter">{t("favorites")}</h1>
             <p className="text-muted-foreground mt-2 font-medium">
-              Sizga yoqqan va saqlangan barcha narsalar bir joyda.
+              {t("favorites_desc")}
             </p>
           </div>
 
@@ -36,7 +38,7 @@ export default function Favorites() {
                 className="rounded-xl gap-2.5 font-bold text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-md transition-all"
               >
                 <ShoppingBag className="h-4.5 w-4.5" />
-                <span>Mahsulotlar</span>
+                <span>{t("products")}</span>
                 {favorites.length > 0 && (
                   <span className="ml-1 text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-md">
                     {favorites.length}
@@ -48,7 +50,7 @@ export default function Favorites() {
                 className="rounded-xl gap-2.5 font-bold text-sm data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-md transition-all"
               >
                 <PlaySquare className="h-4.5 w-4.5" />
-                <span>Yangiliklar</span>
+                <span>{t("news")}</span>
                 {!postsLoading && savedPosts.length > 0 && (
                   <span className="ml-1 text-[10px] bg-blue-500/10 text-blue-500 px-1.5 py-0.5 rounded-md">
                     {savedPosts.length}
@@ -72,17 +74,17 @@ export default function Favorites() {
             ) : (
               <EmptyState
                 icon={Heart}
-                title="Yoqtirilgan mahsulotlar hozircha yo'q"
-                description="Sizga yoqqan mahsulotlarni yurakcha belgisini bosish orqali shu yerga saqlab qo'yishingiz mumkin."
+                title={t("no_favorites_products")}
+                description={t("no_favorites_products_desc")}
                 link="/products"
-                cta="Mahsulotlarni ko'rish"
+                cta={t("view_products")}
               />
             )
           ) : (
             postsLoading ? (
               <div className="flex flex-col items-center justify-center py-32 space-y-4">
                 <Loader2 className="h-10 w-10 animate-spin text-primary opacity-50" />
-                <p className="text-sm font-bold uppercase tracking-widest text-muted-foreground animate-pulse">Yuklanmoqda...</p>
+                <p className="text-sm font-bold uppercase tracking-widest text-muted-foreground animate-pulse">{t("loading")}...</p>
               </div>
             ) : savedPosts.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3 gap-y-12 gap-x-8">
@@ -95,10 +97,10 @@ export default function Favorites() {
             ) : (
               <EmptyState
                 icon={PlaySquare}
-                title="Saqlangan yangiliklar yo'q"
-                description="Sizga yoqqan videolarni 'Saqlash' tugmasini bosish orqali shu yerga qo'shishingiz mumkin."
+                title={t("no_saved_news")}
+                description={t("no_saved_news_desc")}
                 link="/"
-                cta="Videolarni ko'rish"
+                cta={t("view_videos")}
               />
             )
           )}

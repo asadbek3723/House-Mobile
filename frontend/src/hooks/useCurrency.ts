@@ -42,18 +42,24 @@ export function useCurrency() {
         const converted = convertPrice(price, fromCur);
         const sym = getCurrencySymbol(selectedCurrency);
 
-        // Decide decimal places
-        const decimals = selectedCurrency === "UZS" ? 0
-            : selectedCurrency === "KZT" ? 0
-                : selectedCurrency === "KGS" ? 0
-                    : 2;
+        let displayValue: number;
+        let decimals: number;
+
+        if (selectedCurrency === "UZS" || selectedCurrency === "KZT" || selectedCurrency === "KGS") {
+            // Round to nearest 1000 for large sum currencies
+            displayValue = Math.round(converted / 1000) * 1000;
+            decimals = 0;
+        } else {
+            // USD, EUR etc — round to 1 decimal (41.7$ not 41.6789$)
+            displayValue = Math.round(converted * 10) / 10;
+            decimals = displayValue % 1 === 0 ? 0 : 1;
+        }
 
         const formatted = new Intl.NumberFormat("uz-UZ", {
             minimumFractionDigits: decimals,
             maximumFractionDigits: decimals,
-        }).format(converted);
+        }).format(displayValue);
 
-        // Symbol position
         const symBefore = ["$", "£", "€", "¥"].includes(sym);
         return symBefore ? `${sym}${formatted}` : `${formatted} ${sym}`;
     };

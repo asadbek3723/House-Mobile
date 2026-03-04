@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { searchService } from "@/services/api/searchService";
+import { useTranslation } from "react-i18next";
 
 interface SearchSectionProps {
     searchQuery: string;
@@ -23,6 +24,7 @@ export function SearchSection({
     activeTab,
     setActiveTab,
 }: SearchSectionProps) {
+    const { t } = useTranslation();
     const { history, removeFromHistory, clearHistory } = useSearchHistory();
     const trending = useMemo(() => searchService.getTrendingSearches(), []);
 
@@ -39,7 +41,7 @@ export function SearchSection({
                 <div className="relative group">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground transition-colors group-focus-within:text-primary" />
                     <Input
-                        placeholder="Qidirish... (Foydalanuvchilar, Mahsulotlar, Postlar)"
+                        placeholder={t("search_placeholder_global")}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onFocus={() => setIsSearchFocused(true)}
@@ -58,7 +60,7 @@ export function SearchSection({
                                 setSearchQuery("");
                                 setIsSearchFocused(false);
                             }}
-                            aria-label="Qidiruvni tozalash"
+                            aria-label={t("clear_search")}
                         >
                             <X className="h-5 w-5" />
                         </Button>
@@ -73,7 +75,7 @@ export function SearchSection({
                                     <div className="flex items-center justify-between mb-2">
                                         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
                                             <Clock className="h-3 w-3" />
-                                            Qidiruv tarixi
+                                            {t("search_history")}
                                         </span>
                                         <button
                                             onMouseDown={(e) => {
@@ -83,7 +85,7 @@ export function SearchSection({
                                             className="text-[10px] text-muted-foreground hover:text-destructive flex items-center gap-1 transition-colors"
                                         >
                                             <Trash2 className="h-2.5 w-2.5" />
-                                            Tozalash
+                                            {t("clear_history")}
                                         </button>
                                     </div>
                                     {history.slice(0, 5).map((item, i) => (
@@ -116,7 +118,7 @@ export function SearchSection({
                             <div className="p-3 border-t border-border">
                                 <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5 mb-2">
                                     <TrendingUp className="h-3 w-3" />
-                                    Trend qidiruvlar
+                                    {t("trending_searches")}
                                 </span>
                                 <div className="flex flex-wrap gap-1.5">
                                     {trending.slice(0, 8).map((item, i) => (
@@ -144,19 +146,19 @@ export function SearchSection({
                                 value="posts"
                                 className="h-8 px-4 rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary transition-all whitespace-nowrap"
                             >
-                                Postlar
+                                {t("posts")}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="products"
                                 className="h-8 px-4 rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary transition-all whitespace-nowrap"
                             >
-                                Mahsulotlar
+                                {t("products")}
                             </TabsTrigger>
                             <TabsTrigger
                                 value="users"
                                 className="h-8 px-4 rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:border-primary transition-all whitespace-nowrap"
                             >
-                                Foydalanuvchilar
+                                {t("search_users")}
                             </TabsTrigger>
                         </TabsList>
                     </Tabs>

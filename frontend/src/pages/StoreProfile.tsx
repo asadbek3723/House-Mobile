@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MapPin, Grid, Play, Settings, Share2, Loader2, UserPlus, UserCheck, Instagram, Facebook, Send as SendIcon, MessageSquare, Heart, Newspaper, Film, Eye } from "lucide-react";
+import { MapPin, Grid, Play, Share2, Loader2, Instagram, Send as SendIcon, Heart, Newspaper, Film, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,20 +11,22 @@ import { socialService } from "@/services/api/social";
 import { notificationService } from "@/services/api/notifications";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import { BioDisplay } from "@/components/shared/BioDisplay";
 import UserBadges from "@/components/profile/UserBadges";
+import { useTranslation } from "react-i18next";
 
 export default function StoreProfile() {
+    const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { user: currentUser, isAuthenticated } = useAuthStore();
     const isOwnProfile = currentUser?.id === id;
-    const isAdmin = currentUser?.role === 'super_admin';
+    // isAdmin is reserved for future admin-specific features in this view
 
     const [message, setMessage] = useState("");
     const [isSending, setIsSending] = useState(false);
@@ -65,7 +67,7 @@ export default function StoreProfile() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["following-status", id] });
             queryClient.invalidateQueries({ queryKey: ["profile-stats", id] });
-            toast.success("Obuna bo'lindi");
+            toast.success(t("subscribed_toast"));
         },
         onError: (err: Error) => toast.error(err.message),
     });
@@ -75,7 +77,7 @@ export default function StoreProfile() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["following-status", id] });
             queryClient.invalidateQueries({ queryKey: ["profile-stats", id] });
-            toast.success("Obunadan chiqildi");
+            toast.success(t("unsubscribed_toast"));
         },
         onError: (err: Error) => toast.error(err.message),
     });
@@ -94,25 +96,25 @@ export default function StoreProfile() {
 
     const handleSendMessage = async () => {
         if (!message.trim()) {
-            toast.error("Xabar matnini kiriting");
+            toast.error(t("enter_message"));
             return;
         }
 
         setIsSending(true);
         try {
             await notificationService.sendNotification({
-                title: `${currentUser?.name || 'Foydalanuvchi'}dan xabar`, // Send as current user, not Admin
+                title: `${currentUser?.name || t("user_role")} ${t("message_from")}`, // Send as current user, not Admin
                 message: message.trim(),
                 type: 'info',
                 target: 'user',
                 user_id: id,
             });
-            toast.success("Xabar yuborildi");
+            toast.success(t("message_sent"));
             setMessage("");
             setDialogOpen(false);
         } catch (error) {
             const err = error as Error;
-            toast.error("Xatolik: " + err.message);
+            toast.error(t("error") + ": " + err.message);
         } finally {
             setIsSending(false);
         }
@@ -126,7 +128,7 @@ export default function StoreProfile() {
         );
     }
 
-    if (!profile) return <div>Profil topilmadi</div>;
+    if (!profile) return <div>{t("profile_not_found")}</div>;
 
     const reelProducts = products?.filter(p => p.videoUrl) || [];
 
@@ -148,15 +150,15 @@ export default function StoreProfile() {
                         <div className="flex flex-1 justify-between pr-4">
                             <div className="flex flex-col items-center">
                                 <span className="font-bold text-[17px] leading-tight">{stats?.posts || 0}</span>
-                                <span className="text-[13px] text-foreground/90 font-normal">Postlar</span>
+                                <span className="text-[13px] text-foreground/90 font-normal">{t("posts")}</span>
                             </div>
                             <div className="flex flex-col items-center">
                                 <span className="font-bold text-[17px] leading-tight">{stats?.followers || 0}</span>
-                                <span className="text-[13px] text-foreground/90 font-normal">Obunachilar</span>
+                                <span className="text-[13px] text-foreground/90 font-normal">{t("followers")}</span>
                             </div>
                             <div className="flex flex-col items-center">
                                 <span className="font-bold text-[17px] leading-tight">{stats?.following || 0}</span>
-                                <span className="text-[13px] text-foreground/90 font-normal">Obunalar</span>
+                                <span className="text-[13px] text-foreground/90 font-normal">{t("following")}</span>
                             </div>
                         </div>
                     </div>
@@ -203,14 +205,14 @@ export default function StoreProfile() {
                                     )}
                                     onClick={handleFollowToggle}
                                 >
-                                    {followingStatus ? "Obunadasiz" : "Obuna bo'lish"}
+                                    {followingStatus ? t("subscribed") : t("subscribe")}
                                 </Button>
                                 <Button
                                     variant="secondary"
                                     className="flex-1 h-8 text-[13px] font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg"
                                     onClick={() => setDialogOpen(true)}
                                 >
-                                    Xabar yuborish
+                                    {t("send_message")}
                                 </Button>
                             </>
                         ) : (
@@ -219,7 +221,7 @@ export default function StoreProfile() {
                                 className="flex-1 h-8 text-[13px] font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg"
                                 onClick={() => navigate('/profile')}
                             >
-                                Profilni tahrirlash
+                                {t("edit_profile")}
                             </Button>
                         )}
                         <Button
@@ -228,7 +230,7 @@ export default function StoreProfile() {
                             className="h-8 w-8 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg shrink-0"
                             onClick={() => {
                                 navigator.clipboard.writeText(window.location.href);
-                                toast.success("Profil havolasi nusxalandi");
+                                toast.success(t("profile_link_copied"));
                             }}
                         >
                             <Share2 className="h-4 w-4" />
@@ -260,7 +262,7 @@ export default function StoreProfile() {
                                             className="font-medium h-9 px-6"
                                             onClick={handleFollowToggle}
                                         >
-                                            {followingStatus ? "Obunadasiz" : "Obuna bo'lish"}
+                                            {followingStatus ? t("subscribed") : t("subscribe")}
                                         </Button>
                                         <Button
                                             variant="outline"
@@ -268,7 +270,7 @@ export default function StoreProfile() {
                                             className="font-medium h-9 px-6"
                                             onClick={() => setDialogOpen(true)}
                                         >
-                                            Xabar yuborish
+                                            {t("send_message")}
                                         </Button>
                                     </>
                                 ) : (
@@ -278,7 +280,7 @@ export default function StoreProfile() {
                                         className="font-medium h-9 px-6"
                                         onClick={() => navigate('/profile')}
                                     >
-                                        Profilni tahrirlash
+                                        {t("edit_profile")}
                                     </Button>
                                 )}
                             </div>
@@ -287,15 +289,15 @@ export default function StoreProfile() {
                         <div className="flex items-center gap-10">
                             <div className="flex items-center gap-1.5">
                                 <span className="font-semibold">{stats?.posts || 0}</span>
-                                <span className="text-foreground">postlar</span>
+                                <span className="text-foreground">{t("posts")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <span className="font-semibold">{stats?.followers || 0}</span>
-                                <span className="text-foreground">obunachilar</span>
+                                <span className="text-foreground">{t("followers")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
                                 <span className="font-semibold">{stats?.following || 0}</span>
-                                <span className="text-foreground">obunalar</span>
+                                <span className="text-foreground">{t("following")}</span>
                             </div>
                         </div>
 
@@ -357,7 +359,7 @@ export default function StoreProfile() {
                         ) : products?.length === 0 ? (
                             <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
                                 <Grid className="h-12 w-12 opacity-20" />
-                                <p>Hozircha postlar yo'q</p>
+                                <p>{t("no_posts_yet")}</p>
                             </div>
                         ) : (
                             <div className="grid grid-cols-3 gap-0.5 pb-20">
@@ -387,7 +389,7 @@ export default function StoreProfile() {
                         ) : newsPosts.length === 0 ? (
                             <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
                                 <Newspaper className="h-12 w-12 opacity-20" />
-                                <p>Hozircha yangiliklar yo'q</p>
+                                <p>{t("no_news_yet")}</p>
                             </div>
                         ) : (
                             <div className="grid grid-cols-3 gap-0.5 pb-20">
@@ -428,7 +430,7 @@ export default function StoreProfile() {
                         {reelProducts.length === 0 ? (
                             <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
                                 <Play className="h-12 w-12 opacity-20" />
-                                <p>Hozircha videolar yo'q</p>
+                                <p>{t("no_videos_yet")}</p>
                             </div>
                         ) : (
                             <div className="grid grid-cols-3 gap-0.5">
@@ -454,11 +456,11 @@ export default function StoreProfile() {
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>
-                        <DialogTitle>Foydalanuvchiga xabar yuborish</DialogTitle>
+                        <DialogTitle>{t("send_message_title")}</DialogTitle>
                     </DialogHeader>
                     <div className="py-4">
                         <Textarea
-                            placeholder="Xabaringizni yozing..."
+                            placeholder={t("write_message")}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             className="min-h-[120px] resize-none"
@@ -472,7 +474,7 @@ export default function StoreProfile() {
                             className="bg-blue-500 hover:bg-blue-600 text-white"
                         >
                             {isSending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <SendIcon className="h-4 w-4 mr-2" />}
-                            Yuborish
+                            {t("send")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

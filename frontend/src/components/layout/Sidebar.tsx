@@ -22,29 +22,31 @@ import { useAuthStore } from "@/store/authStore";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { socialService } from "@/services/api/social";
+import { useTranslation } from "react-i18next";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 import { storiesService } from "@/services/api/stories";
 import { useStoryStore } from "@/store/storyStore";
 
-const mainItems = [
-    { icon: Home, label: "Asosiy", path: "/" },
-    { icon: Film, label: "Reels", path: "/reels" },
-    { icon: ShoppingBag, label: "Mahsulotlar", path: "/products" },
-    { icon: Gift, label: "Taklif qilish", path: "/referral" },
+const mainItems = (t: any) => [
+    { icon: Home, label: t("nav_home"), path: "/" },
+    { icon: Film, label: t("nav_reels"), path: "/reels" },
+    { icon: ShoppingBag, label: t("nav_products"), path: "/products" },
+    { icon: Gift, label: t("nav_referral"), path: "/referral" },
 ];
 
-const libraryItems = [
-    { icon: ShoppingBag, label: "Buyurtmalarim", path: "/my-orders" },
-    { icon: User, label: "Profil", path: "/profile" },
-    { icon: History, label: "Tarix", path: "/history" },
-    { icon: Clock, label: "Keyinroq ko'rish", path: "/watch-later" },
-    { icon: Heart, label: "Sevimlilar", path: "/favorites" },
-    { icon: ShoppingCart, label: "Savat", path: "/cart" },
-    { icon: Settings, label: "Sozlamalar", path: "/settings" },
+const libraryItems = (t: any) => [
+    { icon: ShoppingBag, label: t("nav_orders"), path: "/my-orders" },
+    { icon: User, label: t("nav_profile"), path: "/profile" },
+    { icon: History, label: t("nav_history"), path: "/history" },
+    { icon: Clock, label: t("nav_watch_later"), path: "/watch-later" },
+    { icon: Heart, label: t("nav_favorites"), path: "/favorites" },
+    { icon: ShoppingCart, label: t("nav_cart"), path: "/cart" },
+    { icon: Settings, label: t("nav_settings"), path: "/settings" },
 ];
 
 export const Sidebar = () => {
+    const { t } = useTranslation();
     const location = useLocation();
     const { getItemCount } = useCartStore();
     const { isOpen, isCollapsed, setOpen } = useSidebarStore();
@@ -54,7 +56,7 @@ export const Sidebar = () => {
 
     const isSeller = user?.role === 'blogger' || user?.role === 'seller';
     const sellerItems = isSeller ? [
-        { icon: LayoutDashboard, label: "Sotuvchi kabineti", path: "/seller/dashboard" }
+        { icon: LayoutDashboard, label: t("nav_seller_dashboard"), path: "/seller/dashboard" }
     ] : [];
 
     // Fetch followed profiles
@@ -108,29 +110,43 @@ export const Sidebar = () => {
                     className={cn(
                         "w-full transition-all duration-200",
                         collapsed
-                            ? "flex-col h-[74px] gap-1 px-1 py-1 text-[10px] justify-center items-center font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                            : "justify-start gap-4 h-10 text-[14px] font-normal px-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800",
-                        isActive && (collapsed ? "text-primary font-bold" : "bg-zinc-100 dark:bg-zinc-800 font-bold")
+                            ? "h-[12vh] w-[80px] mx-auto justify-center items-center p-0 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                            : "justify-start gap-4 h-12 text-[16px] font-medium px-4 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800",
+                        isActive && (collapsed ? "text-primary bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-100 dark:bg-zinc-800 font-bold")
                     )}
                 >
-                    <item.icon className={cn("shrink-0", collapsed ? "h-6 w-6 mb-0.5" : "h-6 w-6", isActive && !collapsed && "text-primary")} />
-                    <span className={cn("truncate", collapsed ? "w-full text-center text-[10px]" : "flex-1 text-left")}>
-                        {item.label}
-                    </span>
-                    {!collapsed && item.label === "Savat" && itemCount > 0 && (
-                        <span className="bg-primary text-primary-foreground text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center">
-                            {itemCount}
-                        </span>
+                    <item.icon
+                        className={cn(
+                            "shrink-0",
+                            collapsed ? "!h-9 !w-9" : "!h-7 !w-7",
+                            isActive && !collapsed && "text-primary"
+                        )}
+                        strokeWidth={2}
+                    />
+                    {!collapsed && (
+                        <>
+                            <span className="flex-1 text-left truncate">
+                                {item.label}
+                            </span>
+                            {item.label === t("nav_cart") && itemCount > 0 && (
+                                <span className="bg-primary text-primary-foreground text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center">
+                                    {itemCount}
+                                </span>
+                            )}
+                        </>
                     )}
                 </Button>
             </Link>
         );
     };
 
-    const SectionHeader = ({ title, link }: { title: string, link?: string }) => (
+    const SectionHeader = ({ title, link, stories }: { title: string, link?: string, stories?: boolean }) => (
         <div className="px-3 pt-4 pb-1 group cursor-pointer">
             <div className="flex items-center justify-start gap-2 px-3 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors">
-                <span className="text-[16px] font-bold text-zinc-900 dark:text-zinc-100">{title}</span>
+                <span className={cn(
+                    "font-bold text-zinc-500/80 dark:text-zinc-400 uppercase tracking-wider",
+                    stories ? "text-[14px]" : "text-[16px]"
+                )}>{title}</span>
                 {link && <ChevronRight className="h-4 w-4 text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity" />}
             </div>
         </div>
@@ -139,9 +155,9 @@ export const Sidebar = () => {
     const renderFullContent = () => (
         <div className="flex flex-col gap-1 pb-4">
             {/* Main Menu */}
-            <SectionHeader title="Sahifalar" />
+            <SectionHeader title={t("nav_pages")} />
             <div className="px-3 space-y-1">
-                {mainItems.map(item => <NavItem key={item.path} item={item} collapsed={false} />)}
+                {mainItems(t).map(item => <NavItem key={item.path} item={item} collapsed={false} />)}
             </div>
 
             {isSeller && (
@@ -155,8 +171,8 @@ export const Sidebar = () => {
 
             <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-3 mx-3" />
 
-            {/* Stories / "Istoryalar" */}
-            <SectionHeader title="Istoryalar" link="/stories" />
+            {/* Stories / "Hikoyalar" */}
+            <SectionHeader title={t("nav_stories")} link="/stories" stories />
             <div className="px-3 space-y-1">
                 {/* My Story Item */}
                 <Button
@@ -170,29 +186,29 @@ export const Sidebar = () => {
                             useStoryStore.getState().openCreator();
                         }
                     }}
-                    className="w-full justify-start gap-4 h-10 text-[14px] font-normal px-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    className="w-full justify-start gap-4 h-12 text-[14px] font-medium px-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 >
                     <div className="relative shrink-0">
                         {storyGroups.some(g => g.userId === user?.id) ? (
-                            <div className="rounded-full p-[1.5px] bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-500">
-                                <Avatar size="sm" className="h-[22px] w-[22px] border-background border">
+                            <div className="rounded-full p-[2px] bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-500">
+                                <Avatar size="sm" className="h-[32px] w-[32px] border-background border-2">
                                     <AvatarImage src={user?.avatarUrl} />
                                     <AvatarFallback>{user?.name?.charAt(0)}</AvatarFallback>
                                 </Avatar>
                             </div>
                         ) : (
                             <div className="relative">
-                                <Avatar size="sm" className="h-[22px] w-[22px]">
+                                <Avatar size="sm" className="h-[36px] w-[36px]">
                                     <AvatarImage src={user?.avatarUrl} />
                                     <AvatarFallback>{user?.name?.charAt(0)}</AvatarFallback>
                                 </Avatar>
-                                <div className="absolute -bottom-1 -right-1 bg-blue-500 border-2 border-background rounded-full w-3.5 h-3.5 flex items-center justify-center">
-                                    <span className="text-[10px] text-white font-bold leading-none">+</span>
+                                <div className="absolute -bottom-1 -right-1 bg-blue-500 border-2 border-background rounded-full w-5 h-5 flex items-center justify-center">
+                                    <span className="text-[12px] text-white font-bold leading-none">+</span>
                                 </div>
                             </div>
                         )}
                     </div>
-                    <span className="flex-1 text-left truncate">Sizning hikoyangiz</span>
+                    <span className="flex-1 text-left truncate">{t("nav_your_story")}</span>
                 </Button>
 
                 {followingWithStories.filter(g => g.userId !== user?.id).slice(0, 10).map((group, idx) => (
@@ -200,7 +216,7 @@ export const Sidebar = () => {
                         key={group.userId}
                         variant="ghost"
                         onClick={() => openStories(followingWithStories, idx)}
-                        className="w-full justify-start gap-4 h-10 text-[14px] font-normal px-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                        className="w-full justify-start gap-4 h-12 text-[14px] font-medium px-3 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
                     >
                         <div className={cn(
                             "relative rounded-full p-[1.5px] shrink-0",
@@ -208,7 +224,7 @@ export const Sidebar = () => {
                                 ? "bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-500"
                                 : "bg-muted"
                         )}>
-                            <Avatar size="sm" className="h-[22px] w-[22px] border-background border">
+                            <Avatar size="sm" className="h-[32px] w-[32px] border-background border">
                                 <AvatarImage src={group.userAvatar} />
                                 <AvatarFallback>{group.userName?.charAt(0)}</AvatarFallback>
                             </Avatar>
@@ -220,16 +236,16 @@ export const Sidebar = () => {
                     </Button>
                 ))}
                 {followingWithStories.length === 0 && (
-                    <p className="px-6 py-2 text-xs text-muted-foreground italic">Hikoyalar yo'q</p>
+                    <p className="px-6 py-2 text-xs text-muted-foreground italic">{t("nav_no_stories")}</p>
                 )}
             </div>
 
             <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-3 mx-3" />
 
             {/* Library / "Siz" - Moved to bottom */}
-            <SectionHeader title="Siz" link="/library" />
+            <SectionHeader title={t("nav_you")} link="/library" />
             <div className="px-3 space-y-1">
-                {libraryItems.map(item => <NavItem key={item.path} item={item} collapsed={false} />)}
+                {libraryItems(t).map(item => <NavItem key={item.path} item={item} collapsed={false} />)}
             </div>
 
             <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-3 mx-3" />
@@ -237,12 +253,12 @@ export const Sidebar = () => {
             {/* Footer */}
             <div className="px-6 py-4 space-y-4">
                 <div className="flex flex-wrap gap-x-2 gap-y-1 text-[12px] font-medium text-zinc-500">
-                    <Link to="/about" className="hover:text-zinc-900 dark:hover:text-white">Haqida</Link>
-                    <Link to="/press" className="hover:text-zinc-900 dark:hover:text-white">Matbuot</Link>
-                    <Link to="/copyright" className="hover:text-zinc-900 dark:hover:text-white">Mualliflik huquqi</Link>
-                    <Link to="/contact" className="hover:text-zinc-900 dark:hover:text-white">Bog'lanish</Link>
-                    <Link to="/bloggers" className="hover:text-zinc-900 dark:hover:text-white">Bloggerlar</Link>
-                    <Link to="/advertising" className="hover:text-zinc-900 dark:hover:text-white">Reklama</Link>
+                    <Link to="/about" className="hover:text-zinc-900 dark:hover:text-white">{t("nav_about")}</Link>
+                    <Link to="/press" className="hover:text-zinc-900 dark:hover:text-white">{t("nav_press")}</Link>
+                    <Link to="/copyright" className="hover:text-zinc-900 dark:hover:text-white">{t("nav_copyright")}</Link>
+                    <Link to="/contact" className="hover:text-zinc-900 dark:hover:text-white">{t("nav_contact")}</Link>
+                    <Link to="/bloggers" className="hover:text-zinc-900 dark:hover:text-white">{t("nav_bloggers")}</Link>
+                    <Link to="/advertising" className="hover:text-zinc-900 dark:hover:text-white">{t("nav_advertising")}</Link>
                 </div>
                 <p className="text-[12px] text-zinc-400 font-bold">© 2024 House Mobile</p>
             </div>
@@ -251,11 +267,11 @@ export const Sidebar = () => {
 
     const renderMiniContent = () => (
         <div className="px-1 py-2 space-y-0">
-            {mainItems.map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
+            {mainItems(t).map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
             {isSeller && sellerItems.map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
-            <NavItem item={{ icon: ShoppingBag, label: "Zakaz", path: "/my-orders" }} collapsed={true} />
-            <NavItem item={{ icon: User, label: "Profil", path: "/profile" }} collapsed={true} />
-            <NavItem item={{ icon: ShoppingCart, label: "Savat", path: "/cart" }} collapsed={true} />
+            <NavItem item={{ icon: ShoppingBag, label: t("nav_orders"), path: "/my-orders" }} collapsed={true} />
+            <NavItem item={{ icon: User, label: t("nav_profile"), path: "/profile" }} collapsed={true} />
+            <NavItem item={{ icon: ShoppingCart, label: t("nav_cart"), path: "/cart" }} collapsed={true} />
         </div>
     );
 
@@ -266,7 +282,7 @@ export const Sidebar = () => {
                 "hidden md:flex flex-col fixed top-16 left-0 bg-background h-[calc(100vh-64px)] z-30 transition-all duration-300 overflow-hidden",
                 isCollapsed ? "w-[72px]" : "w-64 border-r border-border"
             )}>
-                <div className="overflow-y-auto overflow-x-hidden flex-1 custom-scrollbar">
+                <div className="overflow-y-auto overflow-x-hidden flex-1 hover-scrollbar">
                     {isCollapsed ? renderMiniContent() : renderFullContent()}
                 </div>
             </aside>
@@ -290,7 +306,7 @@ export const Sidebar = () => {
                     <span className="font-bold text-xl tracking-tight">House Mobile</span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto custom-scrollbar">
+                <div className="flex-1 overflow-y-auto hover-scrollbar">
                     {renderFullContent()}
                 </div>
             </aside>

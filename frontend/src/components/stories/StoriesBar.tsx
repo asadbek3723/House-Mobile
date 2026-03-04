@@ -5,6 +5,7 @@ import { featureFlagsService } from "@/services/api/featureFlags";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Plus } from "lucide-react";
 import { useStoryStore } from "@/store/storyStore";
+import { useTranslation } from "react-i18next";
 
 interface StoriesBarProps {
     onCreateStory?: () => void;
@@ -28,6 +29,7 @@ export default function StoriesBar({
     const [storyGroups, setStoryGroups] = useState<UserStoryGroup[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFeatureEnabled, setIsFeatureEnabled] = useState(true);
+    const { t } = useTranslation();
     const { openStories } = useStoryStore();
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +119,7 @@ export default function StoriesBar({
                         </div>
                     </div>
                     <span className="text-[11px] text-neutral-900 dark:text-white">
-                        Sizning
+                        {t("nav_your_story")}
                     </span>
                 </button>
             )}
@@ -131,8 +133,8 @@ export default function StoriesBar({
                 >
                     {/* Avatar with gradient ring */}
                     <div className={`p-[2.5px] rounded-full ${group.hasUnviewed
-                            ? 'bg-gradient-to-tr from-[#feda75] via-[#fa7e1e] via-[#d62976] via-[#962fbf] to-[#4f5bd5]'
-                            : 'bg-neutral-300 dark:bg-neutral-700'
+                        ? 'bg-gradient-to-tr from-[#feda75] via-[#fa7e1e] via-[#d62976] via-[#962fbf] to-[#4f5bd5]'
+                        : 'bg-neutral-300 dark:bg-neutral-700'
                         }`}>
                         <div className="p-[2px] rounded-full bg-white dark:bg-black">
                             <Avatar className="w-[56px] h-[56px]">
@@ -149,8 +151,8 @@ export default function StoriesBar({
                     </div>
                     {/* Username - Instagram style (lowercase, truncated) */}
                     <span className={`text-[11px] w-[64px] text-center truncate ${group.hasUnviewed
-                            ? 'text-neutral-900 dark:text-white'
-                            : 'text-neutral-500'
+                        ? 'text-neutral-900 dark:text-white'
+                        : 'text-neutral-500'
                         }`}>
                         {group.userName.split(' ')[0].toLowerCase()}
                     </span>
@@ -160,7 +162,7 @@ export default function StoriesBar({
             {/* Empty state */}
             {storyGroups.length === 0 && !showCreateButton && (
                 <div className="flex items-center justify-center w-full py-4 text-neutral-500 text-sm">
-                    Hozircha hikoyalar yo'q
+                    {t("nav_no_stories")}
                 </div>
             )}
         </div>

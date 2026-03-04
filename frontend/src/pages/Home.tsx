@@ -18,8 +18,10 @@ import { supabase } from "@/lib/supabase";
 import { useDebounce } from "@/hooks/useDebounce";
 import { searchService } from "@/services/api/searchService";
 import { Helmet } from "react-helmet-async";
+import { useTranslation } from "react-i18next";
 
 export default function Home() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("posts");
@@ -117,10 +119,10 @@ export default function Home() {
   return (
     <>
       <Helmet>
-        <title>House Mobile - Smartfonlar, Noutbuklar va Smart Watchlar</title>
-        <meta name="description" content="House Mobile - O'zbekistondagi eng zamonaviy smartfonlar, noutbuklar va smart watchlar do'koni. Apple, Samsung, Xiaomi va boshqa brendlar." />
-        <meta property="og:title" content="House Mobile - Smartfonlar, Noutbuklar va Smart Watchlar" />
-        <meta property="og:description" content="Eng so'nggi texnologiyalar va hamyonbop narxlar. House Mobile - sizning smartfon, noutbuk va smart watch hamrohingiz." />
+        <title>{t("app_seo_title", "House Mobile - Smartfonlar, Noutbuklar va Smart Watchlar")}</title>
+        <meta name="description" content={t("app_seo_desc", "House Mobile - O'zbekistondagi eng zamonaviy smartfonlar, noutbuklar va smart watchlar do'koni.")} />
+        <meta property="og:title" content={t("app_seo_title")} />
+        <meta property="og:description" content={t("app_seo_desc")} />
         <meta property="og:image" content={`${window.location.origin}/og-image.png`} />
         <meta name="twitter:card" content="summary_large_image" />
       </Helmet>
@@ -149,9 +151,9 @@ export default function Home() {
           <>
             {postsError ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <p className="text-destructive font-medium mb-2">Postlarni yuklashda xatolik</p>
+                <p className="text-destructive font-medium mb-2">{t("load_posts_error")}</p>
                 <Button variant="outline" size="sm" onClick={() => queryClient.invalidateQueries({ queryKey: ['public-posts'] })}>
-                  Qayta yuklash
+                  {t("retry")}
                 </Button>
               </div>
             ) : postsLoading ? (
@@ -180,9 +182,9 @@ export default function Home() {
                 <div className="h-20 w-20 rounded-full bg-primary/5 flex items-center justify-center mb-6">
                   <PackageSearch className="h-10 w-10 text-primary" />
                 </div>
-                <h2 className="text-2xl font-black mb-3 uppercase tracking-tighter">Hech narsa topilmadi</h2>
+                <h2 className="text-2xl font-black mb-3 uppercase tracking-tighter">{t("no_items")}</h2>
                 <p className="text-muted-foreground max-w-md mx-auto px-6">
-                  Boshqa qidiruv so'zini sinab ko'ring yoki keyinroq qayting.
+                  {t("no_results_description")}
                 </p>
               </div>
             )}
@@ -206,7 +208,7 @@ export default function Home() {
             ) : (
               <div className="flex flex-col items-center justify-center py-24 text-center">
                 <ShoppingBag className="h-12 w-12 text-muted-foreground mb-4 opacity-20" />
-                <p className="text-muted-foreground">Mahsulotlar topilmadi</p>
+                <p className="text-muted-foreground">{t("no_products_found")}</p>
               </div>
             )}
           </>
@@ -244,13 +246,13 @@ export default function Home() {
                     </div>
                     <p className="text-sm text-muted-foreground">{user.fullName}</p>
                   </div>
-                  <Button variant="outline" size="sm" className="rounded-full px-6">Ko'rish</Button>
+                  <Button variant="outline" size="sm" className="rounded-full px-6">{t("view")}</Button>
                 </div>
               ))
             ) : (
               <div className="flex flex-col items-center justify-center py-24 text-center">
                 <UserIcon className="h-12 w-12 text-muted-foreground mb-4 opacity-20" />
-                <p className="text-muted-foreground">Foydalanuvchilar topilmadi</p>
+                <p className="text-muted-foreground">{t("no_items")}</p>
               </div>
             )}
           </div>

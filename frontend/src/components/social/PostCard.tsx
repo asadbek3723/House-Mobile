@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Play } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 interface PostCardProps {
     post: PublicPost;
@@ -70,6 +71,7 @@ const VideoPreview = ({ src }: { src: string }) => {
 };
 
 export const PostCard = ({ post }: PostCardProps) => {
+    const { t } = useTranslation();
     return (
         <Card className="overflow-hidden border-none bg-transparent shadow-none hover:bg-zinc-100/50 dark:hover:bg-zinc-900/50 transition-colors p-2 rounded-2xl group">
             <CardContent className="p-0 flex flex-col gap-3">
@@ -77,7 +79,7 @@ export const PostCard = ({ post }: PostCardProps) => {
                 <Link
                     to={`/post/${post.id}`}
                     className="block"
-                    aria-label={`${post.title || 'Post'} ni ko'rish`}
+                    aria-label={t("view")}
                 >
                     <div className="relative aspect-video bg-zinc-100 dark:bg-zinc-950 overflow-hidden rounded-xl border border-zinc-100 dark:border-zinc-800">
                         {post.mediaUrl ? (
@@ -121,7 +123,7 @@ export const PostCard = ({ post }: PostCardProps) => {
                     <div className="flex flex-col flex-1 min-w-0">
                         <Link to={`/post/${post.id}`}>
                             <h3 className="text-sm font-bold text-zinc-900 dark:text-white leading-snug line-clamp-2 mb-1 transition-colors group-hover:text-primary">
-                                {post.title || post.content?.split('\n')[0] || "Yangi post"}
+                                {post.title || post.content?.split('\n')[0] || t("new_post")}
                             </h3>
                         </Link>
 
@@ -136,7 +138,7 @@ export const PostCard = ({ post }: PostCardProps) => {
                             </div>
 
                             <div className="flex items-center gap-1 text-[11px] text-zinc-400 font-medium">
-                                <span>{post.views || 0} views</span>
+                                <span>{t("views_count", { count: post.views || 0 })}</span>
                                 <span className="w-0.5 h-0.5 rounded-full bg-zinc-300 dark:bg-zinc-700" />
                                 <span>{new Date(post.created_at).toLocaleDateString()}</span>
                             </div>

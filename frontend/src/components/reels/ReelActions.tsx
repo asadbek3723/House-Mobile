@@ -1,9 +1,9 @@
-import { Heart, MessageCircle, MoreVertical, Share2, Bookmark, Clock, Download, Flag, UserX, ShoppingBag, Check } from "lucide-react";
+import { Heart, MessageCircle, MoreVertical, Share2, Bookmark, Clock, Download, Flag, UserX, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useTranslation } from "react-i18next";
 
 interface ReelActionsProps {
     reel: any;
@@ -21,9 +21,6 @@ interface ReelActionsProps {
     onReport: () => void;
     onBlock: () => void;
     onNavigateToProduct: () => void;
-    onAddToCart: () => void;
-    isProductInCart: boolean;
-    formatPrice: (price: number, currency: string) => string;
     formatCount: (count: number) => string;
     CommentCountComponent: React.ComponentType<{ productId: string }>;
 }
@@ -44,12 +41,10 @@ export function ReelActions({
     onReport,
     onBlock,
     onNavigateToProduct,
-    onAddToCart,
-    isProductInCart,
-    formatPrice,
     formatCount,
     CommentCountComponent: CommentCount,
 }: ReelActionsProps) {
+    const { t } = useTranslation();
     const isMobile = useIsMobile();
     if (!isMobile) return null; // Desktop uses ReelCard's inline action panel
 
@@ -116,8 +111,8 @@ export function ReelActions({
                     <SheetContent side="bottom" className="rounded-t-[32px] px-6 pb-12 border-none bg-background/80 dark:bg-black/60 backdrop-blur-3xl shadow-2xl text-foreground dark:text-white">
                         <div className="w-12 h-1.5 bg-muted-foreground/20 rounded-full mx-auto mb-8 mt-2" />
                         <SheetHeader className="sr-only">
-                            <SheetTitle>Reels amallari</SheetTitle>
-                            <SheetDescription>Ushbu Reels uchun mavjud harakatlar ro'yxati</SheetDescription>
+                            <SheetTitle>{t("reels_actions")}</SheetTitle>
+                            <SheetDescription>{t("actions_desc")}</SheetDescription>
                         </SheetHeader>
 
                         <div className="grid grid-cols-2 gap-4">
@@ -133,7 +128,7 @@ export function ReelActions({
                                 <div className="p-3 rounded-xl bg-blue-500/20 text-blue-400">
                                     <Share2 className="h-7 w-7" />
                                 </div>
-                                <span className="text-xs font-bold">Ulashish</span>
+                                <span className="text-xs font-bold">{t("share")}</span>
                             </Button>
 
                             <Button
@@ -148,7 +143,7 @@ export function ReelActions({
                                 <div className={cn("p-3 rounded-xl bg-pink-500/20", isProductFavorite ? "text-pink-500" : "text-pink-400")}>
                                     <Bookmark className={cn("h-7 w-7", isProductFavorite && "fill-current")} />
                                 </div>
-                                <span className="text-xs font-bold">{isProductFavorite ? "Saqlandi" : "Saqlash"}</span>
+                                <span className="text-xs font-bold">{isProductFavorite ? t("saved") : t("save_action")}</span>
                             </Button>
 
                             <Button
@@ -163,7 +158,7 @@ export function ReelActions({
                                 <div className="p-3 rounded-xl bg-amber-500/20 text-amber-400">
                                     <Clock className="h-7 w-7" />
                                 </div>
-                                <span className="text-xs font-bold">Keyinroq</span>
+                                <span className="text-xs font-bold">{t("later")}</span>
                             </Button>
 
                             <Button
@@ -178,7 +173,7 @@ export function ReelActions({
                                 <div className="p-3 rounded-xl bg-emerald-500/20 text-emerald-400">
                                     <Download className="h-7 w-7" />
                                 </div>
-                                <span className="text-xs font-bold">Yuklab olish</span>
+                                <span className="text-xs font-bold">{t("download")}</span>
                             </Button>
 
                             <Button
@@ -192,7 +187,7 @@ export function ReelActions({
                             >
                                 <div className="flex items-center gap-3">
                                     <Flag className="h-5 w-5 text-zinc-400" />
-                                    <span className="text-sm font-bold">Shikoyat qilish</span>
+                                    <span className="text-sm font-bold">{t("report")}</span>
                                 </div>
                             </Button>
 
@@ -209,7 +204,7 @@ export function ReelActions({
                                     <div className="p-2.5 rounded-xl bg-red-500/10">
                                         <UserX className="h-5 w-5" />
                                     </div>
-                                    <span className="text-[15px] font-black">Bloklash</span>
+                                    <span className="text-[15px] font-black">{t("block")}</span>
                                 </div>
                             </Button>
                         </div>

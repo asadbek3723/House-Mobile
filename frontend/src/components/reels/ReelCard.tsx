@@ -38,6 +38,7 @@ import { ReelActions } from "./ReelActions";
 import { ReelBottomInfo } from "./ReelBottomInfo";
 import { ShareDrawer } from "./ShareDrawer";
 import { useReelInteractions } from "@/hooks/useReelInteractions";
+import { useTranslation } from "react-i18next";
 
 // Real-time comment count component
 function CommentCount({ productId }: { productId: string }) {
@@ -83,6 +84,7 @@ interface ReelCardProps {
 }
 
 export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { formatPrice } = useCurrency();
@@ -158,7 +160,7 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
                     : <span className="text-xl font-black text-white">{interactions.downloadProgress.progress}%</span>}
                 </div>
               </div>
-              <h4 className="text-white font-bold">{interactions.downloadProgress.isComplete ? "Yuklab olindi" : "Video yuklanmoqda"}</h4>
+              <h4 className="text-white font-bold">{interactions.downloadProgress.isComplete ? t("downloaded") : t("download_loading")}</h4>
               {!interactions.downloadProgress.isComplete && (
                 <div className="flex items-center justify-center gap-3 text-white/50 text-[10px] font-bold uppercase tracking-widest">
                   <span>{interactions.downloadProgress.eta}</span>
@@ -288,20 +290,20 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="left" align="center" className="w-52">
                   <DropdownMenuItem onClick={interactions.handleDownload} className="gap-2">
-                    <Download className="h-4 w-4" /> Yuklab olish
+                    <Download className="h-4 w-4" /> {t("download")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={interactions.handleDownload} className="gap-2">
-                    <Clock className="h-4 w-4" /> Keyinroq ko'rish
+                    <Clock className="h-4 w-4" /> {t("watch_later")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={interactions.handleReport} className="gap-2">
-                    <Flag className="h-4 w-4 text-zinc-400" /> Shikoyat qilish
+                    <Flag className="h-4 w-4 text-zinc-400" /> {t("report")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={interactions.handleBlock}
                     className="gap-2 text-red-500 focus:text-red-500"
                   >
-                    <UserX className="h-4 w-4" /> Bloklash
+                    <UserX className="h-4 w-4" /> {t("block")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -334,7 +336,7 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
                 className="flex items-center gap-2 h-12 px-5 rounded-2xl bg-zinc-900/95 border border-white/15 text-white shadow-xl active:scale-95 transition-all focus:outline-none backdrop-blur-sm"
               >
                 <Sparkles className="h-5 w-5 shrink-0" strokeWidth={2} />
-                <span className="text-[13px] font-bold">AI tahlil</span>
+                <span className="text-[13px] font-bold">{t("ai_analysis")}</span>
               </button>
 
               {/* Cart */}
@@ -350,12 +352,14 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
                 {interactions.isProductInCart ? (
                   <>
                     <Check className="h-5 w-5 shrink-0" strokeWidth={3} />
-                    <span className="text-[13px] font-bold">Savatda</span>
+                    <span className="text-[13px] font-bold">{t("in_cart")}</span>
                   </>
                 ) : (
                   <>
                     <ShoppingBag className="h-5 w-5 shrink-0" strokeWidth={2} />
-                    <span className="text-[13px] font-bold">Savatga qo'sh</span>
+                    <span className="text-[13px] font-bold">
+                      {t("add_to_cart_btn")} — {formatPrice(reel.product.price, reel.product.currency || "UZS")}
+                    </span>
                   </>
                 )}
               </button>

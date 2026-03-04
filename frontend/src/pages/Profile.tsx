@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
@@ -29,7 +30,8 @@ import {
   History,
   LogOut,
   Share2,
-  ArrowRight
+  ArrowRight,
+  Wallet
 } from "lucide-react";
 import { postService } from "@/services/api/posts";
 import { useNavigate } from "react-router-dom";
@@ -54,6 +56,7 @@ import UserBadges from "@/components/profile/UserBadges";
 import { useAiChatStore } from "@/store/aiChatStore";
 
 export default function Profile() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
@@ -84,9 +87,9 @@ export default function Profile() {
     mutationFn: (id: string) => productService.deleteProduct(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-products", user?.id] });
-      toast.success("Mahsulot muvaffaqiyatli o'chirildi");
+      toast.success(t("success_deleted"));
     },
-    onError: (err: Error) => toast.error(err.message || "Xatolik yuz berdi"),
+    onError: (err: Error) => toast.error(err.message || t("error")),
   });
 
 
@@ -139,13 +142,13 @@ export default function Profile() {
                   <VerifiedBadge size={16} className="shrink-0" />
                 )}
                 {(user.role === 'super_admin') && (
-                  <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Admin</span>
+                  <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">{t("admin")}</span>
                 )}
                 {user.role === 'blogger' && (
-                  <span className="text-[10px] bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-golden">Blogger</span>
+                  <span className="text-[10px] bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-golden">{t("blogger")}</span>
                 )}
                 {user.role === 'seller' && (
-                  <span className="text-[10px] bg-blue-500/10 text-blue-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">Sotuvchi</span>
+                  <span className="text-[10px] bg-blue-500/10 text-blue-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">{t("seller")}</span>
                 )}
               </div>
 
@@ -153,15 +156,15 @@ export default function Profile() {
               <div className="flex justify-between items-center">
                 <div className="flex flex-col items-center cursor-pointer">
                   <span className="font-bold text-[17px] leading-tight">{userProducts.length}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">Postlar</span>
+                  <span className="text-[13px] text-foreground/90 font-normal">{t("posts")}</span>
                 </div>
                 <div className="flex flex-col items-center cursor-pointer">
                   <span className="font-bold text-[17px] leading-tight">{userStats?.followers || 0}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">Obunachilar</span>
+                  <span className="text-[13px] text-foreground/90 font-normal">{t("followers")}</span>
                 </div>
                 <div className="flex flex-col items-center cursor-pointer">
                   <span className="font-bold text-[17px] leading-tight">{userStats?.following || 0}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">Obunalar</span>
+                  <span className="text-[13px] text-foreground/90 font-normal">{t("following_stat")}</span>
                 </div>
               </div>
             </div>
@@ -198,7 +201,7 @@ export default function Profile() {
                     className="flex-1 h-10 text-[14px] font-black bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2 transition-all active:scale-95 shadow-lg shadow-primary/20"
                   >
                     <Menu className="h-4 w-4" strokeWidth={3} />
-                    Boshqaruv
+                    {t("management")}
                   </Button>
                 </SheetTrigger>
                 <SheetContent
@@ -211,17 +214,17 @@ export default function Profile() {
                   {/* Header */}
                   <div className="px-6 mb-8 text-left">
                     <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-3">
-                      Xizmatlar
+                      {t("services")}
                       <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     </h2>
-                    <p className="text-zinc-400 text-sm font-medium mt-1">Shaxsiy kabinetingiz va xizmatlarni boshqaring</p>
+                    <p className="text-zinc-400 text-sm font-medium mt-1">{t("manage_services_desc")}</p>
                   </div>
 
                   <div className="px-6 space-y-8">
                     {/* Primary Actions (Dashboard for special roles) */}
                     {(user.role === 'super_admin' || user.role === 'seller') && (
                       <div className="space-y-3">
-                        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">Boshqaruv Paneli</p>
+                        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">{t("management")}</p>
                         {(user.role === 'super_admin') && (
                           <Button
                             variant="ghost"
@@ -233,8 +236,8 @@ export default function Profile() {
                                 <LayoutDashboard className="h-6 w-6" />
                               </div>
                               <div className="text-left">
-                                <span className="block text-base font-bold text-white">Admin Boshqaruvi</span>
-                                <span className="block text-xs text-primary/70">Tizimni to'liq boshqarish</span>
+                                <span className="block text-base font-bold text-white">{t("admin_management")}</span>
+                                <span className="block text-xs text-primary/70">{t("system_management_desc")}</span>
                               </div>
                             </div>
                             <ArrowRight className="h-5 w-5 text-primary opacity-50 group-hover:translate-x-1 transition-transform" />
@@ -251,8 +254,8 @@ export default function Profile() {
                                 <LayoutDashboard className="h-6 w-6" />
                               </div>
                               <div className="text-left">
-                                <span className="block text-base font-bold text-white">Sotuvchi Paneli</span>
-                                <span className="block text-xs text-blue-400/70">Mahsulotlarni boshqarish</span>
+                                <span className="block text-base font-bold text-white">{t("seller_panel")}</span>
+                                <span className="block text-xs text-blue-400/70">{t("manage_products_desc")}</span>
                               </div>
                             </div>
                             <ArrowRight className="h-5 w-5 text-blue-500 opacity-50 group-hover:translate-x-1 transition-transform" />
@@ -263,7 +266,7 @@ export default function Profile() {
 
                     {/* Service Grid */}
                     <div className="space-y-3">
-                      <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">Asosiy Xizmatlar</p>
+                      <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">{t("services")}</p>
                       <div className="grid grid-cols-2 gap-3 pb-2">
                         {/* Affiliate CTA Card */}
                         <div
@@ -271,8 +274,8 @@ export default function Profile() {
                           onClick={() => navigate("/referral")}
                         >
                           <div>
-                            <span className="block text-[10px] font-bold text-primary/80 uppercase tracking-widest mb-1">Affiliate Dasturi</span>
-                            <span className="block text-sm font-bold text-white">Do'stlaringizni taklif qiling, pul ishlang →</span>
+                            <span className="block text-[10px] font-bold text-primary/80 uppercase tracking-widest mb-1">{t("affiliate_program")}</span>
+                            <span className="block text-sm font-bold text-white">{t("affiliate_desc")} →</span>
                           </div>
                           <div className="p-3 rounded-xl bg-primary/20 text-primary">
                             <Gift className="h-6 w-6" />
@@ -280,20 +283,20 @@ export default function Profile() {
                         </div>
 
                         {[
-                          { label: "Referal Hub", desc: "Bonuslar oling", icon: Gift, color: "blue", path: "/referral" },
-                          ...(user.role === 'seller' ? [{ label: "Hamyon", desc: "Sotuvlar", icon: Wallet, color: "emerald", path: "/seller/wallet" }] : []),
-                          { label: "Buyurtmalar", desc: "Holatni ko'rish", icon: ShoppingBag, color: "emerald", path: "/my-orders" },
-                          { label: "Sevimlilar", desc: "Saqlanganlar", icon: Heart, color: "pink", path: "/favorites" },
-                          { label: "Tarix", desc: "Ko'rishlar", icon: History, color: "amber", path: "/history" },
-                          { label: "Sozlamalar", desc: "Profilni sozlash", icon: Settings, color: "zinc", path: "/settings" },
+                          { label: t("referral_hub"), desc: t("get_bonuses"), icon: Gift, color: "blue", path: "/referral" },
+                          ...(user.role === 'seller' ? [{ label: t("wallet"), desc: t("sales"), icon: Wallet, color: "emerald", path: "/seller/wallet" }] : []),
+                          { label: t("orders"), desc: t("order_status"), icon: ShoppingBag, color: "emerald", path: "/my-orders" },
+                          { label: t("favorites"), desc: t("saved"), icon: Heart, color: "pink", path: "/favorites" },
+                          { label: t("history_item"), desc: t("views_stat"), icon: History, color: "amber", path: "/history" },
+                          { label: t("settings"), desc: t("edit_profile"), icon: Settings, color: "zinc", path: "/settings" },
                           {
-                            label: "Ulashish",
-                            desc: "Linkdan nusxa",
+                            label: t("share"),
+                            desc: t("copy_link"),
                             icon: Share2,
                             color: "purple",
                             action: () => {
                               navigator.clipboard.writeText(window.location.href);
-                              toast.success("Profil havolasi nusxalandi");
+                              toast.success(t("copied"));
                             }
                           }
                         ].map((item, idx) => (
@@ -337,7 +340,7 @@ export default function Profile() {
                           <div className="p-2.5 rounded-xl bg-red-500/10">
                             <LogOut className="h-5 w-5" />
                           </div>
-                          <span className="text-base font-bold">Hisobdan chiqish</span>
+                          <span className="text-base font-bold">{t("logout")}</span>
                         </div>
                         <div className="p-2 rounded-full border border-red-500/20 group-hover:translate-x-1 transition-transform">
                           <ArrowRight className="h-4 w-4 opacity-50" />
@@ -352,14 +355,14 @@ export default function Profile() {
                 className="flex-1 h-10 text-[14px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
                 onClick={() => navigate("/profile/edit")}
               >
-                Tahrirlash
+                {t("edit")}
               </Button>
               <Button
                 variant="secondary"
                 className="h-10 w-10 p-0 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
                 onClick={() => {
                   navigator.clipboard.writeText(window.location.href);
-                  toast.success("Nusxalandi");
+                  toast.success(t("copied"));
                 }}
               >
                 <Share2 className="h-4 w-4" />
@@ -408,7 +411,7 @@ export default function Profile() {
                     onClick={() => navigate(user.role === 'seller' ? "/seller/dashboard" : "/admin")}
                   >
                     <LayoutDashboard className="h-4 w-4" />
-                    Boshqaruv
+                    {t("management")}
                   </Button>
                 )}
 
@@ -419,7 +422,7 @@ export default function Profile() {
                   onClick={() => navigate("/profile/edit")}
                 >
                   <Edit className="h-4 w-4 mr-2" />
-                  Profilni tahrirlash
+                  {t("edit_profile")}
                 </Button>
 
                 <Button
@@ -437,15 +440,15 @@ export default function Profile() {
             <div className="hidden md:flex items-center gap-10">
               <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-base">{userProducts.length}</span>
-                <span className="text-sm text-foreground">postlar</span>
+                <span className="text-sm text-foreground">{t("posts")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-base">{userStats?.followers || 0}</span>
-                <span className="text-sm text-foreground">obunachilar</span>
+                <span className="text-sm text-foreground">{t("followers")}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="font-semibold text-base">{userStats?.following || 0}</span>
-                <span className="text-sm text-foreground">obunalar</span>
+                <span className="text-sm text-foreground">{t("following_stat")}</span>
               </div>
             </div>
 
@@ -453,21 +456,21 @@ export default function Profile() {
             <div className="flex md:hidden items-center justify-around border-y border-border py-3">
               <div className="flex flex-col items-center gap-0.5">
                 <span className="font-semibold text-base">{userProducts.length}</span>
-                <span className="text-xs text-muted-foreground">postlar</span>
+                <span className="text-xs text-muted-foreground">{t("posts")}</span>
               </div>
               <div className="flex flex-col items-center gap-0.5">
                 <span className="font-semibold text-base">{userStats?.followers || 0}</span>
-                <span className="text-xs text-muted-foreground">obunachilar</span>
+                <span className="text-xs text-muted-foreground">{t("followers")}</span>
               </div>
               <div className="flex flex-col items-center gap-0.5">
                 <span className="font-semibold text-base">{userStats?.following || 0}</span>
-                <span className="text-xs text-muted-foreground">obunalar</span>
+                <span className="text-xs text-muted-foreground">{t("following_stat")}</span>
               </div>
             </div>
 
             {/* Bio and Name */}
             <div className="space-y-1">
-              <p className="font-semibold text-sm md:text-base">{user.name || "To'liq ism"}</p>
+              <p className="font-semibold text-sm md:text-base">{user.name || t("full_name")}</p>
               <UserBadges userId={user.id} className="my-2" />
               <BioDisplay bio={user.bio || ""} maxLines={3} className="text-sm leading-relaxed" />
               {user.phone && (
@@ -505,7 +508,7 @@ export default function Profile() {
                 onClick={() => navigate("/onboarding")}
                 className="w-full sm:w-auto bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white font-medium h-9 px-6 shadow-sm"
               >
-                Profilni to'liq tugallang
+                {t("complete_profile")}
               </Button>
             )}
           </div>
@@ -554,14 +557,14 @@ export default function Profile() {
                   <Camera className="h-8 w-8 text-zinc-400" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-xl font-black">Hali postlar yo'q</h3>
-                  <p className="text-sm text-zinc-500 max-w-[240px]">Profilingizni to'ldirish uchun birinchi mahsulotingizni yuklang</p>
+                  <h3 className="text-xl font-black">{t("no_posts_yet")}</h3>
+                  <p className="text-sm text-zinc-500 max-w-[240px]">{t("upload_first_product")}</p>
                 </div>
                 <Button
                   onClick={() => navigate("/upload")}
                   className="rounded-xl font-bold px-8 h-11 bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                 >
-                  Yuklash
+                  {t("upload")}
                 </Button>
               </div>
             ) : (
@@ -602,18 +605,18 @@ export default function Profile() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-32">
                           <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/upload?edit=${product.id}`); }}>
-                            <Edit className="h-4 w-4 mr-2" /> Tahrirlash
+                            <Edit className="h-4 w-4 mr-2" /> {t("edit")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (confirm("Haqiqatan ham o'chirmoqchimisiz?")) {
+                              if (confirm(t("delete_confirm"))) {
                                 deleteMutation.mutate(product.id);
                               }
                             }}
                           >
-                            <Trash2 className="h-4 w-4 mr-2" /> O'chirish
+                            <Trash2 className="h-4 w-4 mr-2" /> {t("delete")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -628,15 +631,15 @@ export default function Profile() {
             {userNewsPosts.length === 0 ? (
               <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
                 <Newspaper className="h-12 w-12 opacity-20" />
-                <p>Hozircha yangiliklar yo'q</p>
+                <p>{t("news_no_items")}</p>
                 {user.role === 'super_admin' && (
                   <Button onClick={() => navigate("/admin/news")} variant="outline" size="sm">
-                    Yangilik qo'shish
+                    {t("add_news")}
                   </Button>
                 )}
                 {user.role === 'blogger' && (
                   <Button onClick={() => navigate("/upload")} variant="outline" size="sm">
-                    Yangilik qo'shish
+                    {t("add_news")}
                   </Button>
                 )}
               </div>
@@ -684,7 +687,7 @@ export default function Profile() {
             {reelProducts.length === 0 ? (
               <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
                 <Play className="h-12 w-12" />
-                <p>Hali videolar yuklanmagan</p>
+                <p>{t("no_videos_yet")}</p>
               </div>
             ) : (
               <div className="grid grid-cols-3 gap-0.5 md:gap-4">
@@ -708,18 +711,18 @@ export default function Profile() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-32">
                           <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/upload?edit=${product.id}`); }}>
-                            <Edit className="h-4 w-4 mr-2" /> Tahrirlash
+                            <Edit className="h-4 w-4 mr-2" /> {t("edit")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (confirm("Haqiqatan ham o'chirmoqchimisiz?")) {
+                              if (confirm(t("delete_confirm"))) {
                                 deleteMutation.mutate(product.id);
                               }
                             }}
                           >
-                            <Trash2 className="h-4 w-4 mr-2" /> O'chirish
+                            <Trash2 className="h-4 w-4 mr-2" /> {t("delete")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

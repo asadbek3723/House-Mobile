@@ -65,6 +65,7 @@ const FeatureFlags = lazy(() => import("./pages/admin/FeatureFlags"));
 const BadgesAdmin = lazy(() => import("./pages/admin/BadgesAdmin"));
 const ContentModeration = lazy(() => import("./pages/admin/ContentModeration"));
 const TelegramHub = lazy(() => import("./pages/TelegramHub"));
+const UsernamePage = lazy(() => import("./pages/UsernamePage"));
 
 // Footer Pages
 const About = lazy(() => import("./pages/footer/About"));
@@ -268,6 +269,8 @@ const AppContent = () => {
 
           <Route path="/auth" element={<Auth />} />
           <Route path="/blocked" element={<Blocked />} />
+          {/* Username shortcut: housemobile.uz/johndoe → /profile/:id */}
+          <Route path="/:username" element={<UsernamePage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
@@ -279,7 +282,7 @@ const AppContent = () => {
 const App = () => (
   <ErrorBoundary>
     <HelmetProvider>
-      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
         <QueryClientProvider client={queryClient}>
           <TooltipProvider>
             <Toaster />

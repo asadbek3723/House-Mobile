@@ -8,6 +8,9 @@ import uzValidation from '@/locales/uz/validation.json';
 import enCommon from '@/locales/en/common.json';
 import enErrors from '@/locales/en/errors.json';
 import enValidation from '@/locales/en/validation.json';
+import ruCommon from '@/locales/ru/common.json';
+import ruErrors from '@/locales/ru/errors.json';
+import ruValidation from '@/locales/ru/validation.json';
 
 const resources = {
   uz: {
@@ -20,13 +23,18 @@ const resources = {
     errors: enErrors,
     validation: enValidation,
   },
+  ru: {
+    common: ruCommon,
+    errors: ruErrors,
+    validation: ruValidation,
+  },
 };
 
 i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: localStorage.getItem('language') || 'uz', // Default to Uzbek
+    lng: localStorage.getItem('app-language') || 'uz', // Default to Uzbek
     fallbackLng: 'uz',
     defaultNS: 'common',
     interpolation: {

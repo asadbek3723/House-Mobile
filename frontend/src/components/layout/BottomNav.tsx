@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/cartStore";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useTranslation } from "react-i18next";
 
 interface NavItem {
   icon: React.ElementType;
@@ -12,20 +13,22 @@ interface NavItem {
   showBadge?: boolean;
 }
 
-const navItems: NavItem[] = [
-  { icon: Home, label: "Asosiy", path: "/" },
-  { icon: ShoppingBag, label: "Mahsulotlar", path: "/products", showBadge: true },
-  { icon: PlusSquare, label: "Qo'shish", path: "/upload" },
-  { icon: Film, label: "Reels", path: "/reels" },
-  { icon: User, label: "Profil", path: "/profile" },
-];
-
 interface BottomNavProps {
   isReelsPage?: boolean;
 }
 
 export function BottomNav({ isReelsPage = false }: BottomNavProps) {
+  const { t } = useTranslation();
   const { getItemCount } = useCartStore();
+
+  const navItems: NavItem[] = [
+    { icon: Home, label: t("nav_home"), path: "/" },
+    { icon: ShoppingBag, label: t("nav_products"), path: "/products", showBadge: true },
+    { icon: PlusSquare, label: t("upload"), path: "/upload" },
+    { icon: Film, label: t("nav_reels"), path: "/reels" },
+    { icon: User, label: t("nav_profile"), path: "/profile" },
+  ];
+
   const cartCount = getItemCount();
   const isMobile = useIsMobile();
   const location = useLocation();
@@ -50,8 +53,6 @@ export function BottomNav({ isReelsPage = false }: BottomNavProps) {
       role="navigation"
     >
       {navItems.map((item) => {
-        const isActive = location.pathname === item.path;
-
         return (
           <NavLink
             key={item.path}

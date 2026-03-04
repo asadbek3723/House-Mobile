@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router-dom";
-import { User as UserIcon, Check, ShoppingBag, FileText, Sparkles } from "lucide-react";
+import { User as UserIcon, Check, ShoppingBag, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
-import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 interface ReelBottomInfoProps {
     reel: any;
@@ -32,6 +32,7 @@ export function ReelBottomInfo({
     formatPrice,
     isDesktop = false,
 }: ReelBottomInfoProps) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
 
     return (
@@ -57,7 +58,7 @@ export function ReelBottomInfo({
                                 {reel.author?.username || "house_mobile"}
                             </span>
                             {(reel.author?.role === 'super_admin' || reel.author?.role === 'blogger' || reel.author?.role === 'seller') && (
-                                <VerifiedBadge size={14} strokeWidth={2.5} className="drop-shadow-[0_1px_4px_rgba(0,0,0,1)]" />
+                                <VerifiedBadge size={14} className="drop-shadow-[0_1px_4px_rgba(0,0,0,1)]" />
                             )}
                         </div>
                     </div>
@@ -71,7 +72,7 @@ export function ReelBottomInfo({
                                 isFollowing ? "bg-transparent opacity-80" : "bg-transparent"
                             )}
                         >
-                            {isFollowLoading ? "..." : isFollowing ? "Following" : "Follow"}
+                            {isFollowLoading ? "..." : isFollowing ? t("following") : t("follow")}
                         </button>
                     )}
                 </div>
@@ -85,7 +86,7 @@ export function ReelBottomInfo({
                             className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-zinc-900/40 border border-white/10 text-white backdrop-blur-md active:scale-95 transition-all"
                         >
                             <Sparkles className="h-4 w-4 text-primary" strokeWidth={2.5} />
-                            <span className="text-[12px] font-bold">AI tahlil</span>
+                            <span className="text-[12px] font-bold">{t("ai_analysis")}</span>
                         </button>
 
                         {/* Add to Cart with Price Button */}
@@ -101,7 +102,7 @@ export function ReelBottomInfo({
                             {isProductInCart ? (
                                 <>
                                     <Check className="h-4 w-4" strokeWidth={3} />
-                                    <span className="text-[12px] font-bold">Savatda</span>
+                                    <span className="text-[12px] font-bold">{t("in_cart")}</span>
                                 </>
                             ) : (
                                 <>
@@ -128,7 +129,7 @@ export function ReelBottomInfo({
                         <button
                             onClick={(e) => { e.stopPropagation(); onDescriptionOpen(); }}
                             className="text-white/70 text-[12px] font-bold shrink-0 drop-shadow-lg hover:text-white transition-colors"
-                        >... more</button>
+                        >{t("more")}</button>
                     </div>
                 </div>
             </div>

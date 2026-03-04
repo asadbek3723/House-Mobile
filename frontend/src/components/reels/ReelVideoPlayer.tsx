@@ -77,13 +77,13 @@ export function ReelVideoPlayer({
         >
             <video
                 ref={videoRef}
-                src={videoUrl}
+                src={`${videoUrl}?v=1`}
                 poster={thumbnailUrl}
                 loop
                 muted={isMuted || !isActive}
                 playsInline
                 crossOrigin="anonymous"
-                preload="auto"
+                preload="metadata"
                 onTouchStart={onTouchStart}
                 onTouchEnd={onTouchEnd}
                 onTouchMove={onTouchMove}

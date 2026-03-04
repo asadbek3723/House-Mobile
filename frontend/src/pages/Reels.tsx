@@ -8,11 +8,70 @@ import { productService } from "@/services/api/products";
 import { Loader2, Clapperboard, ChevronUp, ChevronDown } from "lucide-react";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { Helmet } from "react-helmet-async";
-import { useCurrency } from "@/hooks/useCurrency";
+
+import { useTranslation } from "react-i18next";
+import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { BottomNav } from "@/components/layout/BottomNav";
 
+interface VideoPreviewProps {
+  src: string;
+  poster: string;
+}
+
+function VideoPreview({ src, poster }: VideoPreviewProps) {
+  const [isHovered, setIsHovered] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    if (isHovered && videoRef.current) {
+      const playPromise = videoRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // Auto-play was prevented
+        });
+      }
+    } else if (videoRef.current) {
+      videoRef.current.pause();
+      videoRef.current.currentTime = 0;
+    }
+  }, [isHovered]);
+
+  return (
+    <div
+      className="relative aspect-video w-full h-full overflow-hidden bg-muted group/preview rounded-xl"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <img
+        src={poster}
+        className={cn(
+          "w-full h-full object-cover transition-opacity duration-500",
+          isHovered ? "opacity-0" : "opacity-100"
+        )}
+        loading="lazy"
+      />
+      <div className={cn(
+        "absolute inset-0 w-full h-full transition-opacity duration-500",
+        isHovered ? "opacity-100" : "opacity-0"
+      )}>
+        <video
+          ref={videoRef}
+          src={`${src}?v=1`}
+          muted
+          playsInline
+          loop
+          preload="metadata"
+          className="w-full h-full object-cover"
+        />
+      </div>
+      <div className="absolute bottom-2 right-2 bg-black/80 px-1.5 py-0.5 rounded text-[10px] text-white font-bold tracking-wider uppercase">Reel</div>
+    </div>
+  );
+}
+
 export default function Reels() {
+  const { t } = useTranslation();
   const { data: reels = [], isLoading } = useQuery({
     queryKey: ["reels"],
     queryFn: productService.getReels,
@@ -24,7 +83,6 @@ export default function Reels() {
   const reelId = searchParams.get("id") || searchParams.get("productId");
   const containerRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
-  const { formatPrice } = useCurrency();
   const currentReel = reels[activeIndex];
 
   const scrollToIndex = (index: number) => {
@@ -134,11 +192,11 @@ export default function Reels() {
   if (isLoading) {
     return (
       <div className={cn(
-        "bg-reels flex flex-col items-center justify-center gap-4 transition-colors duration-300",
+        "bg-background flex flex-col items-center justify-center gap-4 transition-colors duration-300",
         isMobile ? "fixed inset-0 z-50" : "relative h-[calc(100vh-64px)] w-full"
       )}>
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="text-reels-foreground/60 font-medium animate-pulse">Reels yuklanmoqda...</p>
+        <p className="text-muted-foreground font-medium animate-pulse">{t("loading")}</p>
       </div>
     );
   }
@@ -146,14 +204,14 @@ export default function Reels() {
   if (reels.length === 0) {
     return (
       <div className={cn(
-        "bg-reels flex flex-col items-center justify-center text-center px-6 transition-colors duration-300",
+        "bg-background flex flex-col items-center justify-center text-center px-6 transition-colors duration-300",
         isMobile ? "fixed inset-0 z-50" : "relative h-[calc(100vh-64px)] w-full"
       )}>
-        <div className="bg-reels-foreground/5 p-8 rounded-full mb-6">
-          <Clapperboard className="h-16 w-16 text-reels-foreground/20" />
+        <div className="bg-muted p-8 rounded-full mb-6">
+          <Clapperboard className="h-16 w-16 text-muted-foreground/40" />
         </div>
-        <h3 className="text-2xl font-bold text-reels-foreground mb-2">Hali videolar yo'q</h3>
-        <p className="text-reels-foreground/50 max-w-xs mb-8">Ma'lumotlar topilmadi. Birinchilardan bo'lib video yuklang!</p>
+        <h3 className="text-2xl font-bold text-foreground mb-2">{t("no_items")}</h3>
+        <p className="text-muted-foreground max-w-xs mb-8">{t("no_results_description")}</p>
       </div>
     );
   }
@@ -169,67 +227,78 @@ export default function Reels() {
 
     return (
       <div className={cn(
-        "bg-background min-h-screen p-4 pb-20 md:pb-4 transition-colors duration-300",
-        isMobile ? "" : "w-full"
+        "bg-background min-h-screen p-4 pb-20 md:pb-8 transition-colors duration-300",
+        isMobile ? "" : "w-full overflow-y-auto hover-scrollbar"
       )}>
-        <h2 className="text-xl font-bold mb-4">Qidiruv natijalari: "{searchQuery}"</h2>
-        {filteredReels.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-            <Clapperboard className="h-12 w-12 mb-4 opacity-50" />
-            <p>Videolar topilmadi</p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4 max-w-5xl mx-auto">
-            {filteredReels.map((reel) => (
-              <div
-                key={reel.id}
-                onClick={() => {
-                  const newParams = new URLSearchParams();
-                  newParams.set('productId', reel.product.id);
-                  setSearchParams(newParams);
-                }}
-                className="group flex flex-col md:flex-row gap-4 cursor-pointer hover:bg-muted/50 p-2 rounded-xl transition-colors"
-              >
-                <div className="relative aspect-video md:w-[360px] shrink-0 rounded-xl overflow-hidden bg-muted">
-                  <img
-                    src={reel.thumbnailUrl}
-                    alt={reel.product.title}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute bottom-1 right-1 bg-black/80 px-1.5 py-0.5 rounded textxs text-white font-medium">Reels</div>
-                </div>
-                <div className="flex flex-col py-1 gap-1 flex-1 min-w-0">
-                  <h3 className="text-base md:text-lg font-semibold line-clamp-2 leading-tight group-hover:text-primary transition-colors">{reel.product.title}</h3>
-                  <div className="flex items-center gap-1 text-xs md:text-sm text-muted-foreground">
-                    <span>{reel.product.views || 0} views</span>
-                    <span>•</span>
-                    <span>{reel.likes} likes</span>
+        <div className="max-w-6xl mx-auto">
+          <h2 className="text-xl md:text-2xl font-black mb-6 flex items-center gap-3">
+            <span className="text-muted-foreground">{t("search_results_for")}</span>
+            <span className="text-primary">"{searchQuery}"</span>
+            <span className="text-xs bg-muted px-2 py-1 rounded-full text-muted-foreground font-bold ml-auto">{filteredReels.length} ta natija</span>
+          </h2>
+
+          {filteredReels.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 text-muted-foreground bg-muted/20 rounded-3xl border-2 border-dashed border-border">
+              <Clapperboard className="h-16 w-16 mb-4 opacity-20" />
+              <p className="font-bold text-lg">{t("no_videos_found")}</p>
+              <Button variant="link" onClick={() => setSearchParams({})}>{t("clear_search")}</Button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-6">
+              {filteredReels.map((reel) => (
+                <div
+                  key={reel.id}
+                  onClick={() => {
+                    const newParams = new URLSearchParams();
+                    newParams.set('productId', reel.product.id);
+                    setSearchParams(newParams);
+                  }}
+                  className="group flex flex-col md:flex-row gap-4 md:gap-6 cursor-pointer hover:bg-muted/30 p-3 md:p-4 rounded-3xl transition-all duration-300 active:scale-[0.98]"
+                >
+                  <div className="relative md:w-[480px] shrink-0 overflow-hidden shadow-lg group-hover:shadow-xl transition-shadow duration-300">
+                    <VideoPreview src={reel.videoUrl} poster={reel.thumbnailUrl} />
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    {reel.product.author?.avatarUrl ? (
-                      <img src={reel.product.author.avatarUrl} className="h-6 w-6 rounded-full" />
-                    ) : (
-                      <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[10px]">
-                        {reel.product.author?.fullName?.charAt(0)}
+
+                  <div className="flex flex-col py-2 gap-2 flex-1 min-w-0">
+                    <h3 className="text-lg md:text-2xl font-black line-clamp-2 leading-tight group-hover:text-primary transition-colors tracking-tight">
+                      {reel.product.title}
+                    </h3>
+
+                    <div className="flex items-center gap-2 text-xs md:text-sm text-muted-foreground font-medium">
+                      <span className="bg-primary/5 text-primary px-2 py-0.5 rounded-md">{reel.product.views || 0} ko'rishlar</span>
+                      <span className="opacity-30">•</span>
+                      <span>{new Date(reel.product.createdAt || "").toLocaleDateString("uz-UZ", { month: "long", day: "numeric" })}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3 my-2 md:my-3">
+                      <div className="relative">
+                        {reel.product.author?.avatarUrl ? (
+                          <img src={reel.product.author.avatarUrl} className="h-8 w-8 md:h-10 md:w-10 rounded-full object-cover border-2 border-background shadow-sm" />
+                        ) : (
+                          <div className="h-8 w-8 md:h-10 md:w-10 rounded-full bg-muted flex items-center justify-center text-xs font-black">
+                            {reel.product.author?.fullName?.charAt(0)}
+                          </div>
+                        )}
+                        {(reel.product.author?.role === 'super_admin' || reel.product.author?.role === 'blogger' || reel.product.author?.role === 'seller') && (
+                          <div className="absolute -bottom-1 -right-1">
+                            <VerifiedBadge size={14} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                    <div className="flex items-center flex-nowrap gap-1">
-                      <span className="text-xs md:text-sm text-muted-foreground hover:text-foreground transition-colors truncate">
+                      <span className="text-sm md:text-base font-bold text-muted-foreground hover:text-foreground transition-colors truncate">
                         {reel.product.author?.fullName || "House Mobile"}
                       </span>
-                      {(reel.product.author?.role === 'super_admin' || reel.product.author?.role === 'blogger' || reel.product.author?.role === 'seller') && (
-                        <VerifiedBadge size={12} className="shrink-0" />
-                      )}
                     </div>
+
+                    <p className="text-sm md:text-base text-muted-foreground line-clamp-2 md:line-clamp-3 leading-relaxed opacity-80 mt-1">
+                      {reel.product.description}
+                    </p>
                   </div>
-                  <p className="text-xs md:text-sm text-muted-foreground line-clamp-1 mt-2 hidden md:block">{reel.product.description}</p>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -237,15 +306,15 @@ export default function Reels() {
 
   return (
     <div className={cn(
-      "bg-[#000] overflow-hidden select-none relative transition-colors duration-300",
+      "bg-background overflow-hidden select-none relative transition-colors duration-300",
       isMobile ? "" : "w-full flex items-center justify-center h-full"
     )}
       style={{ height: '100%', overscrollBehaviorX: 'none' }}
     >
       {currentReel && (
         <Helmet>
-          <title>{`${currentReel.product.title} | House Mobile Reels`}</title>
-          <meta name="description" content={currentReel.product.description?.substring(0, 160) || `House Mobile: ${currentReel.product.title}`} />
+          <title>{`${currentReel.product.title} | ${t("app_name")} Reels`}</title>
+          <meta name="description" content={currentReel.product.description?.substring(0, 160) || `${t("app_name")}: ${currentReel.product.title}`} />
           <link rel="canonical" href={`${window.location.origin}/reels?id=${currentReel.product.id}`} />
 
           {/* Open Graph / Facebook / Telegram */}

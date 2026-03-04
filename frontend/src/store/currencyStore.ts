@@ -34,16 +34,16 @@ const REFRESH_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
 
 // Popular currencies to show in UI
 export const POPULAR_CURRENCIES = [
-    { code: "UZS", name: "O'zbek so'mi", symbol: "so'm", flag: "🇺🇿" },
-    { code: "USD", name: "AQSH dollari", symbol: "$", flag: "🇺🇸" },
-    { code: "EUR", name: "Evro", symbol: "€", flag: "🇪🇺" },
-    { code: "RUB", name: "Rossiya rubli", symbol: "₽", flag: "🇷🇺" },
-    { code: "KZT", name: "Qozog'iston tengesi", symbol: "₸", flag: "🇰🇿" },
-    { code: "GBP", name: "Britaniya funt sterlingi", symbol: "£", flag: "🇬🇧" },
-    { code: "CNY", name: "Xitoy yuani", symbol: "¥", flag: "🇨🇳" },
-    { code: "TRY", name: "Turk lirasi", symbol: "₺", flag: "🇹🇷" },
-    { code: "AED", name: "BAA dirhami", symbol: "د.إ", flag: "🇦🇪" },
-    { code: "KGS", name: "Qirg'iz somi", symbol: "с", flag: "🇰🇬" },
+    { code: "UZS", name: "currency_uzs", symbol: "so'm", flag: "🇺🇿" },
+    { code: "USD", name: "currency_usd", symbol: "$", flag: "🇺🇸" },
+    { code: "EUR", name: "currency_eur", symbol: "€", flag: "🇪🇺" },
+    { code: "RUB", name: "currency_rub", symbol: "₽", flag: "🇷🇺" },
+    { code: "KZT", name: "currency_kzt", symbol: "₸", flag: "🇰🇿" },
+    { code: "GBP", name: "currency_gbp", symbol: "£", flag: "🇬🇧" },
+    { code: "CNY", name: "currency_cny", symbol: "¥", flag: "🇨🇳" },
+    { code: "TRY", name: "currency_try", symbol: "₺", flag: "🇹🇷" },
+    { code: "AED", name: "currency_aed", symbol: "د.إ", flag: "🇦🇪" },
+    { code: "KGS", name: "currency_kgs", symbol: "с", flag: "🇰🇬" },
 ] as const;
 
 export const getCurrencySymbol = (code: string): string => {

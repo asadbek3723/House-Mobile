@@ -1,0 +1,20 @@
+{
+    "network_error": "Отсутствует подключение к интернету. Пожалуйста, попробуйте еще раз",
+    "unknown_error": "Произошла неизвестная ошибка",
+    "auth_invalid_email": "Неверный формат Email",
+    "auth_user_not_found": "Пользователь не найден",
+    "auth_wrong_password": "Неверный пароль",
+    "auth_email_in_use": "Этот Email уже используется",
+    "auth_weak_password": "Пароль слишком слабый",
+    "auth_too_many_requests": "Слишком много запросов. Пожалуйста, подождите немного",
+    "cart_add_failed": "Не удалось добавить товар в корзину",
+    "cart_remove_failed": "Не удалось удалить товар",
+    "cart_update_failed": "Не удалось обновить количество",
+    "cart_clear_failed": "Не удалось очистить корзину",
+    "cart_load_failed": "Ошибка при загрузке данных корзины",
+    "favorite_add_failed": "Не удалось добавить в избранное",
+    "favorite_remove_failed": "Не удалось удалить из избранного",
+    "upload_failed": "Ошибка при загрузке файла",
+    "file_too_large": "Размер файла слишком велик",
+    "invalid_file_type": "Неверный тип файла"
+}

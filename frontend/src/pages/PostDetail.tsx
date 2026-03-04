@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, Play, Share2, Loader2, ThumbsUp, ThumbsDown, Bookmark, Download, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,69 +22,73 @@ import {
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Helmet } from "react-helmet-async";
 
-const RecommendedPosts = ({ otherPosts }: { otherPosts: PublicPost[] }) => (
-    <div className="grid grid-cols-1 gap-4">
-        {otherPosts.map((p) => (
-            <Link
-                key={p.id}
-                to={`/post/${p.id}`}
-                className="flex flex-col md:flex-row gap-3 group cursor-pointer"
-                role="article"
-                aria-label={`${p.content || 'Post'} ni ko'rish`}
-            >
-                {/* Thumbnail - Full width on mobile, fixed width on desktop */}
-                <div className="relative aspect-video w-full md:w-[168px] md:shrink-0 bg-zinc-100 dark:bg-zinc-900 rounded-lg overflow-hidden ring-1 ring-border/50">
-                    {p.mediaUrl ? (
-                        p.mediaType === 'video' ? (
-                            <video
-                                src={p.mediaUrl}
-                                className="w-full h-full object-cover"
-                                preload="metadata"
-                                aria-hidden="true"
-                            />
+const RecommendedPosts = ({ otherPosts }: { otherPosts: PublicPost[] }) => {
+    const { t } = useTranslation();
+    return (
+        <div className="grid grid-cols-1 gap-4">
+            {otherPosts.map((p) => (
+                <Link
+                    key={p.id}
+                    to={`/post/${p.id}`}
+                    className="flex flex-col md:flex-row gap-3 group cursor-pointer"
+                    role="article"
+                    aria-label={t("view_item", { item: p.content || "Post" })}
+                >
+                    {/* Thumbnail - Full width on mobile, fixed width on desktop */}
+                    <div className="relative aspect-video w-full md:w-[168px] md:shrink-0 bg-zinc-100 dark:bg-zinc-900 rounded-lg overflow-hidden ring-1 ring-border/50">
+                        {p.mediaUrl ? (
+                            p.mediaType === 'video' ? (
+                                <video
+                                    src={p.mediaUrl}
+                                    className="w-full h-full object-cover"
+                                    preload="metadata"
+                                    aria-hidden="true"
+                                />
+                            ) : (
+                                <img
+                                    src={p.mediaUrl}
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                    alt={p.content || "Post media"}
+                                    loading="lazy"
+                                    decoding="async"
+                                />
+                            )
                         ) : (
-                            <img
-                                src={p.mediaUrl}
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                alt={p.content || "Post media"}
-                                loading="lazy"
-                                decoding="async"
-                            />
-                        )
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center" aria-hidden="true">
-                            <Play className="h-6 w-6 text-zinc-300" />
-                        </div>
-                    )}
-                    {p.mediaType === 'video' && (
-                        <div className="absolute bottom-1 right-1 bg-black/80 text-[10px] text-white px-1 rounded font-bold" aria-label="Video davomiyligi">
-                            0:06
-                        </div>
-                    )}
-                </div>
-                {/* Content - Below thumbnail on mobile, beside on desktop */}
-                <div className="flex-1 flex flex-col gap-1 min-w-0 pt-0 md:pt-0.5">
-                    <h4 className="text-[14px] font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors text-foreground">
-                        {p.content}
-                    </h4>
-                    <div className="flex flex-col text-[12px] text-muted-foreground mt-0.5">
-                        <span className="flex items-center gap-1 hover:text-foreground transition-colors font-medium">
-                            {p.author?.fullName}
-                            <VerifiedBadge size={10} />
-                        </span>
-                        <div className="flex items-center gap-1 font-medium">
-                            <span>{p.views.toLocaleString()} marta ko'rilgan</span>
-                            <span className="text-[8px] opacity-50" aria-hidden="true">•</span>
-                            <span>{new Date(p.created_at).toLocaleDateString()}</span>
+                            <div className="w-full h-full flex items-center justify-center" aria-hidden="true">
+                                <Play className="h-6 w-6 text-zinc-300" />
+                            </div>
+                        )}
+                        {p.mediaType === 'video' && (
+                            <div className="absolute bottom-1 right-1 bg-black/80 text-[10px] text-white px-1 rounded font-bold" aria-label="Video davomiyligi">
+                                0:06
+                            </div>
+                        )}
+                    </div>
+                    {/* Content - Below thumbnail on mobile, beside on desktop */}
+                    <div className="flex-1 flex flex-col gap-1 min-w-0 pt-0 md:pt-0.5">
+                        <h4 className="text-[14px] font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors text-foreground">
+                            {p.content}
+                        </h4>
+                        <div className="flex flex-col text-[12px] text-muted-foreground mt-0.5">
+                            <span className="flex items-center gap-1 hover:text-foreground transition-colors font-medium">
+                                {p.author?.fullName}
+                                <VerifiedBadge size={10} />
+                            </span>
+                            <div className="flex items-center gap-1 font-medium">
+                                <span>{p.views.toLocaleString()} {t("views_count")}</span>
+                                <span className="text-[8px] opacity-50" aria-hidden="true">•</span>
+                                <span>{new Date(p.created_at).toLocaleDateString()}</span>
+                            </div>
                         </div>
                     </div>
-                </div>
-            </Link>
-        ))}
-    </div>
-);
+                </Link>
+            ))}
+        </div>
+    );
+};
 
 export default function PostDetail() {
+    const { t } = useTranslation();
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { user } = useAuthStore();
@@ -187,9 +192,9 @@ export default function PostDetail() {
         return (
             <div className="min-h-screen bg-background pb-20 md:pb-0 flex items-center justify-center">
                 <div className="text-center space-y-4">
-                    <h2 className="text-2xl font-bold">Post topilmadi</h2>
-                    <p className="text-muted-foreground">Bu post mavjud emas yoki o'chirilgan</p>
-                    <Button onClick={() => navigate("/")}>Bosh sahifaga qaytish</Button>
+                    <h2 className="text-2xl font-bold">{t("post_not_found")}</h2>
+                    <p className="text-muted-foreground">{t("post_not_found_desc")}</p>
+                    <Button onClick={() => navigate("/")}>{t("back_to_home")}</Button>
                 </div>
             </div>
         );
@@ -315,7 +320,7 @@ export default function PostDetail() {
             // Fallback to clipboard
             navigator.clipboard.writeText(url);
             // Could add toast here
-            alert("Havola nusxalandi!");
+            alert(t("link_copied"));
         }
     };
 
@@ -323,7 +328,7 @@ export default function PostDetail() {
         return (
             <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
                 <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                <p className="text-muted-foreground">Yuklanmoqda...</p>
+                <p className="text-muted-foreground">{t("loading")}</p>
             </div>
         );
     }
@@ -332,9 +337,9 @@ export default function PostDetail() {
         return (
             <div className="min-h-screen bg-background flex items-center justify-center">
                 <div className="text-center">
-                    <p className="text-muted-foreground mb-4">Post topilmadi</p>
+                    <p className="text-muted-foreground mb-4">{t("post_not_found")}</p>
                     <Button variant="outline" onClick={() => navigate("/")}>
-                        Bosh sahifaga qaytish
+                        {t("back_to_home")}
                     </Button>
                 </div>
             </div>
@@ -356,7 +361,7 @@ export default function PostDetail() {
                     className="flex items-center gap-2 text-foreground transition-colors"
                 >
                     <ArrowLeft className="h-5 w-5" />
-                    <span className="font-bold text-sm">Orqaga</span>
+                    <span className="font-bold text-sm">{t("back")}</span>
                 </button>
             </header>
 
@@ -417,7 +422,7 @@ export default function PostDetail() {
                                             )}
                                         </Link>
                                         <span className="text-[12px] text-muted-foreground leading-none mt-1">
-                                            {authorFollowers.toLocaleString()} obunachi
+                                            {authorFollowers.toLocaleString()} {t('followers_count')}
                                         </span>
                                     </div>
                                     {user?.id !== post.author?.id && (
@@ -431,7 +436,7 @@ export default function PostDetail() {
                                                     : "bg-foreground text-background hover:bg-foreground/90"
                                             )}
                                         >
-                                            {isFollowing ? "Obuna bo'lingan" : "Obuna"}
+                                            {isFollowing ? t("subscribed") : t("subscribe")}
                                         </Button>
                                     )}
                                 </div>
@@ -449,7 +454,7 @@ export default function PostDetail() {
                                         >
                                             <ThumbsUp className={cn("h-4.5 w-4.5", hasLiked && "fill-current")} />
                                             <span className="text-[13px] font-bold">
-                                                {likesCount > 0 ? (likesCount >= 1000 ? (likesCount / 1000).toFixed(1) + ' ming' : likesCount) : ''}
+                                                {likesCount > 0 ? (likesCount >= 1000 ? (likesCount / 1000).toFixed(1) + ' ' + t('thousand_abbr') : likesCount) : ''}
                                             </span>
                                         </button>
                                         <button
@@ -470,7 +475,7 @@ export default function PostDetail() {
                                         className="rounded-full gap-2 h-9 px-4 font-bold text-[13px] bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 border-none flex items-center"
                                     >
                                         <Share2 className="h-4 w-4" />
-                                        <span>Ulashish</span>
+                                        <span>{t("share")}</span>
                                     </Button>
 
                                     {/* Save Button */}
@@ -483,7 +488,7 @@ export default function PostDetail() {
                                         )}
                                     >
                                         <Bookmark className={cn("h-4 w-4", hasSaved && "fill-current")} />
-                                        <span>{hasSaved ? "Saqlandi" : "Saqlash"}</span>
+                                        <span>{hasSaved ? t("saved") : t("save")}</span>
                                     </Button>
 
                                     {/* Download Button */}
@@ -493,7 +498,7 @@ export default function PostDetail() {
                                         className="rounded-full gap-2 h-9 px-4 font-bold text-[13px] bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 border-none flex items-center"
                                     >
                                         <Download className="h-4 w-4" />
-                                        <span>Yuklab olish</span>
+                                        <span>{t("download")}</span>
                                     </Button>
 
                                     {/* More Menu */}
@@ -513,7 +518,7 @@ export default function PostDetail() {
                             )}
                         >
                             <div className="flex items-center gap-2 font-black mb-1.5 text-[13px] text-foreground">
-                                <span>{post.views.toLocaleString()} marta ko'rilgan</span>
+                                <span>{post.views.toLocaleString()} {t("views_count")}</span>
                                 <span className="text-muted-foreground">•</span>
                                 <span>{new Date(post.created_at).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                             </div>
@@ -526,7 +531,7 @@ export default function PostDetail() {
                             </p>
 
                             <button className="mt-1 font-black text-foreground hover:opacity-70 transition-opacity text-[13px]">
-                                {isDescriptionExpanded ? "Kamroq" : "Yana..."}
+                                {isDescriptionExpanded ? t("show_less") : t("show_more")}
                             </button>
                         </div>
 
@@ -535,7 +540,7 @@ export default function PostDetail() {
                             {/* Desktop View: Always visible */}
                             <div className="hidden lg:block">
                                 <div className="flex items-center justify-between mb-4">
-                                    <h3 className="text-xl font-bold">Izohlar</h3>
+                                    <h3 className="text-xl font-bold">{t("comments")}</h3>
                                 </div>
                                 <PostComments postId={post.id} />
                             </div>
@@ -546,11 +551,11 @@ export default function PostDetail() {
                                     <DrawerTrigger asChild>
                                         <div className="bg-zinc-100 dark:bg-zinc-900/50 p-4 rounded-xl flex items-center justify-between cursor-pointer active:scale-95 transition-transform ring-1 ring-white/5 mx-auto w-full">
                                             <div className="flex flex-col gap-1">
-                                                <span className="font-bold text-sm">Izohlar</span>
-                                                <span className="text-xs text-muted-foreground">Fikr bildirish uchun bosing...</span>
+                                                <span className="font-bold text-sm">{t("comments")}</span>
+                                                <span className="text-xs text-muted-foreground">{t("click_to_comment")}</span>
                                             </div>
                                             <Button variant="ghost" size="sm" className="pointer-events-none">
-                                                Ochish
+                                                {t("open")}
                                             </Button>
                                         </div>
                                     </DrawerTrigger>
@@ -558,7 +563,7 @@ export default function PostDetail() {
                                         <div className="mx-auto w-full max-w-sm flex-1 flex flex-col h-full">
                                             <DrawerHeader className="border-b border-border relative shrink-0 px-4 pb-3">
                                                 <DrawerTitle className="text-center font-bold text-sm text-foreground uppercase tracking-widest">
-                                                    Izohlar
+                                                    {t("comments")}
                                                 </DrawerTitle>
                                             </DrawerHeader>
                                             <div className="p-4 pt-0 flex-1 overflow-hidden h-full flex flex-col mt-4">
@@ -572,7 +577,7 @@ export default function PostDetail() {
 
                         {/* Recommended Posts - Visible on Mobile (below main content) */}
                         <div className="lg:hidden space-y-4 pt-4 border-t border-border/50">
-                            <h3 className="font-bold text-[15px] px-1 uppercase tracking-widest text-muted-foreground">Tavsiya etiladi</h3>
+                            <h3 className="font-bold text-[15px] px-1 uppercase tracking-widest text-muted-foreground">{t("recommended")}</h3>
                             <RecommendedPosts otherPosts={otherPosts} />
                         </div>
                     </div>
@@ -581,7 +586,7 @@ export default function PostDetail() {
                     <div className="hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4">
                         {/* Categories/Tabs - Desktop */}
                         <div className="flex overflow-x-auto gap-2 no-scrollbar py-2">
-                            {['Hammasi', 'Manba: House', 'Aloqador'].map((tag, i) => (
+                            {[t('all'), t('source_house'), t('related')].map((tag, i) => (
                                 <button
                                     key={tag}
                                     className={cn(

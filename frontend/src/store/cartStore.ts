@@ -36,7 +36,12 @@ export const useCartStore = create<CartState>((set, get) => ({
     try {
       const items = await userDataService.getCart();
       set({ items, isLoading: false });
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        // Shunchaki yuklashni to'xtatamiz, xato ko'rsatmaymiz
+        set({ isLoading: false });
+        return;
+      }
       logger.error('Savatni yuklashda xato:', error);
       set({ items: [], isLoading: false });
       toast.error('Savat ma\'lumotlarini yuklashda xatolik');

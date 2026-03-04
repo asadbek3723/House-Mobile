@@ -13,10 +13,7 @@ export const socialService = {
                 .eq('id', userId)
                 .single();
 
-            if (error) {
-                // Return null on error - error is handled by caller
-                return null;
-            }
+            if (error) return null;
 
             return {
                 id: data.id,
@@ -32,7 +29,34 @@ export const socialService = {
                 username: data.username,
             };
         } catch (e) {
-            // Return null on error - error is handled by caller
+            return null;
+        }
+    },
+
+    getProfileByUsername: async (username: string): Promise<Profile | null> => {
+        try {
+            const { data, error } = await supabase
+                .from('profiles')
+                .select('id, full_name, avatar_url, bio, address, telegram, instagram, facebook, youtube, role, username')
+                .eq('username', username)
+                .maybeSingle();
+
+            if (error || !data) return null;
+
+            return {
+                id: data.id,
+                fullName: data.full_name,
+                avatarUrl: data.avatar_url,
+                bio: data.bio,
+                address: data.address,
+                telegram: data.telegram,
+                instagram: data.instagram,
+                facebook: data.facebook,
+                youtube: data.youtube,
+                role: data.role,
+                username: data.username,
+            };
+        } catch (e) {
             return null;
         }
     },

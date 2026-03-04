@@ -244,7 +244,47 @@ export const searchService = {
     },
 
     /**
-     * Autocomplete uchun — tarix + trending'dan filter
+     * Server-side qidiruv takliflari (YouTube kabi)
+     * Faqat sarlavhalarni (title) qaytaradi.
+     */
+    searchSuggestions: async (query: string, limit = 8): Promise<string[]> => {
+        if (!query.trim() || query.length < 2) return [];
+
+        try {
+            // Parallel ravishda mahsulotlar va postlardan sarlavhalarni olamiz
+            const [productsRes, postsRes] = await Promise.all([
+                supabase
+                    .from('products')
+                    .select('title')
+                    .ilike('title', `%${query}%`)
+                    .eq('status', 'active')
+                    .limit(limit),
+                supabase
+                    .from('public_posts')
+                    .select('title')
+                    .ilike('title', `%${query}%`)
+                    .limit(limit)
+            ]);
+
+            const titles = [
+                ...(productsRes.data?.map(p => p.title) || []),
+                ...(postsRes.data?.map(p => p.title) || [])
+            ].filter(Boolean);
+
+            // Takrorlanmas va qisqa natijalarni saralab olamiz
+            const uniqueTitles = Array.from(new Set(titles.map(t => t.trim())))
+                .sort((a, b) => a.length - b.length)
+                .slice(0, limit);
+
+            return uniqueTitles;
+        } catch (error) {
+            console.error("Search suggestions error:", error);
+            return [];
+        }
+    },
+
+    /**
+     * Autocomplete uchun — tarix + trending + server-side suggestions'dan filter
      */
     getAutocompleteSuggestions: (query: string, history: string[]): string[] => {
         if (!query.trim()) return [];
@@ -257,14 +297,15 @@ export const searchService = {
         const seen = new Set<string>();
         const suggestions: string[] = [];
 
+        // Prioritet: tarix -> trending
         for (const item of [...fromHistory, ...fromTrending]) {
             const lower = item.toLowerCase();
-            if (!seen.has(lower) && lower !== q) {
+            if (!seen.has(lower)) {
                 seen.add(lower);
                 suggestions.push(item);
             }
         }
 
-        return suggestions.slice(0, 8);
+        return suggestions.slice(0, 10);
     },
 };

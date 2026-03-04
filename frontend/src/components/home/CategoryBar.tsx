@@ -1,19 +1,20 @@
 import { useRef } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
-const categories = [
-    { id: "all", label: "Hammasi" },
-    { id: "smartphones", label: "Smartfonlar" },
-    { id: "computers", label: "Kompyuterlar" },
-    { id: "gadgets", label: "Gadjetlar" },
-    { id: "accessories", label: "Aksessuarlar" },
-    { id: "appliances", label: "Maishiy texnika" },
-    { id: "audio", label: "Audio" },
-    { id: "gaming", label: "Gaming" },
-    { id: "cameras", label: "Kameralar" },
-    { id: "tablets", label: "Planshetlar" },
-    { id: "watches", label: "Soatlar" },
+const getCategories = (t: any) => [
+    { id: "all", label: t("category_all") },
+    { id: "smartphones", label: t("cat_smartphones") },
+    { id: "computers", label: t("cat_computers") },
+    { id: "gadgets", label: t("cat_gadgets") },
+    { id: "accessories", label: t("cat_accessories") },
+    { id: "appliances", label: t("cat_appliances") },
+    { id: "audio", label: t("cat_audio") },
+    { id: "gaming", label: t("cat_gaming") },
+    { id: "cameras", label: t("cat_cameras") },
+    { id: "tablets", label: t("cat_tablets") },
+    { id: "watches", label: t("cat_watches") },
 ];
 
 interface CategoryBarProps {
@@ -27,6 +28,8 @@ export function CategoryBar({
     onSelectCategory,
     className
 }: CategoryBarProps) {
+    const { t } = useTranslation();
+    const categories = getCategories(t);
     const scrollRef = useRef<HTMLDivElement>(null);
 
     return (

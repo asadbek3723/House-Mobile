@@ -9,8 +9,10 @@ import { useCurrency } from "@/hooks/useCurrency";
 import { CheckoutForm } from "@/components/cart/CheckoutForm";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "react-i18next";
 
 function CartItemCard({ item }: { item: CartItem }) {
+  const { t } = useTranslation();
   const { removeFromCart, incrementQuantity, decrementQuantity } = useCartStore();
   const { formatPrice } = useCurrency();
   const itemTotal = item.product.price * item.quantity;
@@ -29,11 +31,11 @@ function CartItemCard({ item }: { item: CartItem }) {
           </div>
           {item.product.inStock ? (
             <Badge className="absolute top-1 right-1 bg-green-500 hover:bg-green-600 text-white text-[10px] px-1.5 py-0.5">
-              Omborda
+              {t("in_stock")}
             </Badge>
           ) : (
             <Badge variant="destructive" className="absolute top-1 right-1 text-[10px] px-1.5 py-0.5">
-              Tugagan
+              {t("out_of_stock")}
             </Badge>
           )}
         </Link>
@@ -84,7 +86,7 @@ function CartItemCard({ item }: { item: CartItem }) {
 
             <div className="flex items-center gap-3">
               <div className="text-right hidden sm:block">
-                <p className="text-sm text-muted-foreground">Jami</p>
+                <p className="text-sm text-muted-foreground">{t("total")}</p>
                 <p className="text-base md:text-lg font-bold text-foreground">
                   {formatPrice(itemTotal, item.product.currency || "UZS")}
                 </p>
@@ -92,7 +94,7 @@ function CartItemCard({ item }: { item: CartItem }) {
               <button
                 onClick={() => removeFromCart(item.product.id)}
                 className="p-2 text-muted-foreground hover:text-destructive hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors"
-                aria-label="O'chirish"
+                aria-label={t("delete")}
               >
                 <Trash2 className="h-4 w-4 md:h-5 md:w-5" />
               </button>
@@ -101,7 +103,7 @@ function CartItemCard({ item }: { item: CartItem }) {
 
           {/* Mobile Total */}
           <div className="flex justify-between items-center mt-2 sm:hidden pt-2 border-t border-border">
-            <span className="text-sm text-muted-foreground">Jami:</span>
+            <span className="text-sm text-muted-foreground">{t("total")}:</span>
             <span className="text-base font-bold text-foreground">
               {formatPrice(itemTotal, item.product.currency || "UZS")}
             </span>
@@ -113,6 +115,7 @@ function CartItemCard({ item }: { item: CartItem }) {
 }
 
 export default function Cart() {
+  const { t } = useTranslation();
   const { items, getTotal, getItemCount, clearCart } = useCartStore();
   const [showCheckout, setShowCheckout] = useState(false);
   const isMobile = useIsMobile();
@@ -140,19 +143,19 @@ export default function Cart() {
               "font-bold tracking-tight text-foreground",
               isMobile ? "text-xl" : "text-3xl"
             )}>
-              Savatcha
+              {t("nav_cart")}
             </h1>
             <p className={cn(
               "text-muted-foreground",
               isMobile ? "text-xs mt-0.5" : "text-sm mt-1"
             )}>
-              {itemCount} {itemCount === 1 ? "mahsulot" : "mahsulot"}
+              {itemCount} {t("items_count")}
             </p>
           </div>
           {items.length > 0 && (
             <button
               onClick={() => {
-                if (confirm("Haqiqatan ham barcha mahsulotlarni o'chirmoqchimisiz?")) {
+                if (confirm(t("clear_cart_confirm"))) {
                   clearCart();
                 }
               }}
@@ -161,7 +164,7 @@ export default function Cart() {
                 isMobile ? "text-xs px-2 py-1" : "text-sm px-4 py-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/20"
               )}
             >
-              <span className="hidden sm:inline">Tozalash</span>
+              <span className="hidden sm:inline">{t("clear_history")}</span>
               <X className="h-4 w-4 sm:hidden" />
             </button>
           )}
@@ -184,8 +187,8 @@ export default function Cart() {
                     <Truck className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold">Tezkor yetkazib berish</p>
-                    <p className="text-[10px] text-muted-foreground">1-2 kun ichida</p>
+                    <p className="text-xs font-semibold">{t("fast_delivery")}</p>
+                    <p className="text-[10px] text-muted-foreground">{t("delivery_time")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 p-4 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800">
@@ -193,8 +196,8 @@ export default function Cart() {
                     <Shield className="h-5 w-5 text-green-500" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold">Xavfsiz to'lov</p>
-                    <p className="text-[10px] text-muted-foreground">100% himoyalangan</p>
+                    <p className="text-xs font-semibold">{t("safety_payment")}</p>
+                    <p className="text-[10px] text-muted-foreground">{t("payment_safety")}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 p-4 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800">
@@ -202,8 +205,8 @@ export default function Cart() {
                     <Package className="h-5 w-5 text-blue-500" />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold">Qaytarib berish</p>
-                    <p className="text-[10px] text-muted-foreground">14 kun ichida</p>
+                    <p className="text-xs font-semibold">{t("return_policy")}</p>
+                    <p className="text-[10px] text-muted-foreground">{t("return_time")}</p>
                   </div>
                 </div>
               </div>
@@ -220,7 +223,7 @@ export default function Cart() {
                 <Link to="/products" className="w-full md:w-auto order-2 md:order-1">
                   <Button variant="ghost" className="w-full md:w-auto gap-2 text-muted-foreground hover:text-foreground">
                     <ArrowRight className="h-4 w-4 rotate-180" />
-                    Xaridni davom ettirish
+                    {t("continue_shopping")}
                   </Button>
                 </Link>
                 {!isMobile && (
@@ -228,7 +231,7 @@ export default function Cart() {
                     onClick={() => setShowCheckout(true)}
                     className="w-full md:w-auto gap-2 px-10 h-14 rounded-2xl text-lg font-black order-1 md:order-2 shadow-xl hover:shadow-2xl transition-all bg-primary hover:scale-[1.02] active:scale-95"
                   >
-                    Buyurtma berish — {formatPrice(total, items[0]?.product.currency || "UZS")}
+                    {t("place_order")} — {formatPrice(total, items[0]?.product.currency || "UZS")}
                     <ArrowRight className="h-5 w-5" />
                   </Button>
                 )}
@@ -244,13 +247,13 @@ export default function Cart() {
                 <ShoppingBag className="h-16 w-16 text-primary" />
               </div>
             </div>
-            <h2 className="text-2xl font-bold mb-2">Savatchangiz bo'sh</h2>
+            <h2 className="text-2xl font-bold mb-2">{t("cart_empty")}</h2>
             <p className="text-muted-foreground mb-8">
-              Xarid qilishni boshlash uchun mahsulotlarni qo'shing
+              {t("cart_empty_desc")}
             </p>
             <Link to="/products">
               <Button size="lg" className="rounded-xl gap-2 px-8">
-                Mahsulotlarni ko'rish
+                {t("view_products")}
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </Link>
@@ -263,7 +266,7 @@ export default function Cart() {
         <div className="fixed bottom-16 left-0 right-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border-t border-zinc-200 dark:border-zinc-800 px-4 py-4 pb-safe z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]">
           <div className="flex items-center justify-between gap-4 mb-3">
             <div>
-              <p className="text-xs text-muted-foreground">Jami</p>
+              <p className="text-xs text-muted-foreground">{t("total")}</p>
               <p className="text-xl font-bold text-primary">
                 {formatPrice(total, items[0]?.product.currency || "UZS")}
               </p>
@@ -273,14 +276,14 @@ export default function Cart() {
               className="flex-1 h-12 rounded-xl font-semibold gap-2 shadow-lg"
               size="lg"
             >
-              Buyurtma berish
+              {t("place_order")}
               <ArrowRight className="h-5 w-5" />
             </Button>
           </div>
           <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground">
             <div className="flex items-center gap-1">
               <Truck className="h-3 w-3 text-green-500" />
-              <span>Bepul yetkazib berish</span>
+              <span>{t("free_delivery")}</span>
             </div>
           </div>
         </div>

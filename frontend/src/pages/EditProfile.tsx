@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
 import { authApi } from "@/services/api/auth";
@@ -23,6 +24,7 @@ import {
 import { toast } from "sonner";
 
 export default function EditProfile() {
+    const { t } = useTranslation();
     const { user, setUser } = useAuthStore();
     const navigate = useNavigate();
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -48,7 +50,7 @@ export default function EditProfile() {
         if (!file) return;
 
         if (file.size > 5 * 1024 * 1024) {
-            toast.error("Rasm hajmi 5MB dan oshmasligi kerak");
+            toast.error(t("image_size_error"));
             return;
         }
 
@@ -56,9 +58,9 @@ export default function EditProfile() {
             setIsUploading(true);
             const url = await authApi.uploadAvatar(file);
             setAvatarUrl(url);
-            toast.success("Rasm yuklandi");
+            toast.success(t("image_uploaded"));
         } catch (error: any) {
-            toast.error("Rasm yuklashda xatolik: " + error.message);
+            toast.error(t("upload_error") + " " + error.message);
         } finally {
             setIsUploading(false);
         }
@@ -68,7 +70,7 @@ export default function EditProfile() {
         if (e) e.preventDefault();
 
         if (!name.trim()) {
-            toast.error("Ism kiritilishi shart");
+            toast.error(t("name_required"));
             return;
         }
 
@@ -93,10 +95,10 @@ export default function EditProfile() {
                 // Silently ignore localStorage errors
             }
 
-            toast.success("Profil muvaffaqiyatli yangilandi");
+            toast.success(t("profile_updated"));
             navigate("/profile");
         } catch (error: any) {
-            toast.error("Saqlashda xatolik: " + error.message);
+            toast.error(t("save_error") + " " + error.message);
         } finally {
             setIsSaving(false);
         }
@@ -120,8 +122,8 @@ export default function EditProfile() {
                             <ArrowLeft className="h-5 w-5" />
                         </Button>
                         <div>
-                            <h1 className="text-xl md:text-2xl font-bold tracking-tight">Profilni tahrirlash</h1>
-                            <p className="text-sm text-muted-foreground mt-0.5">Shaxsiy ma'lumotlaringizni boshqaring</p>
+                            <h1 className="text-xl md:text-2xl font-bold tracking-tight">{t("edit_profile")}</h1>
+                            <p className="text-sm text-muted-foreground mt-0.5">{t("edit_profile_desc")}</p>
                         </div>
                     </div>
 
@@ -131,7 +133,7 @@ export default function EditProfile() {
                             onClick={() => navigate(-1)}
                             className="rounded-xl px-6 h-11 font-medium border-2 hover:bg-muted/50 transition-all active:scale-[0.98]"
                         >
-                            Bekor qilish
+                            {t("cancel")}
                         </Button>
                         <Button
                             onClick={() => handleSave()}
@@ -141,12 +143,12 @@ export default function EditProfile() {
                             {isSaving ? (
                                 <>
                                     <Loader2 className="h-4 w-4 animate-spin" />
-                                    <span>Saqlanmoqda...</span>
+                                    <span>{t("saving")}...</span>
                                 </>
                             ) : (
                                 <>
                                     <CheckCircle2 className="h-4 w-4" />
-                                    <span>Saqlash</span>
+                                    <span>{t("save")}</span>
                                 </>
                             )}
                         </Button>
@@ -158,7 +160,7 @@ export default function EditProfile() {
                         disabled={isSaving}
                         className="md:hidden rounded-full h-10 px-6 font-bold bg-primary shadow-lg shadow-primary/20"
                     >
-                        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Tayyor"}
+                        {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : t("done")}
                     </Button>
                 </div>
             </div>
@@ -188,7 +190,7 @@ export default function EditProfile() {
                                     <div className="absolute inset-0 bg-background/60 backdrop-blur-sm rounded-full flex items-center justify-center z-10 p-2">
                                         <div className="flex flex-col items-center gap-2">
                                             <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                                            <span className="text-[10px] font-bold uppercase tracking-tighter">Yuklanmoqda</span>
+                                            <span className="text-[10px] font-bold uppercase tracking-tighter">{t("loading")}</span>
                                         </div>
                                     </div>
                                 )}
@@ -203,7 +205,7 @@ export default function EditProfile() {
                             />
 
                             <div className="mt-6 space-y-1">
-                                <h3 className="font-bold text-lg">{name || "Ism kiritilmagan"}</h3>
+                                <h3 className="font-bold text-lg">{name || t("name_placeholder")}</h3>
                                 <p className="text-sm text-muted-foreground">@{user.username || "username"}</p>
                             </div>
 
@@ -214,7 +216,7 @@ export default function EditProfile() {
                                 onClick={handleAvatarClick}
                                 disabled={isUploading}
                             >
-                                Rasmni o'zgartirish
+                                {t("change_photo")}
                             </Button>
                         </div>
                     </div>
@@ -229,16 +231,16 @@ export default function EditProfile() {
                                     <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                                         <User className="h-5 w-5" />
                                     </div>
-                                    <h2 className="text-lg font-bold">Umumiy ma'lumotlar</h2>
+                                    <h2 className="text-lg font-bold">{t("general_info")}</h2>
                                 </div>
 
                                 <div className="space-y-5">
                                     <div className="space-y-2.5">
-                                        <Label htmlFor="name" className="text-sm font-semibold ml-1">To'liq ism</Label>
+                                        <Label htmlFor="name" className="text-sm font-semibold ml-1">{t("full_name")}</Label>
                                         <div className="relative group">
                                             <Input
                                                 id="name"
-                                                placeholder="Masalan: Alisher Valiyev"
+                                                placeholder={t("name_placeholder")}
                                                 className="h-12 md:h-14 rounded-2xl border-border/60 bg-muted/15 dark:bg-muted/10 px-4 focus-visible:ring-primary/40 focus-visible:border-primary transition-all group-hover:border-border"
                                                 value={name}
                                                 onChange={(e) => setName(e.target.value)}
@@ -247,11 +249,11 @@ export default function EditProfile() {
                                     </div>
 
                                     <div className="space-y-2.5">
-                                        <Label htmlFor="bio" className="text-sm font-semibold ml-1">Bio (Ma'lumot)</Label>
+                                        <Label htmlFor="bio" className="text-sm font-semibold ml-1">{t("bio")}</Label>
                                         <div className="relative group">
                                             <Textarea
                                                 id="bio"
-                                                placeholder="O'zingiz haqingizda qisqacha ma'lumot qoldiring..."
+                                                placeholder={t("bio_placeholder")}
                                                 className="min-h-[140px] rounded-[24px] border-border/60 bg-muted/15 dark:bg-muted/10 p-4 resize-none transition-all focus-visible:ring-primary/40 focus-visible:border-primary group-hover:border-border leading-relaxed"
                                                 value={bio}
                                                 onChange={(e) => setBio(e.target.value)}
@@ -260,7 +262,7 @@ export default function EditProfile() {
                                                 <Info className="h-4 w-4 text-muted-foreground/40" />
                                             </div>
                                         </div>
-                                        <p className="text-[11px] text-muted-foreground ml-1">Maksimum 300 ta belgi</p>
+                                        <p className="text-[11px] text-muted-foreground ml-1">{t("max_chars")}</p>
                                     </div>
                                 </div>
                             </section>
@@ -271,7 +273,7 @@ export default function EditProfile() {
                                     <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                                         <Globe className="h-5 w-5" />
                                     </div>
-                                    <h2 className="text-lg font-bold">Ijtimoiy tarmoqlar</h2>
+                                    <h2 className="text-lg font-bold">{t("social_networks")}</h2>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
@@ -339,10 +341,10 @@ export default function EditProfile() {
                                     {isSaving ? (
                                         <>
                                             <Loader2 className="h-5 w-5 animate-spin" />
-                                            <span>Saqlanmoqda...</span>
+                                            <span>{t("saving")}...</span>
                                         </>
                                     ) : (
-                                        "O'zgarishlarni saqlash"
+                                        t("save_changes")
                                     )}
                                 </Button>
                                 <Button
@@ -351,7 +353,7 @@ export default function EditProfile() {
                                     onClick={() => navigate(-1)}
                                     className="w-full h-14 rounded-2xl font-semibold border-2 bg-background/50"
                                 >
-                                    Bekor qilish
+                                    {t("cancel")}
                                 </Button>
                             </div>
                         </form>

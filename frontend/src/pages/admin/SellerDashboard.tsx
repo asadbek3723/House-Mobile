@@ -174,8 +174,7 @@ export default function SellerDashboard() {
 
             const pendingOrders = filteredOrders.filter(o => o.status === 'CREATED' || o.status === 'PAID' || o.status === 'ESCROW_HOLD').length;
             const completedOrders = filteredOrders.filter(o => o.status === 'COMPLETED' || o.status === 'CONFIRMED').length;
-            const revenue = filteredOrders
-                .filter(o => o.status !== 'REFUNDED').length;
+            const cancelledOrdersCount = filteredOrders.filter(o => o.status === 'CANCELLED' || o.status === 'REFUNDED').length;
             const averageOrderValue = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
 
             // Calculate unique customers
@@ -191,7 +190,7 @@ export default function SellerDashboard() {
                 activeProducts,
                 pendingOrders,
                 completedOrders,
-                cancelledOrders,
+                cancelledOrders: cancelledOrdersCount,
                 averageOrderValue,
                 conversionRate,
                 totalCustomers: uniqueCustomers,

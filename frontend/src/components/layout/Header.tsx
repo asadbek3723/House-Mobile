@@ -1,6 +1,6 @@
 import { Menu, Search, ShoppingCart, User, Bell, Settings, LogOut, PlusSquare, ShieldCheck, Info, AlertTriangle, CheckCircle, X } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -29,10 +29,13 @@ import { VerifiedBadge } from "../ui/VerifiedBadge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Product } from "@/types/product";
 import { PublicPost } from "@/services/api/posts";
+import { searchService } from "@/services/api/searchService";
 
 import { useSidebarStore } from "@/store/sidebarStore";
+import { useTranslation } from "react-i18next";
 
 export const Header = () => {
+    const { t } = useTranslation();
     const { user, isAuthenticated, logout } = useAuthStore();
     const { notifications, unreadCount, fetchNotifications, markAsRead, markAllAsRead, subscribe, isLoading: notificationsLoading } = useNotificationStore();
     const [notificationOpen, setNotificationOpen] = useState(false);
@@ -54,37 +57,18 @@ export const Header = () => {
     // Default context is 'users' (Global/Home)
     const searchContext = isReelsPage ? 'reels' : isProductsPage ? 'products' : 'users';
 
-    const { data: userResults = [], isLoading: isSearchingUsers } = useQuery({
-        queryKey: ["user-search", searchQuery],
-        queryFn: () => socialService.searchUsers(searchQuery),
-        enabled: searchQuery.trim().length > 0 && searchOpen,
-        staleTime: 1000 * 30,
+    const { data: serverSuggestions = [] } = useQuery({
+        queryKey: ["search-suggestions", searchQuery],
+        queryFn: () => searchService.searchSuggestions(searchQuery),
+        enabled: searchQuery.trim().length >= 2 && searchOpen,
+        staleTime: 1000 * 60 * 5, // 5 minutes cache
     });
 
-    const { data: productResults = [], isLoading: isSearchingProducts } = useQuery({
-        queryKey: ["product-search-header", searchQuery],
-        queryFn: () => productService.getProducts({ limit: 50 }),
-        enabled: searchQuery.trim().length > 0 && searchOpen,
-        select: (data) => data.products.filter(p =>
-            p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            p.description?.toLowerCase().includes(searchQuery.toLowerCase())
-        ).slice(0, 5),
-        staleTime: 1000 * 30,
-    });
-
-    const { data: postResults = [], isLoading: isSearchingPosts } = useQuery({
-        queryKey: ["post-search-header", searchQuery],
-        queryFn: () => postService.getPosts(1, 40),
-        enabled: searchQuery.trim().length > 0 && searchOpen,
-        select: (data: PublicPost[]) => data.filter(p =>
-            p.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            p.content.toLowerCase().includes(searchQuery.toLowerCase())
-        ).slice(0, 8),
-        staleTime: 1000 * 30,
-    });
-
-    const isSearching = isSearchingUsers || isSearchingProducts || isSearchingPosts;
-    const hasAnyResults = userResults.length > 0 || productResults.length > 0 || postResults.length > 0;
+    const suggestions = useMemo(() => {
+        const local = searchService.getAutocompleteSuggestions(searchQuery, []); // History is empty for now
+        const combined = Array.from(new Set([...local, ...serverSuggestions]));
+        return combined.slice(0, 10);
+    }, [searchQuery, serverSuggestions]);
 
     useEffect(() => {
         if (isAuthenticated) {
@@ -96,37 +80,30 @@ export const Header = () => {
 
     // Clear search when navigating to a different page
     useEffect(() => {
-        setSearchQuery("");
         setSearchOpen(false);
     }, [location.pathname]);
 
-    const handleSearch = (e?: React.FormEvent) => {
+    const handleSearch = (e?: React.FormEvent, overrideQuery?: string) => {
         if (e) e.preventDefault();
+        const finalQuery = (overrideQuery || searchQuery).trim();
+
         setSearchOpen(false);
+        if (!finalQuery) return;
 
-        if (!searchQuery.trim()) return;
-
-        if (searchContext === 'reels') {
-            navigate(`/reels?search=${encodeURIComponent(searchQuery.trim())}`);
-        } else if (searchContext === 'products') {
-            navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
-        } else {
-            // Navigate to global search page
-            navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}&type=posts`);
-        }
+        // Har doim global qidiruv sahifasiga o'tamiz
+        navigate(`/search?q=${encodeURIComponent(finalQuery)}&type=all`);
     };
 
-    const handleUserClick = (userId: string) => {
-        setSearchOpen(false);
-        setSearchQuery("");
-        navigate(`/profile/${userId}`);
+    const handleSuggestionClick = (suggestion: string) => {
+        setSearchQuery(suggestion);
+        handleSearch(undefined, suggestion);
     };
 
     const getSearchPlaceholder = () => {
         switch (searchContext) {
-            case 'reels': return "Reels qidirish...";
-            case 'products': return "Mahsulot qidirish...";
-            default: return "Qidirish... (Foydalanuvchilar, Mahsulotlar, Postlar)";
+            case 'reels': return t("search_placeholder_reels");
+            case 'products': return t("search_placeholder_products");
+            default: return t("search_placeholder_global");
         }
     };
 
@@ -147,7 +124,7 @@ export const Header = () => {
                                 toggleOpen();
                             }
                         }}
-                        aria-label="Yon panelni ochish/yopish"
+                        aria-label={t("sidebar_toggle")}
                         aria-expanded={!useSidebarStore.getState().isCollapsed}
                     >
                         <Menu className="h-6 w-6" />
@@ -160,9 +137,9 @@ export const Header = () => {
                     </Link>
                 </div>
 
-                {/* Center Section: Search (Hidden on small mobile, visible on desktop) */}
+                {/* Center Section: Search */}
                 <div className="hidden md:flex items-center flex-1 max-w-2xl mx-8 relative z-50">
-                    <form onSubmit={handleSearch} className="flex w-full items-center relative" role="search" aria-label="Qidiruv">
+                    <form onSubmit={(e) => handleSearch(e)} className="flex w-full items-center relative" role="search">
                         <div className="relative w-full">
                             <Input
                                 type="search"
@@ -173,168 +150,47 @@ export const Header = () => {
                                     setSearchOpen(true);
                                 }}
                                 onFocus={() => setSearchOpen(true)}
-                                // We wait a bit before closing to allow clicking on results
                                 onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
-                                className="w-full rounded-l-full rounded-r-none border-r-0 focus-visible:ring-0 pl-4 bg-muted/40 focus:bg-background transition-colors"
-                                aria-label="Qidiruv maydoni"
-                                aria-expanded={searchOpen}
-                                aria-controls="search-results"
+                                className="w-full rounded-l-full rounded-r-none border-r-0 focus-visible:ring-0 pl-10 bg-muted/40 focus:bg-background transition-all h-10 font-medium"
                             />
+                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery("")}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            )}
                         </div>
                         <Button
                             type="submit"
-                            className="rounded-l-none rounded-r-full bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-l-0 px-6 shrink-0"
-                            aria-label="Qidiruvni boshlash"
+                            className="rounded-l-none rounded-r-full bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-l-0 px-6 h-10 shrink-0"
                         >
                             <Search className="h-5 w-5" />
                         </Button>
                     </form>
 
-                    {/* Search Results Dropdown */}
-                    {searchOpen && (
-                        <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-xl shadow-lg overflow-hidden max-h-[500px] flex flex-col z-[100]">
-                            {/* Filter Bar */}
-                            <div className="p-2 border-b bg-muted/20">
-                                <Tabs value={activeSearchFilter} onValueChange={setActiveSearchFilter} className="w-full">
-                                    <TabsList className="w-full h-9 bg-transparent p-0 gap-1 justify-start">
-                                        <TabsTrigger value="all" className="h-7 px-3 text-[11px] rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Hammasi</TabsTrigger>
-                                        <TabsTrigger value="posts" className="h-7 px-3 text-[11px] rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Postlar</TabsTrigger>
-                                        <TabsTrigger value="products" className="h-7 px-3 text-[11px] rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Mahsulotlar</TabsTrigger>
-                                        <TabsTrigger value="users" className="h-7 px-3 text-[11px] rounded-full border border-border data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all">Foydalanuvchilar</TabsTrigger>
-                                    </TabsList>
-                                </Tabs>
-                            </div>
-
-                            <div className="flex-1 overflow-y-auto">
-                                {isSearching ? (
-                                    <div className="p-8 text-center text-muted-foreground">
-                                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent mx-auto mb-2" />
-                                        <p className="text-sm">Qidirilmoqda...</p>
-                                    </div>
-                                ) : hasAnyResults ? (
-                                    <div className="p-2 space-y-2">
-                                        {/* Posts Section */}
-                                        {(activeSearchFilter === 'all' || activeSearchFilter === 'posts') && postResults.length > 0 && (
-                                            <div>
-                                                <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-3 py-2">Postlar</h3>
-                                                {postResults.map((post) => (
-                                                    <button
-                                                        key={post.id}
-                                                        onClick={() => {
-                                                            setSearchOpen(false);
-                                                            setSearchQuery("");
-                                                            navigate(`/post/${post.id}`);
-                                                        }}
-                                                        className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-muted transition-colors text-left"
-                                                    >
-                                                        <div className="h-10 w-10 rounded bg-muted overflow-hidden shrink-0 border border-border/50">
-                                                            {post.mediaUrl ? (
-                                                                post.mediaType === 'video' ? (
-                                                                    <video src={post.mediaUrl + "#t=0.1"} className="h-full w-full object-cover" />
-                                                                ) : (
-                                                                    <img src={post.mediaUrl} className="h-full w-full object-cover" onError={(e) => {
-                                                                        // Fallback if image fails but we might want to try video if it was actually a video
-                                                                        (e.target as HTMLImageElement).style.display = 'none';
-                                                                    }} />
-                                                                )
-                                                            ) : (
-                                                                <div className="h-full w-full flex items-center justify-center bg-primary/10">
-                                                                    <Search className="h-4 w-4 text-primary" />
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-bold truncate">{post.title || "Post"}</p>
-                                                            <p className="text-xs text-muted-foreground truncate">{post.content}</p>
-                                                        </div>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {/* Products Section */}
-                                        {(activeSearchFilter === 'all' || activeSearchFilter === 'products') && productResults.length > 0 && (
-                                            <div>
-                                                <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-3 py-2">Mahsulotlar</h3>
-                                                {productResults.map((product: Product) => (
-                                                    <button
-                                                        key={product.id}
-                                                        onClick={() => {
-                                                            setSearchOpen(false);
-                                                            setSearchQuery("");
-                                                            navigate(`/product/${product.id}`);
-                                                        }}
-                                                        className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-muted transition-colors text-left"
-                                                    >
-                                                        <div className="h-10 w-10 rounded bg-muted overflow-hidden shrink-0 border border-border/50">
-                                                            {product.images && product.images.length > 0 ? (
-                                                                <img src={product.images[0]} className="h-full w-full object-cover" />
-                                                            ) : (
-                                                                <div className="h-full w-full flex items-center justify-center bg-primary/10">
-                                                                    <ShoppingCart className="h-4 w-4 text-primary" />
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <p className="text-sm font-bold truncate">{product.title}</p>
-                                                            <p className="text-xs text-primary font-bold">{formatPrice(product.price, product.currency || "UZS")}</p>
-                                                        </div>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {/* Users Section */}
-                                        {(activeSearchFilter === 'all' || activeSearchFilter === 'users') && userResults.length > 0 && (
-                                            <div>
-                                                <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-3 py-2">Foydalanuvchilar</h3>
-                                                {userResults.map((userResult) => (
-                                                    <button
-                                                        key={userResult.id}
-                                                        onClick={() => handleUserClick(userResult.id)}
-                                                        className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-muted transition-colors text-left"
-                                                    >
-                                                        <Avatar size="md" showStatus={true} isOnline={true}>
-                                                            <AvatarImage src={userResult.avatarUrl} />
-                                                            <AvatarFallback>
-                                                                {userResult.fullName?.charAt(0) || userResult.username?.charAt(0) || "U"}
-                                                            </AvatarFallback>
-                                                        </Avatar>
-                                                        <div className="flex-1 min-w-0">
-                                                            <div className="flex items-center gap-1">
-                                                                <p className="font-bold text-sm truncate">{userResult.username}</p>
-                                                                {(userResult.role === 'super_admin' || userResult.role === 'blogger') && (
-                                                                    <VerifiedBadge size={12} />
-                                                                )}
-                                                            </div>
-                                                            <p className="text-xs text-muted-foreground truncate">{userResult.fullName}</p>
-                                                        </div>
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        )}
-
-                                        {!isSearching && hasAnyResults && (
-                                            <div className="sticky bottom-0 bg-background/80 backdrop-blur pb-2 px-2">
-                                                <button
-                                                    onClick={() => navigate(`/search?q=${encodeURIComponent(searchQuery)}&type=${activeSearchFilter === 'all' ? 'posts' : activeSearchFilter}`)}
-                                                    className="w-full py-2 text-xs font-bold text-primary hover:bg-muted rounded-lg transition-colors"
-                                                >
-                                                    Barcha natijalarni ko'rish
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                ) : searchQuery.trim() ? (
-                                    <div className="p-8 text-center text-muted-foreground">
-                                        <p className="text-sm">Hech narsa topilmadi</p>
-                                    </div>
-                                ) : (
-                                    <div className="p-8 text-center text-muted-foreground">
-                                        <p className="text-sm">Qidiruv so'zini kiriting (postlar, mahsulotlar, profillar)</p>
-                                    </div>
-                                )}
-                            </div>
+                    {/* YouTube Style Search Suggestions Dropdown */}
+                    {searchOpen && searchQuery.trim().length > 0 && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-border rounded-2xl shadow-2xl overflow-hidden py-2 z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+                            {suggestions.length > 0 ? (
+                                suggestions.map((suggestion: string, i: number) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => handleSuggestionClick(suggestion)}
+                                        className="w-full flex items-center gap-3 px-4 py-2 hover:bg-muted transition-colors text-left group"
+                                    >
+                                        <Search className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0" />
+                                        <span className="text-sm font-bold truncate">{suggestion}</span>
+                                    </button>
+                                ))
+                            ) : (
+                                <div className="px-4 py-3 text-sm text-muted-foreground italic">
+                                    Takliflar mavjud emas
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

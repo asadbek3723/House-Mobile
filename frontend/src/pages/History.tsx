@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { History as HistoryIcon, Clock, Film, ShoppingBag, Image, Trash2, X } from "lucide-react";
+import { History as HistoryIcon, Clock, Film, ShoppingBag, Image, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,17 +19,26 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
-import { uz } from "date-fns/locale";
+import { uz, enUS, ru } from "date-fns/locale";
 import { historyService, ContentType } from "@/services/api/history";
 import { toast } from "sonner";
 
 type FilterType = "all" | ContentType;
 
 const History = () => {
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const [filter, setFilter] = useState<FilterType>("all");
     const [showClearDialog, setShowClearDialog] = useState(false);
+
+    const getDateLocale = () => {
+        switch (i18n.language) {
+            case 'en': return enUS;
+            case 'ru': return ru;
+            default: return uz;
+        }
+    };
 
     // Fetch history from API
     const { data: history = [], isLoading } = useQuery({
@@ -41,11 +51,11 @@ const History = () => {
         mutationFn: () => historyService.clearHistory(),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["view-history"] });
-            toast.success("Tarix tozalandi");
+            toast.success(t("history_cleared"));
             setShowClearDialog(false);
         },
         onError: () => {
-            toast.error("Xatolik yuz berdi");
+            toast.error(t("error"));
         },
     });
 
@@ -58,10 +68,10 @@ const History = () => {
     };
 
     const filters: { value: FilterType; label: string; icon: any }[] = [
-        { value: "all", label: "Hammasi", icon: HistoryIcon },
-        { value: "reel", label: "Reels", icon: Film },
-        { value: "post", label: "Postlar", icon: Image },
-        { value: "product", label: "Mahsulotlar", icon: ShoppingBag },
+        { value: "all", label: t("all"), icon: HistoryIcon },
+        { value: "reel", label: t("reels"), icon: Film },
+        { value: "post", label: t("posts"), icon: Image },
+        { value: "product", label: t("products"), icon: ShoppingBag },
     ];
 
     return (
@@ -75,9 +85,9 @@ const History = () => {
                                 <HistoryIcon className="h-6 w-6 text-white" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-bold">Tarix</h1>
+                                <h1 className="text-2xl font-bold">{t("history_item")}</h1>
                                 <p className="text-sm text-muted-foreground">
-                                    Ko'rilgan kontentlar
+                                    {t("history_desc")}
                                 </p>
                             </div>
                         </div>
@@ -89,7 +99,7 @@ const History = () => {
                                 className="gap-2"
                             >
                                 <Trash2 className="h-4 w-4" />
-                                <span className="hidden sm:inline">Tozalash</span>
+                                <span className="hidden sm:inline">{t("clear")}</span>
                             </Button>
                         )}
                     </div>
@@ -140,14 +150,14 @@ const History = () => {
                             <HistoryIcon className="h-16 w-16 text-muted-foreground" />
                         </div>
                         <h3 className="text-xl font-semibold mb-2">
-                            Tarix bo'sh
+                            {t("history_empty")}
                         </h3>
                         <p className="text-muted-foreground max-w-md mb-6">
-                            Siz hali hech qanday kontent ko'rmadingiz. Reels, postlar va mahsulotlarni ko'rib chiqishni boshlang!
+                            {t("history_empty_desc")}
                         </p>
                         <Button onClick={() => navigate("/")} className="gap-2">
                             <HistoryIcon className="h-4 w-4" />
-                            Asosiy sahifaga o'tish
+                            {t("go_to_home")}
                         </Button>
                     </div>
                 ) : (
@@ -199,7 +209,7 @@ const History = () => {
                                     )}>
                                         <div className="absolute top-0 left-0 w-full h-1 bg-primary/30" />
                                         <h4 className="font-bold text-sm text-white line-clamp-2 mb-2 px-2 uppercase tracking-tight">
-                                            {item.title || 'Sarlahasiz'}
+                                            {item.title || t("no_title")}
                                         </h4>
                                         {item.description && (
                                             <p className="text-[10px] text-zinc-400 line-clamp-3 leading-relaxed opacity-80">
@@ -265,7 +275,7 @@ const History = () => {
                                         <span>
                                             {formatDistanceToNow(item.viewedAt, {
                                                 addSuffix: true,
-                                                locale: uz
+                                                locale: getDateLocale()
                                             })}
                                         </span>
                                     </div>
@@ -280,19 +290,19 @@ const History = () => {
             <AlertDialog open={showClearDialog} onOpenChange={setShowClearDialog}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Tarixni tozalash?</AlertDialogTitle>
+                        <AlertDialogTitle>{t("clear_history_confirm")}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Bu amal barcha ko'rish tarixini o'chiradi. Bu amalni bekor qilib bo'lmaydi.
+                            {t("clear_history_desc")}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+                        <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={() => clearMutation.mutate()}
                             disabled={clearMutation.isPending}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                            {clearMutation.isPending ? "Tozalanmoqda..." : "Tozalash"}
+                            {clearMutation.isPending ? t("clearing") : t("clear")}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

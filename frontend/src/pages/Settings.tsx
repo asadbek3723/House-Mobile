@@ -1,8 +1,10 @@
+// Finalized translations and fixed UI issues
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
 import { useTheme } from "next-themes";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import {
     User,
     Lock,
@@ -29,6 +31,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import {
@@ -58,6 +61,7 @@ import { useCurrencyStore, POPULAR_CURRENCIES, getCurrencySymbol } from "@/store
 
 
 export default function Settings() {
+    const { t, i18n } = useTranslation();
     const { user, logout } = useAuthStore();
     const { theme, setTheme } = useTheme();
     const navigate = useNavigate();
@@ -65,7 +69,7 @@ export default function Settings() {
     // Local settings states
     const [notifications, setNotifications] = useState(true);
     const [biometrics, setBiometrics] = useState(false);
-    const [language, setLanguage] = useState(() => localStorage.getItem("app-language") || "uz");
+    const [language, setLanguage] = useState(() => i18n.language || localStorage.getItem("app-language") || "uz");
 
     // Dialog states
     const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -78,6 +82,7 @@ export default function Settings() {
     // Currency store
     const { selectedCurrency, setSelectedCurrency, fetchRates, rates, ratesLastFetched, isFetchingRates } = useCurrencyStore();
     const [currencyDialogOpen, setCurrencyDialogOpen] = useState(false);
+    const [langDialogOpen, setLangDialogOpen] = useState(false);
     const ratesDate = ratesLastFetched ? new Date(ratesLastFetched).toLocaleTimeString("uz-UZ", { hour: "2-digit", minute: "2-digit" }) : null;
 
     useEffect(() => {
@@ -89,7 +94,10 @@ export default function Settings() {
 
     useEffect(() => {
         localStorage.setItem("app-language", language);
-    }, [language]);
+        if (i18n.language !== language) {
+            i18n.changeLanguage(language);
+        }
+    }, [language, i18n]);
 
     const queryClient = useQueryClient();
 
@@ -108,9 +116,9 @@ export default function Settings() {
                 sessionStorage.clear();
             },
             {
-                loading: 'Kesh tozalanmoqda...',
-                success: 'Kesh muvaffaqiyatli tozalandi',
-                error: 'Xatolik yuz berdi',
+                loading: t("clearing_cache"),
+                success: t("cache_cleared"),
+                error: t("error_occurred"),
             }
         );
     };
@@ -118,16 +126,16 @@ export default function Settings() {
     const handleLogout = () => {
         logout();
         navigate("/auth");
-        toast.success("Hisobdan chiqildi");
+        toast.success(t("logged_out"));
     };
 
     const handleUpdatePassword = async () => {
         if (!newPassword || newPassword.length < 6) {
-            toast.error("Parol kamida 6 ta belgidan iborat bo'lishi kerak");
+            toast.error(t("password_length_error"));
             return;
         }
         if (newPassword !== confirmPassword) {
-            toast.error("Parollar mos kelmadi");
+            toast.error(t("passwords_not_match"));
             return;
         }
 
@@ -139,12 +147,12 @@ export default function Settings() {
 
             if (error) throw error;
 
-            toast.success("Parol muvaffaqiyatli o'zgartirildi");
+            toast.success(t("password_updated"));
             setPasswordDialogOpen(false);
             setNewPassword("");
             setConfirmPassword("");
         } catch (error: any) {
-            toast.error("Xatolik: " + error.message);
+            toast.error(t("error") + ": " + error.message);
         } finally {
             setIsUpdatingPassword(false);
         }
@@ -192,8 +200,8 @@ export default function Settings() {
         <div className="min-h-screen bg-background pb-24 md:pb-12">
             <div className="max-w-2xl mx-auto md:pt-8 md:px-4">
                 <div className="px-4 py-8">
-                    <h1 className="text-3xl font-black tracking-tight">Sozlamalar</h1>
-                    <p className="text-muted-foreground">Ilovani o'zingizga moslashtiring</p>
+                    <h1 className="text-3xl font-black tracking-tight">{t("settings")}</h1>
+                    <p className="text-muted-foreground">{t("settings_desc")}</p>
                 </div>
 
                 {/* User Info Card */}
@@ -216,7 +224,7 @@ export default function Settings() {
                                 <p className="text-sm text-muted-foreground">@{user.username || 'user'}</p>
                                 <div className="flex items-center mt-1">
                                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-primary font-bold uppercase tracking-wider">
-                                        {user.role === 'super_admin' ? 'Administrator' : user.role === 'blogger' ? 'Blogger' : 'Foydalanuvchi'}
+                                        {user.role === 'super_admin' ? t("admin") : user.role === 'blogger' ? t("blogger") : t("user_role")}
                                     </span>
                                 </div>
                             </div>
@@ -229,11 +237,11 @@ export default function Settings() {
 
                 <div className="bg-card rounded-xl border border-border overflow-hidden divide-y divide-border mx-4 md:mx-0">
                     {/* Account Section */}
-                    <SectionHeader title="Hisob" />
+                    <SectionHeader title={t("account_section")} />
                     <SettingItem
                         icon={User}
-                        label="Profilni tahrirlash"
-                        description="Ism, bio va ijtimoiy tarmoqlar"
+                        label={t("edit_profile")}
+                        description={t("profile_edit_desc")}
                         onClick={() => navigate("/profile/edit")}
                     />
 
@@ -244,33 +252,33 @@ export default function Settings() {
                                 <MessageCircle className="h-5 w-5 text-[#229ED9]" />
                             </div>
                             <div>
-                                <p className="font-medium text-sm">Telegram Hub</p>
+                                <p className="font-medium text-sm">{t("telegram_hub")}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {telegramUser ? `Ulandi: @${telegramUser.telegram_username || telegramUser.first_name}` : "Bot orqali akkauntni ulang"}
+                                    {telegramUser ? `${t("telegram_connected")}: @${telegramUser.telegram_username || telegramUser.first_name}` : t("telegram_connect_desc")}
                                 </p>
                             </div>
                         </div>
                         {telegramUser ? (
-                            <span className="text-xs font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-full">Ulandiz</span>
+                            <span className="text-xs font-bold text-green-500 bg-green-500/10 px-2 py-1 rounded-full">{t("telegram_connected")}</span>
                         ) : (
                             <ChevronRight className="h-4 w-4 text-muted-foreground" />
                         )}
                     </div>
                     <SettingItem
                         icon={Lock}
-                        label="Xavfsizlik"
-                        description="Parolni o'zgartirish va 2FA"
+                        label={t("security")}
+                        description={t("security_desc")}
                         onClick={() => setPasswordDialogOpen(true)}
                     />
                     <SettingItem
                         icon={Shield}
-                        label="Maxfiylik"
-                        description="Hisob ko'rinishi va bloklanganlar"
+                        label={t("privacy")}
+                        description={t("privacy_desc")}
                         onClick={() => navigate("/blocked")}
                     />
 
                     {/* App Settings Section */}
-                    <SectionHeader title="Ilova sozlamalari" />
+                    <SectionHeader title={t("app_settings")} />
 
                     {/* Currency Setting */}
                     <div
@@ -282,9 +290,9 @@ export default function Settings() {
                                 <DollarSign className="h-5 w-5 text-emerald-500" />
                             </div>
                             <div>
-                                <p className="font-medium text-sm">Valyuta</p>
+                                <p className="font-medium text-sm">{t("currency")}</p>
                                 <p className="text-xs text-muted-foreground">
-                                    {ratesDate ? `Yangilangan: ${ratesDate}` : "CBU kursi bo'yicha"}
+                                    {ratesDate ? `${t("currency_updated")}: ${ratesDate}` : t("cbu_rate")}
                                 </p>
                             </div>
                         </div>
@@ -297,8 +305,8 @@ export default function Settings() {
                     </div>
                     <SettingItem
                         icon={Moon}
-                        label="Tungi rejim"
-                        description="Mavzuni o'zgartirish"
+                        label={t("dark_mode")}
+                        description={t("theme")}
                         rightElement={
                             <Switch
                                 checked={theme === "dark"}
@@ -308,8 +316,8 @@ export default function Settings() {
                     />
                     <SettingItem
                         icon={Bell}
-                        label="Bildirishnomalar"
-                        description="Push bildirishnomalar"
+                        label={t("notifications", "Bildirishnomalar")}
+                        description={t("push_notifications", "Push bildirishnomalar")}
                         rightElement={
                             <Switch
                                 checked={notifications}
@@ -319,8 +327,8 @@ export default function Settings() {
                     />
                     <SettingItem
                         icon={Smartphone}
-                        label="Biometriya"
-                        description="FaceID yoki Barmoq izi"
+                        label={t("biometrics", "Biometriya")}
+                        description={t("biometrics_desc", "FaceID yoki Barmoq izi")}
                         rightElement={
                             <Switch
                                 checked={biometrics}
@@ -330,72 +338,69 @@ export default function Settings() {
                     />
                     <SettingItem
                         icon={Languages}
-                        label="Til"
-                        description="Ilova tilini tanlang"
+                        label={t("language")}
+                        description={t("language_description", "Ilova tilini tanlang")}
                         rightElement={
                             <div className="flex items-center gap-1 text-xs font-bold text-primary">
-                                {language === "uz" ? "O'zbekcha" : "English"}
+                                {language === "uz" ? "O'zbekcha" : language === "ru" ? "Русский" : "English"}
                                 <ChevronRight className="h-4 w-4" />
                             </div>
                         }
-                        onClick={() => {
-                            setLanguage(l => l === "uz" ? "en" : "uz");
-                            toast.success(`Til ${language === "uz" ? "English" : "O'zbekcha"}ga o'zgartirildi`);
-                        }}
+                        onClick={() => setLangDialogOpen(true)}
                     />
 
                     {/* Storage Section */}
-                    <SectionHeader title="Xotira va kesh" />
+                    <SectionHeader title={t("cache_desc")} />
                     <SettingItem
                         icon={Database}
-                        label="Keshni tozalash"
-                        description="Ilova hajmini kamaytirish"
+                        label={t("cache_clear")}
+                        description={t("cache_desc")}
                         rightElement={<Trash2 className="h-4 w-4 text-muted-foreground" />}
                         onClick={handleClearCache}
                     />
 
                     {/* Partnership Section */}
-                    <SectionHeader title="Hamkorlik" />
+                    <SectionHeader title={t("partnership")} />
                     {user?.role !== 'seller' && user?.role !== 'super_admin' && (
                         <SettingItem
                             icon={ShoppingBag}
-                            label="Sotuvchi bo'lish"
-                            description="O'z mahsulotlaringizni platformamizda soting"
+                            label={t("become_seller")}
+                            description={t("become_seller_desc")}
                             onClick={() => navigate("/apply/seller")}
                         />
                     )}
                     {user?.role !== 'blogger' && user?.role !== 'super_admin' && (
                         <SettingItem
                             icon={Film}
-                            label="Blogger bo'lish"
-                            description="Kreativ kontent yaratib pul toping"
+                            label={t("become_blogger")}
+                            description={t("become_blogger_desc")}
                             onClick={() => navigate("/apply/blogger")}
                         />
                     )}
 
                     {/* Support Section */}
-                    <SectionHeader title="Qo'llab-quvvatlash" />
+                    <SectionHeader title={t("support")} />
                     <SettingItem
                         icon={HelpCircle}
-                        label="Yordam markazi"
-                        description="Savollar va javoblar"
+                        label={t("help_center")}
+                        description={t("faq")}
                         onClick={() => setHelpDialogOpen(true)}
                     />
                     <SettingItem
                         icon={Info}
-                        label="Ilova haqida"
-                        description="Versiya: 1.0.4 (stable)"
-                        onClick={() => toast.info("House Mobile v1.0.4. Barcha huquqlar himoyalangan.")}
+                        label={t("about_app")}
+                        description={`${t("app_version")}: 1.0.4 (stable)`}
+                        onClick={() => toast.info(t("about_app_toast", "House Mobile v1.0.4. Barcha huquqlar himoyalangan."))}
                     />
 
                     {/* Sessions Section */}
-                    <SectionHeader title="Sessiya" />
+                    <SectionHeader title={t("session")} />
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <div>
                                 <SettingItem
                                     icon={LogOut}
-                                    label="Hisobdan chiqish"
+                                    label={t("logout")}
                                     danger
                                     rightElement={null}
                                 />
@@ -403,15 +408,15 @@ export default function Settings() {
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Rostdan ham chiqmoqchimisiz?</AlertDialogTitle>
+                                <AlertDialogTitle>{t("logout_confirm")}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Hisobdan chiqsangiz, qaytadan kirishingizga to'g'ri keladi.
+                                    {t("logout_confirm_desc")}
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
+                                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
                                 <AlertDialogAction onClick={handleLogout} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                                    Chiqish
+                                    {t("logout")}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
@@ -422,24 +427,24 @@ export default function Settings() {
                             <div>
                                 <SettingItem
                                     icon={UserMinus}
-                                    label="Hisobni o'chirish"
+                                    label={t("delete_account")}
                                     danger
-                                    description="Bu amalni ortga qaytarib bo'lmaydi"
+                                    description={t("delete_account_desc")}
                                     rightElement={null}
                                 />
                             </div>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle className="text-destructive">Hisobni o'chirish?</AlertDialogTitle>
+                                <AlertDialogTitle className="text-destructive">{t("delete_account")}?</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Barcha ma'lumotlaringiz, postlaringiz va mahsulotlaringiz butunlay o'chirib tashlanadi. Bu amalni ortga qaytarib bo'lmaydi!
+                                    {t("delete_account_warning", "Barcha ma'lumotlaringiz, postlaringiz va mahsulotlaringiz butunlay o'chirib tashlanadi. Bu amalni ortga qaytarib bo'lmaydi!")}
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel>Bekor qilish</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => toast.error("Xavfsizlik yuzasidan bu amal faqat admin orqali amalga oshiriladi")} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                                    O'chirish
+                                <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => toast.error(t("admin_only_action", "Xavfsizlik yuzasidan bu amal faqat admin orqali amalga oshiriladi"))} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                    {t("delete")}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
@@ -457,14 +462,14 @@ export default function Settings() {
             <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Parolni o'zgartirish</DialogTitle>
+                        <DialogTitle>{t("change_password")}</DialogTitle>
                         <DialogDescription>
-                            Yangi parolni kiriting va tasdiqlang.
+                            {t("change_password_desc")}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <Label htmlFor="new-password">Yangi parol</Label>
+                            <Label htmlFor="new-password">{t("new_password")}</Label>
                             <Input
                                 id="new-password"
                                 type="password"
@@ -474,7 +479,7 @@ export default function Settings() {
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="confirm-password">Parolni tasdiqlang</Label>
+                            <Label htmlFor="confirm-password">{t("confirm_password_label")}</Label>
                             <Input
                                 id="confirm-password"
                                 type="password"
@@ -485,9 +490,9 @@ export default function Settings() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>Bekor qilish</Button>
+                        <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>{t("cancel")}</Button>
                         <Button onClick={handleUpdatePassword} disabled={isUpdatingPassword}>
-                            {isUpdatingPassword ? "Saqlanmoqda..." : "Saqlash"}
+                            {isUpdatingPassword ? `${t("loading")}...` : t("save")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -497,56 +502,96 @@ export default function Settings() {
             <Dialog open={helpDialogOpen} onOpenChange={setHelpDialogOpen}>
                 <DialogContent className="sm:max-w-[500px] max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
-                        <DialogTitle>Yordam markazi</DialogTitle>
+                        <DialogTitle>{t("help_center")}</DialogTitle>
                         <DialogDescription>
-                            Ko'p beriladigan savollarga javoblar.
+                            {t("questions_title")}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="py-4">
                         <Accordion type="single" collapsible className="w-full">
                             <AccordionItem value="item-1">
-                                <AccordionTrigger>Qanday qilib sotuvchi bo'lish mumkin?</AccordionTrigger>
+                                <AccordionTrigger>{t("how_to_become_seller")}</AccordionTrigger>
                                 <AccordionContent>
-                                    Profil sozlamalaridan "Sotuvchi sifatida ro'yxatdan o'tish" tugmasini bosing yoki administrator bilan bog'laning.
+                                    {t("how_to_become_seller_ans")}
                                 </AccordionContent>
                             </AccordionItem>
                             <AccordionItem value="item-2">
-                                <AccordionTrigger>Mahsulotni qanday qaytarsam bo'ladi?</AccordionTrigger>
+                                <AccordionTrigger>{t("how_to_return")}</AccordionTrigger>
                                 <AccordionContent>
-                                    Buyurtmalar tarixiga kiring, kerakli buyurtmani tanlang va "Qaytarish so'rovi" tugmasini bosing.
+                                    {t("how_to_return_ans")}
                                 </AccordionContent>
                             </AccordionItem>
                             <AccordionItem value="item-3">
-                                <AccordionTrigger>House Mobile nima?</AccordionTrigger>
+                                <AccordionTrigger>{t("what_is_house_mobile")}</AccordionTrigger>
                                 <AccordionContent>
-                                    House Mobile - bu uy va maishiy texnika vositalari uchun ixtisoslashgan innovatsion savdo platformasi.
+                                    {t("what_is_house_mobile_ans")}
                                 </AccordionContent>
                             </AccordionItem>
                             <AccordionItem value="item-4">
-                                <AccordionTrigger>To'lov xavfsizligi qanday ta'minlanadi?</AccordionTrigger>
+                                <AccordionTrigger>{t("payment_security_q")}</AccordionTrigger>
                                 <AccordionContent>
-                                    Barcha to'lovlar platforma tomonidan nazorat qilinadi va mahsulot yetib bormaguncha pul sotuvchiga o'tkazilmaydi.
+                                    {t("payment_security_ans")}
                                 </AccordionContent>
                             </AccordionItem>
                         </Accordion>
 
                         <div className="mt-8 p-4 bg-primary/5 rounded-xl border border-primary/10">
-                            <p className="text-sm font-semibold mb-2">Yana savollaringiz bormi?</p>
-                            <p className="text-xs text-muted-foreground mb-4">Bizning jamoamiz sizga yordam berishga tayyor.</p>
+                            <p className="text-sm font-semibold mb-2">{t("more_questions")}</p>
+                            <p className="text-xs text-muted-foreground mb-4">{t("support_team_ready")}</p>
                             <Button className="w-full" variant="outline" onClick={() => window.open('https://t.me/house_mobile_support', '_blank')}>
-                                Telegram orqali bog'lanish
+                                {t("contact_telegram")}
                             </Button>
                         </div>
                     </div>
                 </DialogContent>
             </Dialog>
+            {/* Language Selection Dialog */}
+            <Dialog open={langDialogOpen} onOpenChange={setLangDialogOpen}>
+                <DialogContent className="sm:max-w-[420px]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Languages className="h-5 w-5 text-primary" />
+                            {t("select_language", "Tilni tanlang")}
+                        </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-2 py-4">
+                        {[
+                            { code: "uz", name: "O'zbekcha", flag: "🇺🇿" },
+                            { code: "ru", name: "Русский", flag: "🇷🇺" },
+                            { code: "en", name: "English", flag: "🇺🇸" }
+                        ].map((lang) => (
+                            <button
+                                key={lang.code}
+                                onClick={() => {
+                                    setLanguage(lang.code);
+                                    setLangDialogOpen(false);
+                                    toast.success(t("language_changed", { lang: lang.name }));
+                                }}
+                                className={cn(
+                                    "w-full flex items-center justify-between p-4 rounded-xl border transition-all",
+                                    language === lang.code
+                                        ? "bg-primary/10 border-primary text-primary"
+                                        : "border-border hover:bg-muted"
+                                )}
+                            >
+                                <div className="flex items-center gap-3">
+                                    <span className="text-xl">{lang.flag}</span>
+                                    <span className="font-bold">{lang.name}</span>
+                                </div>
+                                {language === lang.code && <Check className="h-4 w-4" />}
+                            </button>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
             {/* Currency Selection Dialog */}
             <Dialog open={currencyDialogOpen} onOpenChange={setCurrencyDialogOpen}>
                 <DialogContent className="sm:max-w-[420px] max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <DollarSign className="h-5 w-5 text-emerald-500" />
-                            Valyutani tanlang
+                            {t("select_currency")}
                         </DialogTitle>
                     </DialogHeader>
 
@@ -554,8 +599,8 @@ export default function Settings() {
                         <div className="flex items-center justify-between mb-4 px-1">
                             <p className="text-xs text-muted-foreground">
                                 {ratesDate
-                                    ? `CBU kursi: ${ratesDate} da yangilangan`
-                                    : "CBU O'zbekiston Markaziy Banki kursi"}
+                                    ? t("currency_updated_at", { time: ratesDate })
+                                    : t("cbu_reference")}
                             </p>
                             <Button
                                 variant="ghost"
@@ -563,7 +608,7 @@ export default function Settings() {
                                 className="h-7 w-7 rounded-full"
                                 onClick={() => fetchRates()}
                                 disabled={isFetchingRates}
-                                title="Kurslarni yangilash"
+                                title={t("refresh_rates")}
                             >
                                 <RefreshCw className={`h-3.5 w-3.5 ${isFetchingRates ? "animate-spin" : ""}`} />
                             </Button>
@@ -574,17 +619,17 @@ export default function Settings() {
                                 const isSelected = selectedCurrency === cur.code;
                                 const rate = rates[cur.code];
                                 const rateText = cur.code === "UZS"
-                                    ? "Asosiy valyuta"
+                                    ? t("base_currency")
                                     : rate
-                                        ? `1 ${cur.code} = ${Math.round(rate).toLocaleString("uz-UZ")} so'm`
-                                        : isFetchingRates ? "Yuklanmoqda..." : "Kurs mavjud emas";
+                                        ? `1 ${cur.code} = ${Math.round(rate).toLocaleString("uz-UZ")} ${t("currency_unit")}`
+                                        : isFetchingRates ? t("loading") : t("rate_not_available");
 
                                 return (
                                     <button
                                         key={cur.code}
                                         onClick={() => {
                                             setSelectedCurrency(cur.code);
-                                            toast.success(`Valyuta ${cur.code} ga o'zgartirildi`);
+                                            toast.success(t("currency_changed", { code: cur.code }));
                                             setCurrencyDialogOpen(false);
                                         }}
                                         className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all ${isSelected
@@ -598,7 +643,7 @@ export default function Settings() {
                                                 <p className={`text-sm font-semibold ${isSelected ? "text-emerald-600 dark:text-emerald-400" : ""}`}>
                                                     {cur.code} — {cur.symbol}
                                                 </p>
-                                                <p className="text-xs text-muted-foreground">{cur.name}</p>
+                                                <p className="text-xs text-muted-foreground">{t(cur.name)}</p>
                                                 <p className="text-[10px] text-muted-foreground/70">{rateText}</p>
                                             </div>
                                         </div>
@@ -611,7 +656,7 @@ export default function Settings() {
                         </div>
 
                         <p className="text-[10px] text-muted-foreground/60 text-center mt-4 px-2">
-                            Kurslar CBU (O'zbekiston Markaziy Banki) ma'lumotlari asosida, har 30 daqiqada yangilanadi.
+                            {t("cbu_disclaimer")}
                         </p>
                     </div>
                 </DialogContent>
