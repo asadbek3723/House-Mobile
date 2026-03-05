@@ -5,7 +5,7 @@ import {
     Loader2,
     Clock,
     CheckCircle2,
-    Package,
+
     Truck,
     PackageCheck,
     ShieldCheck,

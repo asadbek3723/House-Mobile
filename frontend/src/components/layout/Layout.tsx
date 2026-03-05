@@ -13,7 +13,7 @@ import { AiChatBubble } from "@/components/ai-chat/AiChatBubble";
 import { AiChatWindow } from "@/components/ai-chat/AiChatWindow";
 import { useAiChatStore } from "@/store/aiChatStore";
 
-import { Footer } from "@/components/layout/Footer";
+
 
 export const Layout = () => {
     const location = useLocation();

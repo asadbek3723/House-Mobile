@@ -16,19 +16,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { useCurrency } from "@/hooks/useCurrency";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCartStore } from "@/store/cartStore";
-import { socialService } from "@/services/api/social";
-import { productService } from "@/services/api/products";
-import { postService } from "@/services/api/posts";
 import { useQuery } from "@tanstack/react-query";
 import { VerifiedBadge } from "../ui/VerifiedBadge";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Product } from "@/types/product";
-import { PublicPost } from "@/services/api/posts";
 import { searchService } from "@/services/api/searchService";
 
 import { useSidebarStore } from "@/store/sidebarStore";
@@ -43,12 +35,12 @@ export const Header = () => {
     const { getItemCount } = useCartStore();
     const cartCount = getItemCount();
     const isMobile = useIsMobile();
-    const { formatPrice } = useCurrency();
-    const [searchQuery, setSearchQuery] = useState("");
-    const [searchOpen, setSearchOpen] = useState(false);
-    const [activeSearchFilter, setActiveSearchFilter] = useState("all");
     const navigate = useNavigate();
     const location = useLocation();
+
+    // Search state
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchOpen, setSearchOpen] = useState(false);
 
     // Determine search context based on route
     const isReelsPage = location.pathname === "/reels";
@@ -109,14 +101,14 @@ export const Header = () => {
 
     return (
         <header className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border">
-            <div className="flex items-center justify-between h-16 px-4 md:px-6">
+            <div className="flex items-center justify-between h-14 px-3 md:px-4">
 
                 {/* Left Section: Menu & Logo */}
                 <div className="flex items-center gap-4">
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="hidden md:flex rounded-full hover:bg-muted"
+                        className="hidden md:flex rounded-full hover:bg-muted h-9 w-9"
                         onClick={() => {
                             if (window.innerWidth >= 1312) {
                                 toggleCollapsed();
@@ -127,13 +119,13 @@ export const Header = () => {
                         aria-label={t("sidebar_toggle")}
                         aria-expanded={!useSidebarStore.getState().isCollapsed}
                     >
-                        <Menu className="h-6 w-6" />
+                        <Menu className="h-5 w-5" />
                     </Button>
                     <Link to="/" className="flex items-center gap-1">
-                        <span className="text-xl font-bold tracking-tight bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden md:block">
+                        <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden md:block">
                             House Mobile
                         </span>
-                        <span className="md:hidden text-lg font-bold">House Mobile</span>
+                        <span className="md:hidden text-base font-bold">House Mobile</span>
                     </Link>
                 </div>
 
@@ -151,7 +143,7 @@ export const Header = () => {
                                 }}
                                 onFocus={() => setSearchOpen(true)}
                                 onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
-                                className="w-full rounded-l-full rounded-r-none border-r-0 focus-visible:ring-0 pl-10 bg-muted/40 focus:bg-background transition-all h-10 font-medium"
+                                className="w-full rounded-l-full rounded-r-none border-r-0 focus-visible:ring-0 pl-10 bg-muted/40 focus:bg-background transition-all h-9 text-sm font-medium"
                             />
                             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             {searchQuery && (
@@ -166,9 +158,9 @@ export const Header = () => {
                         </div>
                         <Button
                             type="submit"
-                            className="rounded-l-none rounded-r-full bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-l-0 px-6 h-10 shrink-0"
+                            className="rounded-l-none rounded-r-full bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-l-0 px-5 h-9 shrink-0"
                         >
-                            <Search className="h-5 w-5" />
+                            <Search className="h-4 w-4" />
                         </Button>
                     </form>
 
@@ -208,14 +200,14 @@ export const Header = () => {
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    className="relative rounded-full hover:bg-muted transition-all hover:scale-105"
+                                    className="relative rounded-full hover:bg-muted transition-all hover:scale-105 h-9 w-9"
                                 >
                                     <Bell className={cn(
-                                        "h-5 w-5 transition-all",
+                                        "h-[18px] w-[18px] transition-all",
                                         unreadCount > 0 && "animate-pulse"
                                     )} />
                                     {unreadCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 h-5 w-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-background animate-bounce">
+                                        <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background animate-bounce">
                                             {unreadCount > 9 ? "9+" : unreadCount}
                                         </span>
                                     )}
@@ -328,10 +320,10 @@ export const Header = () => {
                     {/* Mobile Cart Icon */}
                     {isMobile && isAuthenticated && (
                         <Link to="/cart">
-                            <Button variant="ghost" size="icon" className="relative">
-                                <ShoppingCart className="h-5 w-5" />
+                            <Button variant="ghost" size="icon" className="relative h-9 w-9">
+                                <ShoppingCart className="h-[18px] w-[18px]" />
                                 {cartCount > 0 && (
-                                    <span className="absolute -top-1 -right-1 h-5 w-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-background">
+                                    <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background">
                                         {cartCount > 9 ? "9+" : cartCount}
                                     </span>
                                 )}
@@ -340,7 +332,7 @@ export const Header = () => {
                     )}
 
                     <Link to="/upload" className="hidden md:block">
-                        <Button className="rounded-full gap-2 px-6">
+                        <Button className="rounded-full gap-2 px-5 h-9 text-sm">
                             <PlusSquare className="h-4 w-4" />
                             Post
                         </Button>

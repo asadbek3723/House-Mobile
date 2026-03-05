@@ -12,7 +12,6 @@ import {
   Download,
   Flag,
   UserX,
-  User as UserIcon,
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -193,8 +192,6 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
             onReport={interactions.handleReport}
             onBlock={interactions.handleBlock}
             onNavigateToProduct={() => navigate(`/product/${reel.product.id}`)}
-            onAddToCart={interactions.handleAddToCart}
-            isProductInCart={interactions.isProductInCart}
             formatPrice={formatPrice}
             formatCount={formatCount}
             CommentCountComponent={CommentCount}

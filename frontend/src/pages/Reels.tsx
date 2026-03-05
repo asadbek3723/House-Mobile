@@ -10,7 +10,7 @@ import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { Helmet } from "react-helmet-async";
 
 import { useTranslation } from "react-i18next";
-import { useAuthStore } from "@/store/authStore";
+
 import { Button } from "@/components/ui/button";
 import { BottomNav } from "@/components/layout/BottomNav";
 
