@@ -7,11 +7,14 @@ import {
     Upload, Loader2, ArrowLeft, Save, Send, Film, X, Check,
     ChevronRight, Eye, Smartphone, Laptop, Headphones, Watch,
     Cable, Tablet, Package, ImageIcon, Info, DollarSign, Tag,
-    FileText, Sparkles
+    FileText, Sparkles, Hash, Bot
 } from "lucide-react";
 import { productService } from "@/services/api/products";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
+import { aiProductAnalysisService, CONDITION_OPTIONS } from "@/services/api/aiProductAnalysis";
+import type { ProductCondition } from "@/types/product";
+import { useDebounce } from "@/hooks/useDebounce";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { postService } from "@/services/api/posts";
 import { marketingService } from "@/services/api/marketing";
@@ -66,7 +69,8 @@ function formatUZS(value: string) {
 const STEPS = [
     { id: 1, label: "Media", icon: ImageIcon },
     { id: 2, label: "Ma'lumot", icon: FileText },
-    { id: 3, label: "Ko'rib chiqish", icon: Eye },
+    { id: 3, label: "AI Tahlil", icon: Bot },
+    { id: 4, label: "Tasdiqlash", icon: Eye },
 ];
 
 function StepBar({ step }: { step: number }) {
@@ -150,6 +154,17 @@ export default function UploadProduct() {
     const [isLoadingEdit, setIsLoadingEdit] = useState(false);
     const [priceDisplay, setPriceDisplay] = useState("");
 
+    // AI analysis state
+    const [condition, setCondition] = useState<ProductCondition>("new");
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState("");
+    const [aiAnalysis, setAiAnalysis] = useState<{
+        suggested_categories: string[];
+        suggested_tags: string[];
+        condition_hint: string;
+    } | null>(null);
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+
     const {
         images, video, uploadProgress, setUploadProgress,
         imageInputRef, videoInputRef,
@@ -215,12 +230,36 @@ export default function UploadProduct() {
         if (!video) { toast.error("Reel video majburiy"); return; }
         setStep(2);
     };
+    // Step 2 → 3: AI tahlil trigger
     const goStep3 = async () => {
         if (!formData.title.trim()) { toast.error("Mahsulot nomini kiriting"); return; }
         if (!formData.price || Number(formData.price) <= 0) { toast.error("Narxni kiriting"); return; }
         if (!formData.category) { toast.error("Kategoriyani tanlang"); return; }
         if (!formData.description.trim()) { toast.error("Tavsif kiriting"); return; }
         setStep(3);
+        // AI tahlilni background da yuborish
+        if (formData.title.trim().length > 3) {
+            setIsAnalyzing(true);
+            try {
+                const analysis = await aiProductAnalysisService.analyzeProduct(
+                    formData.title,
+                    formData.description
+                );
+                setAiAnalysis(analysis);
+                // AI tavsiya qilgan teglarni avtomatik qo'shish (birinchi 3 ta)
+                if (analysis.suggested_tags.length > 0 && tags.length === 0) {
+                    setTags(analysis.suggested_tags.slice(0, 5));
+                }
+            } catch {
+                // AI ishlamasa ham davom etish
+            } finally {
+                setIsAnalyzing(false);
+            }
+        }
+    };
+    // Step 3 → 4: Preview
+    const goStep4 = () => {
+        setStep(4);
     };
 
     const handleSubmit = handleProductSubmit(async (values: ProductFormInput) => {
@@ -239,6 +278,8 @@ export default function UploadProduct() {
                 category: values.category,
                 currency: values.currency,
                 inStock: true,
+                condition,
+                tags,
             };
             if (editId) {
                 await productService.updateProduct(editId, payload, mediaUploads.length ? mediaUploads : undefined, p => setUploadProgress(p));
@@ -576,14 +617,170 @@ export default function UploadProduct() {
                                                 <ArrowLeft className="w-4 h-4 mr-2" /> Orqaga
                                             </Button>
                                             <Button onClick={goStep3} className="flex-1 h-12 rounded-xl font-bold gap-2 shadow-lg shadow-primary/20">
+                                                AI Tahlil <ChevronRight className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* ── STEP 3: AI Analysis ── */}
+                                {step === 3 && (
+                                    <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+                                        {/* AI Analysis Card */}
+                                        <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/5 to-purple-500/5 p-5 shadow-sm">
+                                            <div className="flex items-center gap-3 mb-4">
+                                                <div className="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center">
+                                                    {isAnalyzing ? (
+                                                        <Loader2 className="w-4 h-4 text-violet-500 animate-spin" />
+                                                    ) : (
+                                                        <Bot className="w-4 h-4 text-violet-500" />
+                                                    )}
+                                                </div>
+                                                <div>
+                                                    <p className="font-semibold text-sm">AI Tavsiyalari</p>
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {isAnalyzing ? "Tahlil qilinmoqda..." : aiAnalysis?.condition_hint || "Sarlavha va tavsif asosida tahlil"}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            {aiAnalysis?.suggested_categories && aiAnalysis.suggested_categories.length > 0 && (
+                                                <div className="mb-4">
+                                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">AI Kategoriya taklifi</p>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {aiAnalysis.suggested_categories.map(cat => (
+                                                            <button
+                                                                key={cat}
+                                                                type="button"
+                                                                onClick={() => setValue("category", cat)}
+                                                                className={cn(
+                                                                    "px-3 py-1 rounded-full text-xs font-semibold border transition-all",
+                                                                    formData.category === cat
+                                                                        ? "bg-violet-500/10 border-violet-500 text-violet-600"
+                                                                        : "border-border/40 text-muted-foreground hover:border-violet-400"
+                                                                )}
+                                                            >
+                                                                {cat}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Product Condition */}
+                                        <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-5 shadow-sm">
+                                            <div className="flex items-center gap-3 mb-4">
+                                                <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                                                    <Sparkles className="w-4 h-4 text-emerald-500" />
+                                                </div>
+                                                <p className="font-semibold text-sm">Mahsulot holati *</p>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2.5">
+                                                {CONDITION_OPTIONS.map(opt => (
+                                                    <button
+                                                        key={opt.value}
+                                                        type="button"
+                                                        onClick={() => setCondition(opt.value)}
+                                                        className={cn(
+                                                            "flex flex-col items-start gap-1 p-3 rounded-xl border-2 transition-all duration-200 text-left",
+                                                            condition === opt.value
+                                                                ? `border-${opt.color}-500 bg-${opt.color}-500/8`
+                                                                : "border-border/40 bg-muted/10 hover:border-border"
+                                                        )}
+                                                    >
+                                                        <div className="flex items-center gap-2 w-full">
+                                                            <span className={cn(
+                                                                "text-sm font-bold",
+                                                                condition === opt.value ? `text-${opt.color}-600 dark:text-${opt.color}-400` : "text-foreground"
+                                                            )}>
+                                                                {opt.label}
+                                                            </span>
+                                                            {condition === opt.value && (
+                                                                <Check className={`w-3.5 h-3.5 ml-auto text-${opt.color}-500`} />
+                                                            )}
+                                                        </div>
+                                                        <p className="text-xs text-muted-foreground leading-tight">{opt.description}</p>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* Tags */}
+                                        <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-5 shadow-sm space-y-3">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                                                    <Hash className="w-4 h-4 text-blue-500" />
+                                                </div>
+                                                <p className="font-semibold text-sm">Teglar (ixtiyoriy)</p>
+                                            </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                {tags.map(tag => (
+                                                    <span
+                                                        key={tag}
+                                                        className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs font-semibold border border-blue-500/20"
+                                                    >
+                                                        #{tag}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setTags(tags.filter(t => t !== tag))}
+                                                            className="hover:text-red-500 transition-colors"
+                                                        >
+                                                            <X className="w-3 h-3" />
+                                                        </button>
+                                                    </span>
+                                                ))}
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <input
+                                                    type="text"
+                                                    placeholder="Teg qo'shish (Enter bosing)"
+                                                    value={tagInput}
+                                                    onChange={e => setTagInput(e.target.value)}
+                                                    onKeyDown={e => {
+                                                        if ((e.key === "Enter" || e.key === ",") && tagInput.trim()) {
+                                                            e.preventDefault();
+                                                            const newTag = tagInput.trim().replace(/^#/, "");
+                                                            if (newTag && !tags.includes(newTag) && tags.length < 10) {
+                                                                setTags([...tags, newTag]);
+                                                            }
+                                                            setTagInput("");
+                                                        }
+                                                    }}
+                                                    className="flex-1 h-10 px-3 rounded-xl bg-muted/10 border border-border/50 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => {
+                                                        const newTag = tagInput.trim().replace(/^#/, "");
+                                                        if (newTag && !tags.includes(newTag) && tags.length < 10) {
+                                                            setTags([...tags, newTag]);
+                                                        }
+                                                        setTagInput("");
+                                                    }}
+                                                    className="h-10 rounded-xl"
+                                                >
+                                                    Qo'shish
+                                                </Button>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground">{tags.length}/10 teg</p>
+                                        </div>
+
+                                        <div className="flex gap-3">
+                                            <Button variant="outline" onClick={() => setStep(2)} className="flex-1 h-12 rounded-xl border-2">
+                                                <ArrowLeft className="w-4 h-4 mr-2" /> Orqaga
+                                            </Button>
+                                            <Button onClick={goStep4} className="flex-1 h-12 rounded-xl font-bold gap-2 shadow-lg shadow-primary/20">
                                                 Ko'rib chiqish <ChevronRight className="w-4 h-4" />
                                             </Button>
                                         </div>
                                     </div>
                                 )}
 
-                                {/* ── STEP 3: Preview ── */}
-                                {step === 3 && (
+                                {/* ── STEP 4: Preview ── */}
+                                {step === 4 && (
                                     <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                                         <div className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm overflow-hidden shadow-sm">
                                             <div className="p-4 border-b border-border/30 flex items-center gap-2">
@@ -626,6 +823,8 @@ export default function UploadProduct() {
                                                     { label: "Narx", value: `${priceDisplay} ${formData.currency}`, ok: !!formData.price },
                                                     { label: "Kategoriya", value: selCategory?.label || "—", ok: !!formData.category },
                                                     { label: "Tavsif", value: `${formData.description.length} belgi`, ok: formData.description.length > 10 },
+                                                    { label: "Holat", value: CONDITION_OPTIONS.find(c => c.value === condition)?.label || "—", ok: true },
+                                                    { label: "Teglar", value: tags.length > 0 ? tags.slice(0, 3).map(t => `#${t}`).join(" ") : "Yo'q", ok: true },
                                                 ].map(row => (
                                                     <div key={row.label} className="flex items-center justify-between py-1 border-b border-border/20 last:border-0">
                                                         <span className="text-xs text-muted-foreground">{row.label}</span>
@@ -652,7 +851,7 @@ export default function UploadProduct() {
                                         )}
 
                                         <div className="flex gap-3">
-                                            <Button variant="outline" onClick={() => setStep(2)} disabled={isSubmitting} className="flex-1 h-12 rounded-xl border-2">
+                                            <Button variant="outline" onClick={() => setStep(3)} disabled={isSubmitting} className="flex-1 h-12 rounded-xl border-2">
                                                 <ArrowLeft className="w-4 h-4 mr-2" /> Orqaga
                                             </Button>
                                             <Button onClick={handleSubmit} disabled={isSubmitting} className="flex-1 h-12 rounded-xl font-bold gap-2 shadow-lg shadow-primary/25">

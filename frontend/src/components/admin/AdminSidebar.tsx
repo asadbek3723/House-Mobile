@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LayoutDashboard, Users, ShoppingBag, Clapperboard, Settings, LogOut, BarChart3, Bell, ShieldCheck, Mail, MessageSquare, HelpCircle, X, Newspaper, ChevronDown, ChevronUp, FileText } from "lucide-react";
+import { LayoutDashboard, Users, ShoppingBag, Clapperboard, Settings, LogOut, BarChart3, Bell, ShieldCheck, Mail, MessageSquare, HelpCircle, X, Newspaper, ChevronDown, ChevronUp, FileText, Sparkles } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const menuGroups = [
             { icon: ShoppingBag, label: "Mahsulotlar", path: "/admin/products" },
             { icon: Clapperboard, label: "Reels", path: "/admin/reels" },
             { icon: BarChart3, label: "Analitika", path: "/admin/analytics" },
+            { icon: Sparkles, label: "Monetizatsiya", path: "/admin/monetization" },
             { icon: Bell, label: "Bildirishnomalar", path: "/admin/notifications" },
         ]
     },

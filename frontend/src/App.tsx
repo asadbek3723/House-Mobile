@@ -13,7 +13,14 @@ import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { Layout } from "./components/layout/Layout";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import { SellerLayout } from "./components/seller/SellerLayout";
-import { Loader2 } from "lucide-react";
+import { BloggerLayout } from "./components/blogger/BloggerLayout";
+
+// Blogger Pages
+const BloggerDashboard = lazy(() => import("./pages/blogger/BloggerDashboard"));
+const BloggerContent = lazy(() => import("./pages/blogger/BloggerContent"));
+const BloggerAnalytics = lazy(() => import("./pages/blogger/BloggerAnalytics"));
+const BloggerEarnings = lazy(() => import("./pages/blogger/BloggerEarnings"));
+const BloggerSettings = lazy(() => import("./pages/blogger/BloggerSettings"));
 
 // Lazy load pages for code splitting
 const Home = lazy(() => import("./pages/Home"));
@@ -64,8 +71,10 @@ const ReferralHub = lazy(() => import("./pages/ReferralHub"));
 const FeatureFlags = lazy(() => import("./pages/admin/FeatureFlags"));
 const BadgesAdmin = lazy(() => import("./pages/admin/BadgesAdmin"));
 const ContentModeration = lazy(() => import("./pages/admin/ContentModeration"));
+const MonetizationAdmin = lazy(() => import("./pages/admin/MonetizationAdmin"));
 const TelegramHub = lazy(() => import("./pages/TelegramHub"));
 const UsernamePage = lazy(() => import("./pages/UsernamePage"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 
 // Footer Pages
 const About = lazy(() => import("./pages/footer/About"));
@@ -76,24 +85,13 @@ const Bloggers = lazy(() => import("./pages/footer/Bloggers"));
 const Advertising = lazy(() => import("./pages/footer/Advertising"));
 
 // Loading fallback component
-
 const PageLoader = () => {
-  const { theme, resolvedTheme } = ThemeProvider.useTheme ? { theme: '', resolvedTheme: '' } : { theme: '', resolvedTheme: '' }; // This is tricky since it's outside provider
-  // Actually, we can use a class-based approach or a small component inside the provider
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-500">
         <div className="relative">
-          <img
-            src="/logo-black.png"
-            alt="Logo"
-            className="h-16 w-16 dark:hidden animate-pulse"
-          />
-          <img
-            src="/logo-white.png"
-            alt="Logo"
-            className="h-16 w-16 hidden dark:block animate-pulse"
-          />
+          <img src="/logo-black.png" alt="Logo" className="h-16 w-16 dark:hidden animate-pulse" />
+          <img src="/logo-white.png" alt="Logo" className="h-16 w-16 hidden dark:block animate-pulse" />
           <div className="absolute -inset-4 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
         </div>
         <div className="space-y-1 text-center">
@@ -104,6 +102,7 @@ const PageLoader = () => {
     </div>
   );
 };
+
 import { useAuthStore } from "@/store/authStore";
 import { authApi } from "@/services/api/auth";
 import { useCartStore } from "@/store/cartStore";
@@ -120,7 +119,7 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: REACT_QUERY_STALE_TIME_MS,
       gcTime: REACT_QUERY_GC_TIME_MS,
-      refetchOnWindowFocus: true,
+      refetchOnWindowFocus: false,
       refetchOnMount: true,
       refetchOnReconnect: true,
       refetchInterval: false,
@@ -223,9 +222,22 @@ const AppContent = () => {
             <Route path="/advertising" element={<Advertising />} />
           </Route>
 
+          {/* Blogger Routes */}
+          <Route path="/blogger" element={
+            <ProtectedRoute role={['blogger', 'super_admin']}>
+              <BloggerLayout />
+            </ProtectedRoute>
+          }>
+            <Route index element={<BloggerDashboard />} />
+            <Route path="content" element={<BloggerContent />} />
+            <Route path="analytics" element={<BloggerAnalytics />} />
+            <Route path="earnings" element={<BloggerEarnings />} />
+            <Route path="settings" element={<BloggerSettings />} />
+          </Route>
+
           {/* Seller Routes */}
           <Route path="/seller" element={
-            <ProtectedRoute role={['blogger', 'seller', 'super_admin']}>
+            <ProtectedRoute role={['seller', 'super_admin']}>
               <SellerLayout />
             </ProtectedRoute>
           }>
@@ -256,6 +268,7 @@ const AppContent = () => {
             <Route path="applications" element={<ApplicationsAdmin />} />
             <Route path="reels" element={<ReelsList />} />
             <Route path="analytics" element={<AdminAnalytics />} />
+            <Route path="monetization" element={<MonetizationAdmin />} />
             <Route path="marketing" element={<MarketingDashboard />} />
             <Route path="feature-flags" element={<FeatureFlags />} />
             <Route path="badges" element={<BadgesAdmin />} />
@@ -268,6 +281,7 @@ const AppContent = () => {
           </Route>
 
           <Route path="/auth" element={<Auth />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/blocked" element={<Blocked />} />
           {/* Username shortcut: housemobile.uz/johndoe → /profile/:id */}
           <Route path="/:username" element={<UsernamePage />} />

@@ -216,17 +216,101 @@ export const searchService = {
     },
 
     /**
-     * Barcha turlarni parallel qidirish
+     * Global search: Faqat Reels + Posts (products chiqmaydi)
+     * FTS search_content RPC ishlatadi, ILIKE fallback bilan.
+     */
+    searchContent: async (
+        query: string,
+        type: 'all' | 'reel' | 'post' = 'all',
+        sort: 'relevance' | 'recent' | 'views' = 'relevance',
+        limit = 30
+    ): Promise<{
+        reels: ReelSearchResult[];
+        posts: PublicPost[];
+    }> => {
+        if (!query.trim()) return { reels: [], posts: [] };
+
+        try {
+            const { data, error } = await supabase.rpc('search_content', {
+                p_query: query,
+                p_type: type,
+                p_limit: limit,
+                p_offset: 0,
+                p_sort: sort,
+            });
+
+            if (error) throw error;
+
+            const reels: ReelSearchResult[] = [];
+            const posts: PublicPost[] = [];
+
+            for (const item of (data || [])) {
+                if (item.result_type === 'reel') {
+                    reels.push({
+                        id: item.id,
+                        title: item.title,
+                        thumbnailUrl: item.thumbnail || undefined,
+                        videoUrl: '',
+                        authorName: item.author_name || undefined,
+                        likes: 0,
+                        views: Number(item.views_count) || 0,
+                        productId: item.id,
+                    });
+                } else if (item.result_type === 'post') {
+                    posts.push({
+                        id: item.id,
+                        author_id: '',
+                        content: '',
+                        title: item.title,
+                        views: Number(item.views_count) || 0,
+                        created_at: item.created_at,
+                        mediaUrl: item.thumbnail || undefined,
+                        author: item.author_name ? {
+                            id: '',
+                            fullName: item.author_name,
+                            avatarUrl: item.author_avatar || undefined,
+                        } : undefined,
+                    });
+                }
+            }
+
+            return { reels, posts };
+        } catch {
+            // Fallback to ILIKE if FTS not available
+            const [posts, reels] = await Promise.all([
+                type !== 'reel' ? searchService.searchPosts(query, limit) : Promise.resolve([]),
+                type !== 'post' ? searchService.searchReels(query, limit) : Promise.resolve([]),
+            ]);
+            return { reels, posts };
+        }
+    },
+
+    /**
+     * Trending topics — DB dan (tags field asosida)
+     */
+    getTrendingTopics: async (): Promise<string[]> => {
+        try {
+            const { data } = await supabase.rpc('get_trending_topics', { p_limit: 10 });
+            if (data && data.length > 0) {
+                return data.map((d: { topic: string }) => d.topic);
+            }
+        } catch {
+            // fallback
+        }
+        return TRENDING_SEARCHES;
+    },
+
+    /**
+     * Barcha turlarni parallel qidirish (legacy, faqat /products sahifasi uchun)
      */
     searchAll: async (query: string) => {
         if (!query.trim()) return { products: [], posts: [], reels: [], users: [] };
 
-        const [productsResult, posts, reels, users] = await Promise.all([
+        const [productsResult, users] = await Promise.all([
             searchService.searchProducts(query, undefined, 6),
-            searchService.searchPosts(query, 6),
-            searchService.searchReels(query, 6),
             searchService.searchUsers(query, 6),
         ]);
+        const { reels, posts } = await searchService.searchContent(query, 'all', 'relevance', 6);
 
         return {
             products: productsResult.products,
@@ -237,7 +321,7 @@ export const searchService = {
     },
 
     /**
-     * Trend qidiruvlarni qaytarish (hozircha statik, kelajakda server-side)
+     * Trend qidiruvlarni qaytarish (statik fallback)
      */
     getTrendingSearches: (): string[] => {
         return TRENDING_SEARCHES;

@@ -11,7 +11,8 @@ import {
     Settings,
     LayoutDashboard,
     User,
-    Gift
+    Gift,
+    Sparkles,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -54,8 +55,14 @@ export const Sidebar = () => {
     const { openStories } = useStoryStore();
     const itemCount = getItemCount();
 
-    const isSeller = user?.role === 'blogger' || user?.role === 'seller';
-    const sellerItems = isSeller ? [
+    const isBlogger = user?.role === 'blogger';
+    const isSellerOrAdmin = user?.role === 'seller' || user?.role === 'super_admin';
+    const isSeller = isBlogger || isSellerOrAdmin; // backward compat for mini sidebar
+
+    const bloggerItems = isBlogger ? [
+        { icon: Sparkles, label: "Blogger Panel", path: "/blogger" }
+    ] : [];
+    const sellerItems = isSellerOrAdmin ? [
         { icon: LayoutDashboard, label: t("nav_seller_dashboard"), path: "/seller/dashboard" }
     ] : [];
 
@@ -110,7 +117,7 @@ export const Sidebar = () => {
                     className={cn(
                         "w-full transition-all duration-200",
                         collapsed
-                            ? "h-[12vh] w-[80px] mx-auto justify-center items-center p-0 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                            ? "h-[12vh] w-[80px] mx-auto justify-center items-center p-0 rounded-xl hover:bg-zinc-100 dar:hover:bg-zinc-800"
                             : "justify-start gap-4 h-12 text-[16px] font-medium px-4 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800",
                         isActive && (collapsed ? "text-primary bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-100 dark:bg-zinc-800 font-bold")
                     )}
@@ -160,7 +167,16 @@ export const Sidebar = () => {
                 {mainItems(t).map(item => <NavItem key={item.path} item={item} collapsed={false} />)}
             </div>
 
-            {isSeller && (
+            {isBlogger && (
+                <>
+                    <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-3 mx-3" />
+                    <div className="px-3 space-y-1">
+                        {bloggerItems.map(item => <NavItem key={item.path} item={item} collapsed={false} />)}
+                    </div>
+                </>
+            )}
+
+            {isSellerOrAdmin && (
                 <>
                     <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-3 mx-3" />
                     <div className="px-3 space-y-1">
@@ -268,7 +284,8 @@ export const Sidebar = () => {
     const renderMiniContent = () => (
         <div className="px-1 py-2 space-y-0">
             {mainItems(t).map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
-            {isSeller && sellerItems.map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
+            {isBlogger && bloggerItems.map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
+            {isSellerOrAdmin && sellerItems.map(item => <NavItem key={item.path} item={item} collapsed={true} />)}
             <NavItem item={{ icon: ShoppingBag, label: t("nav_orders"), path: "/my-orders" }} collapsed={true} />
             <NavItem item={{ icon: User, label: t("nav_profile"), path: "/profile" }} collapsed={true} />
             <NavItem item={{ icon: ShoppingCart, label: t("nav_cart"), path: "/cart" }} collapsed={true} />

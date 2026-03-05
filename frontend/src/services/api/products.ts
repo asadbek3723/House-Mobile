@@ -262,12 +262,25 @@ export const productService = {
             })
             .filter((reel): reel is ReelItem => reel !== null);
 
-        // Sort: Unviewed first (already sorted by date), then viewed
+        // Personalized sort: get relevance scores from RPC
+        let scoreMap = new Map<string, number>();
+        if (userId) {
+            const { data: ranked } = await supabase.rpc('get_personalized_reels', {
+                p_user_id: userId,
+                p_limit: 200,
+                p_offset: 0,
+            });
+            if (ranked && ranked.length > 0) {
+                ranked.forEach((r: { id: string; relevance_score: number }) => {
+                    scoreMap.set(r.id, r.relevance_score);
+                });
+            }
+        }
+
         return reels.sort((a, b) => {
-            const aViewed = a.isViewed ?? false;
-            const bViewed = b.isViewed ?? false;
-            if (aViewed === bViewed) return 0;
-            return aViewed ? 1 : -1;
+            const aScore = scoreMap.get(a.product.id) ?? (a.isViewed ? -1 : 0);
+            const bScore = scoreMap.get(b.product.id) ?? (b.isViewed ? -1 : 0);
+            return bScore - aScore;
         });
     },
 
@@ -533,25 +546,16 @@ export const productService = {
     },
 
     /**
-     * Increment product view count
+     * Increment product/post view count (atomic, race-condition-safe)
      */
-    incrementViews: async (productId: string): Promise<void> => {
+    incrementViews: async (productId: string, contentType: 'product' | 'reel' | 'post' = 'reel'): Promise<void> => {
         try {
             const realId = productId.startsWith('reel-') ? productId.replace('reel-', '') : productId;
-
-            const { data: p, error: getError } = await supabase
-                .from('products')
-                .select('views')
-                .eq('id', realId)
-                .single();
-
-            if (getError) return;
-
-            await supabase
-                .from('products')
-                .update({ views: (p?.views ?? 0) + 1 })
-                .eq('id', realId);
-        } catch (err) {
+            await supabase.rpc('increment_content_views', {
+                p_content_id: realId,
+                p_content_type: contentType,
+            });
+        } catch {
             // Silently ignore
         }
     },

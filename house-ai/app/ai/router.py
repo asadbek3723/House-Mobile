@@ -64,6 +64,73 @@ BASE_SYSTEM_PROMPT = (
 # ... Guide is now loaded dynamically from utils
 
 
+# ── Product Analyzer Endpoint ────────────────────────────────
+
+from pydantic import BaseModel
+
+class ProductAnalyzeRequest(BaseModel):
+    title: str
+    description: str = ""
+
+class ProductAnalyzeResponse(BaseModel):
+    suggested_categories: list[str]
+    suggested_tags: list[str]
+    condition_hint: str
+    suggested_price_hint: Optional[str] = None
+
+@router.post("/analyze-product", response_model=ProductAnalyzeResponse, tags=["AI Tools"])
+async def analyze_product(
+    request: ProductAnalyzeRequest,
+    llm: LLMService = Depends(get_llm),
+):
+    """
+    Mahsulot sarlavhasi va tavsifi asosida AI tahlil.
+    Kategoriya, teglar va holat taklif qiladi.
+    """
+    prompt = f"""Quyidagi mahsulot uchun tahlil ber (O'zbek tilida, JSON formatida):
+
+Sarlavha: {request.title}
+Tavsif: {request.description or "(yo'q)"}
+
+JSON formatida qaytargin:
+{{
+  "suggested_categories": ["kategoriya1", "kategoriya2"],  // max 3 ta, mavjud: smartphones, laptops, audio, watches, accessories, tablets, other
+  "suggested_tags": ["teg1", "teg2", "teg3"],  // max 5 ta, qisqa kalit so'zlar
+  "condition_hint": "qisqa izoh",  // masalan: "Bu yangi mahsulotga o'xshaydi"
+  "suggested_price_hint": "narx diapazoni"  // ixtiyoriy, masalan: "3,000,000 – 5,000,000 UZS"
+}}
+
+Faqat JSON qaytargin, boshqa hech narsa yo'q."""
+
+    try:
+        import json as json_module
+        messages = [{"role": "user", "content": prompt}]
+        response = await llm.complete(messages=messages, max_tokens=300, temperature=0.3)
+        text = (response.get("content") or "").strip()
+        # JSON ni response dan ajratib olish
+        if "```" in text:
+            text = text.split("```")[1].replace("json", "").strip()
+        # { ... } blokni topish
+        start = text.find("{")
+        end = text.rfind("}") + 1
+        if start != -1 and end > start:
+            text = text[start:end]
+        data = json_module.loads(text)
+        return ProductAnalyzeResponse(
+            suggested_categories=data.get("suggested_categories", [])[:3],
+            suggested_tags=data.get("suggested_tags", [])[:5],
+            condition_hint=data.get("condition_hint", ""),
+            suggested_price_hint=data.get("suggested_price_hint"),
+        )
+    except Exception as e:
+        logger.warning(f"Product analyze error: {e}")
+        return ProductAnalyzeResponse(
+            suggested_categories=[],
+            suggested_tags=[],
+            condition_hint="",
+        )
+
+
 # ── Chat Endpoint (REST) ────────────────────────────────────
 
 @router.post("/chat", response_model=ChatResponse)

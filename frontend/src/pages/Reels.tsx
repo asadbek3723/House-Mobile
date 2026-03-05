@@ -408,37 +408,49 @@ export default function Reels() {
           ...((!isMobile) && { width: 'fit-content' })
         }}
       >
-        {reels.map((reel, index) => (
-          <div
-            key={reel.id}
-            className={cn(
-              "w-full snap-start snap-always shrink-0 relative flex items-center justify-center",
-            )}
-            style={{
-              height: '100%',
-              minHeight: '100%',
-              scrollSnapAlign: 'start',
-              scrollSnapStop: 'always'
-            }}
-          >
-            <div className={cn(
-              "h-full relative bg-black shadow-[0_0_100px_rgba(0,0,0,0.9)] transition-all duration-500",
-              isMobile
-                ? "w-full overflow-hidden"
-                : "rounded-[8px] flex flex-row"
-            )}>
-              <ReelCard
-                reel={reel}
-                isActive={index === activeIndex}
-                onLike={() => {
-                  if (reel.product.id) {
-                    productService.incrementViews(reel.product.id).catch(() => { });
-                  }
-                }}
-              />
+        {reels.map((reel, index) => {
+          // Windowed rendering: faqat aktiv ± 2 ta reel render qilinadi
+          const isInWindow = Math.abs(index - activeIndex) <= 2;
+          return (
+            <div
+              key={reel.id}
+              className={cn(
+                "w-full snap-start snap-always shrink-0 relative flex items-center justify-center",
+              )}
+              style={{
+                height: '100%',
+                minHeight: '100%',
+                scrollSnapAlign: 'start',
+                scrollSnapStop: 'always'
+              }}
+            >
+              {isInWindow ? (
+                <div className={cn(
+                  "h-full relative bg-black shadow-[0_0_100px_rgba(0,0,0,0.9)] transition-all duration-500",
+                  isMobile
+                    ? "w-full overflow-hidden"
+                    : "rounded-[8px] flex flex-row"
+                )}>
+                  <ReelCard
+                    reel={reel}
+                    isActive={index === activeIndex}
+                    onLike={() => {
+                      if (reel.product.id) {
+                        productService.incrementViews(reel.product.id).catch(() => { });
+                      }
+                    }}
+                  />
+                </div>
+              ) : (
+                // Placeholder: scroll snap position saqlanadi, lekin DOM yengil
+                <div className={cn(
+                  "h-full bg-black",
+                  isMobile ? "w-full" : "rounded-[8px] aspect-[9/16]"
+                )} />
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       {isMobile && <BottomNav isReelsPage={true} />}
     </div>

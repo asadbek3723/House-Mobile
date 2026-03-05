@@ -13,6 +13,8 @@ export interface Profile {
   sellerRating?: number;
 }
 
+export type ProductCondition = 'new' | 'used_excellent' | 'used_good' | 'used_fair';
+
 export interface Product {
   id: string;
   title: string;
@@ -23,6 +25,7 @@ export interface Product {
   images: string[];
   videoUrl?: string;
   category: string;
+  brand?: string;
   inStock: boolean;
   rating?: number;
   reviewCount?: number;
@@ -30,6 +33,8 @@ export interface Product {
   views?: number;
   author?: Profile;
   createdAt?: string;
+  condition?: ProductCondition;
+  tags?: string[];
 }
 
 export interface ReelItem {
