@@ -12,16 +12,10 @@ import {
     Clock,
     CheckCircle2,
     XCircle,
-    ChevronRight,
     DollarSign,
-    Star,
     AlertCircle,
     Users,
     BarChart3,
-    Percent,
-    Gift,
-    Sparkles,
-    MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
@@ -857,48 +851,7 @@ export default function SellerDashboard() {
                     </Card>
                 </div>
 
-                {/* Recommendations */}
-                <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card className="bg-gradient-to-br from-primary/10 via-blue-500/10 to-purple-500/10 border-primary/20 shadow-lg">
-                        <CardContent className="pt-6">
-                            <Sparkles className="h-8 w-8 text-primary mb-3" />
-                            <h5 className="font-bold text-base mb-2">Savdolarni oshirish</h5>
-                            <p className="text-sm text-muted-foreground mb-4">
-                                Mahsulotlaringiz uchun Reels videolarini ko'proq yuklang. Bu foydalanuvchilar qiziqishini 40% ga oshiradi.
-                            </p>
-                            <Button size="sm" className="rounded-lg font-semibold">
-                                Reels yuklash
-                            </Button>
-                        </CardContent>
-                    </Card>
 
-                    <Card className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-red-500/10 border-amber-500/20 shadow-lg">
-                        <CardContent className="pt-6">
-                            <Star className="h-8 w-8 text-amber-500 mb-3" />
-                            <h5 className="font-bold text-base mb-2">Professional bo'ling</h5>
-                            <p className="text-sm text-muted-foreground mb-4">
-                                Tasdiqlangan 'Verified' nishonini olish orqali xaridorlar ishonchini qozoning.
-                            </p>
-                            <Button size="sm" variant="outline" className="rounded-lg font-semibold border-amber-500/50 text-amber-600 hover:bg-amber-500/10">
-                                Ariza yuborish
-                            </Button>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="bg-gradient-to-br from-blue-500/10 via-cyan-500/10 to-teal-500/10 border-blue-500/20 shadow-lg">
-                        <CardContent className="pt-6">
-                            <MessageSquare className="h-8 w-8 text-blue-500 mb-3" />
-                            <h5 className="font-bold text-base mb-2">Mijozlar bilan aloqa</h5>
-                            <p className="text-sm text-muted-foreground mb-4">
-                                Mijozlar savollariga tez javob bering va savdolarni oshiring.
-                            </p>
-                            <Button size="sm" variant="ghost" className="rounded-lg font-semibold text-blue-600 hover:bg-transparent hover:text-blue-700 px-0">
-                                Xabarlarga o'tish
-                                <ChevronRight className="ml-1 h-4 w-4" />
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </div>
             </div>
         </div>
     );
