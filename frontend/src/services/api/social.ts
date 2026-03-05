@@ -441,7 +441,7 @@ export const socialService = {
             fullName: p.full_name || undefined,
             username: p.username || undefined,
             avatarUrl: p.avatar_url || undefined,
-            role: (['user', 'blogger', 'super_admin', 'seller'].includes(p.role) ? p.role : undefined),
+            role: (['user', 'blogger', 'super_admin', 'seller', 'supervisor'].includes(p.role) ? p.role : undefined),
         }));
     },
 

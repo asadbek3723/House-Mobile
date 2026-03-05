@@ -301,6 +301,10 @@ export default function StoreProfile() {
                                 <span className="font-semibold">{stats?.following || 0}</span>
                                 <span className="text-foreground">{t("following")}</span>
                             </div>
+                            <div className="flex items-center gap-1.5">
+                                <span className="font-semibold">{stats?.total_likes || 0}</span>
+                                <span className="text-foreground">{t("likes")}</span>
+                            </div>
                         </div>
 
                         <div className="space-y-1">
@@ -374,7 +378,8 @@ export default function StoreProfile() {
                                         <img src={product.images[0]} className="h-full w-full object-cover" alt={product.title} />
                                         <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                                             <div className="flex gap-4 text-white font-bold text-xs">
-                                                <div className="flex items-center gap-1"><Heart className="h-4 w-4 fill-white" /> {Math.floor(Math.random() * 20)}</div>
+                                                <div className="flex items-center gap-1"><Heart className="h-4 w-4 fill-white" /> {product.likes_count || 0}</div>
+                                                <div className="flex items-center gap-1"><Eye className="h-4 w-4" /> {product.views || 0}</div>
                                             </div>
                                         </div>
                                     </div>

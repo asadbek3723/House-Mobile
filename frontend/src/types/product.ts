@@ -8,7 +8,7 @@ export interface Profile {
   instagram?: string;
   facebook?: string;
   youtube?: string;
-  role?: 'user' | 'blogger' | 'super_admin' | 'seller';
+  role?: 'user' | 'blogger' | 'super_admin' | 'seller' | 'supervisor';
   username?: string;
   sellerRating?: number;
 }

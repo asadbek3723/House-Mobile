@@ -37,7 +37,9 @@ export const ProtectedRoute = ({ children, role }: ProtectedRouteProps) => {
     const onboardingComplete = localStorage.getItem("onboarding_complete") === "true";
     const isProfileComplete = (user?.name && user?.bio && user?.address) || onboardingComplete;
 
-    if (!isProfileComplete && location.pathname !== '/onboarding') {
+    // Supervisor va admin rollari uchun onboarding majburiy emas
+    const isPanelUser = user?.role === 'supervisor' || user?.role === 'super_admin';
+    if (!isProfileComplete && !isPanelUser && location.pathname !== '/onboarding') {
         return <Navigate to="/onboarding" replace />;
     }
 

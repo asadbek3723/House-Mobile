@@ -22,7 +22,7 @@ export const bloggerService = {
                 .not("video_url", "is", null),
             supabase
                 .from("blogger_earnings")
-                .select("amount, views_count")
+                .select("amount, views_count, created_at")
                 .eq("blogger_id", userId),
             supabase
                 .from("follows")
@@ -42,7 +42,7 @@ export const bloggerService = {
         const now = new Date();
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
         const monthlyEarnings = earnRows
-            .filter((r: any) => r.created_at >= monthStart)
+            .filter((r: any) => r.created_at && r.created_at >= monthStart)
             .reduce((s: number, r: any) => s + (r.amount || 0), 0);
 
         return {

@@ -1,10 +1,10 @@
 /**
  * Unified Auth Types — Single source of truth for user roles and auth interfaces.
- * 'admin' role has been removed. Only 4 roles exist:
- *   user | blogger | super_admin | seller
+ * 5 roles exist:
+ *   user | blogger | super_admin | seller | supervisor
  */
 
-export type UserRole = 'user' | 'blogger' | 'super_admin' | 'seller';
+export type UserRole = 'user' | 'blogger' | 'super_admin' | 'seller' | 'supervisor';
 
 export interface User {
     id: string;

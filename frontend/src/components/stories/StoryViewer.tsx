@@ -148,10 +148,11 @@ export default function StoryViewer({
     }, [currentIndex, hasPrevGroup, onPrevGroup]);
 
     useEffect(() => {
-        if (currentStory && !currentStory.is_viewed) {
+        // Faqat ega bo'lmagan foydalanuvchilar ko'rishini hisoblaymiz
+        if (currentStory && !currentStory.is_viewed && !isOwner) {
             storiesService.viewStory(currentStory.id);
         }
-    }, [currentStory]);
+    }, [currentStory?.id]);
 
     useEffect(() => {
         setCurrentIndex(0);

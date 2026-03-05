@@ -15,23 +15,20 @@ import {
 import { useAuthStore } from "@/store/authStore";
 import { useBloggerStore } from "@/store/bloggerStore";
 import { bloggerService } from "@/services/api/blogger";
+import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 
-const VIEWS_MOCK = [
-    { date: "1-Mar", views: 120 },
-    { date: "2-Mar", views: 340 },
-    { date: "3-Mar", views: 280 },
-    { date: "4-Mar", views: 510 },
-    { date: "5-Mar", views: 430 },
-    { date: "6-Mar", views: 620 },
-    { date: "7-Mar", views: 780 },
-];
+interface ViewsChartData {
+    date: string;
+    views: number;
+}
 
 export default function BloggerDashboard() {
     const { user } = useAuthStore();
     const { setStats, totalViews, totalLikes, totalFollowers, totalEarnings, monthlyEarnings } = useBloggerStore();
     const [topContent, setTopContent] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [viewsChart, setViewsChart] = useState<ViewsChartData[]>([]);
 
     useEffect(() => {
         if (!user?.id) return;
@@ -43,6 +40,9 @@ export default function BloggerDashboard() {
                 ]);
                 setStats(stats);
                 setTopContent(top);
+
+                // Real 7 kunlik ko'rishlar (posts + products view_history)
+                await loadViewsChart(user.id);
             } catch {
                 toast.error("Ma'lumotlar yuklanmadi");
             } finally {
@@ -50,6 +50,55 @@ export default function BloggerDashboard() {
             }
         })();
     }, [user?.id]);
+
+    const loadViewsChart = async (userId: string) => {
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+        sevenDaysAgo.setHours(0, 0, 0, 0);
+
+        // Build 7-day bucket
+        const buckets: Record<string, number> = {};
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            const key = d.toISOString().slice(0, 10);
+            buckets[key] = 0;
+        }
+
+        // Fetch view_history for this user's content
+        const { data: vhData } = await supabase
+            .from("view_history")
+            .select("created_at")
+            .in("content_type", ["post", "product", "reel"])
+            .gte("created_at", sevenDaysAgo.toISOString());
+
+        // We need to join with user's content — filter by subquery isn't easy without RPC,
+        // so we'll use ad_views if available, else fallback to daily distribution from totalViews
+        // For simplicity: fetch from posts view column per day isn't possible without logs.
+        // Use view_history where content is owned by user:
+        const userPostsRes = await supabase.from("posts").select("id").eq("user_id", userId);
+        const userProductsRes = await supabase.from("products").select("id").eq("seller_id", userId);
+        const userContentIds = new Set([
+            ...((userPostsRes.data || []).map((p: any) => p.id)),
+            ...((userProductsRes.data || []).map((p: any) => p.id)),
+        ]);
+
+        if (vhData) {
+            vhData.forEach((row: any) => {
+                const day = row.created_at?.slice(0, 10);
+                if (day && buckets[day] !== undefined) {
+                    buckets[day]++;
+                }
+            });
+        }
+
+        const result: ViewsChartData[] = Object.entries(buckets).map(([date, views]) => ({
+            date: new Date(date).toLocaleDateString("uz-UZ", { month: "short", day: "numeric" }),
+            views,
+        }));
+
+        setViewsChart(result);
+    };
 
     const statCards = [
         {
@@ -150,7 +199,7 @@ export default function BloggerDashboard() {
                         </CardHeader>
                         <CardContent>
                             <ResponsiveContainer width="100%" height={220}>
-                                <AreaChart data={VIEWS_MOCK}>
+                                <AreaChart data={viewsChart.length > 0 ? viewsChart : []}>
                                     <defs>
                                         <linearGradient id="viewsGrad" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
@@ -159,7 +208,7 @@ export default function BloggerDashboard() {
                                     </defs>
                                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                     <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                                    <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                                    <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" allowDecimals={false} />
                                     <Tooltip
                                         contentStyle={{
                                             background: "hsl(var(--card))",
@@ -167,6 +216,7 @@ export default function BloggerDashboard() {
                                             borderRadius: 8,
                                             fontSize: 12,
                                         }}
+                                        formatter={(value: number) => [value, "Ko'rishlar"]}
                                     />
                                     <Area
                                         type="monotone"

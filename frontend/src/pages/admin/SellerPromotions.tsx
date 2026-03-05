@@ -32,6 +32,7 @@ interface SellerProduct {
 }
 
 interface Promotion {
+    id: string;
     productId: string;
     productTitle: string;
     productImage?: string;
@@ -39,20 +40,6 @@ interface Promotion {
     discountedPrice: number;
     discountPercent: number;
     currency: string;
-}
-
-const PROMOTIONS_STORAGE_KEY = "seller_promotions";
-
-function loadPromotions(): Promotion[] {
-    try {
-        const stored = localStorage.getItem(PROMOTIONS_STORAGE_KEY);
-        if (stored) return JSON.parse(stored);
-    } catch { }
-    return [];
-}
-
-function savePromotions(promotions: Promotion[]) {
-    localStorage.setItem(PROMOTIONS_STORAGE_KEY, JSON.stringify(promotions));
 }
 
 export default function SellerPromotions() {
@@ -70,30 +57,53 @@ export default function SellerPromotions() {
 
     useEffect(() => {
         if (!user) return;
-        fetchProducts();
+        fetchData();
     }, [user]);
 
-    const fetchProducts = async () => {
+    const fetchData = async () => {
         if (!user) return;
         setLoading(true);
-
         try {
-            const { data, error } = await supabase
+            // Fetch seller's products
+            const { data: productsData, error: productsError } = await supabase
                 .from('products')
                 .select('id, title, price, currency, category, in_stock, media:product_media(url)')
                 .eq('seller_id', user.id)
                 .order('created_at', { ascending: false });
 
-            if (error) throw error;
-            setProducts(data || []);
+            if (productsError) throw productsError;
+            setProducts(productsData || []);
 
-            // Load saved promotions
-            const saved = loadPromotions();
-            // Filter only promotions for current seller's products
-            const productIds = new Set((data || []).map(p => p.id));
-            setPromotions(saved.filter(p => productIds.has(p.productId)));
+            // Fetch existing promotions from DB
+            const { data: promoData, error: promoError } = await supabase
+                .from('product_promotions')
+                .select(`
+                    id,
+                    product_id,
+                    original_price,
+                    discounted_price,
+                    discount_percent,
+                    products!product_id (title, currency, product_media(url))
+                `)
+                .eq('seller_id', user.id)
+                .order('created_at', { ascending: false });
+
+            if (!promoError && promoData) {
+                const mapped: Promotion[] = promoData.map((r: any) => ({
+                    id: r.id,
+                    productId: r.product_id,
+                    productTitle: r.products?.title || 'Noma\'lum',
+                    productImage: r.products?.product_media?.[0]?.url,
+                    originalPrice: r.original_price,
+                    discountedPrice: r.discounted_price,
+                    discountPercent: r.discount_percent,
+                    currency: r.products?.currency || 'UZS',
+                }));
+                setPromotions(mapped);
+            }
         } catch (error) {
-            console.error("Error fetching products:", error);
+            console.error("Error fetching promotions:", error);
+            toast.error("Ma'lumotlar yuklanmadi");
         } finally {
             setLoading(false);
         }
@@ -111,7 +121,6 @@ export default function SellerPromotions() {
             return;
         }
 
-        // Check if product already has promotion
         if (promotions.some(p => p.productId === selectedProductId)) {
             toast.error("Bu mahsulotda allaqachon chegirma bor");
             return;
@@ -121,33 +130,41 @@ export default function SellerPromotions() {
         if (!product) return;
 
         setSaving(true);
-
         try {
             const discountedPrice = Math.round(product.price * (1 - percent / 100));
 
-            // Update product price in Supabase
-            const { error } = await supabase
-                .from('products')
-                .update({ price: discountedPrice })
-                .eq('id', product.id);
+            // Save to DB
+            const { data: newPromo, error } = await supabase
+                .from('product_promotions')
+                .insert({
+                    seller_id: user!.id,
+                    product_id: product.id,
+                    original_price: product.price,
+                    discounted_price: discountedPrice,
+                    discount_percent: percent,
+                })
+                .select()
+                .single();
 
             if (error) throw error;
 
-            const newPromotion: Promotion = {
+            // Also update product price directly
+            await supabase
+                .from('products')
+                .update({ price: discountedPrice, discount_price: discountedPrice, is_on_sale: true })
+                .eq('id', product.id);
+
+            setPromotions(prev => [...prev, {
+                id: newPromo.id,
                 productId: product.id,
                 productTitle: product.title,
                 productImage: product.media?.[0]?.url,
                 originalPrice: product.price,
                 discountedPrice,
                 discountPercent: percent,
-                currency: product.currency || "UZS",
-            };
+                currency: product.currency || 'UZS',
+            }]);
 
-            const updated = [...promotions, newPromotion];
-            setPromotions(updated);
-            savePromotions(updated);
-
-            // Update local products list
             setProducts(prev => prev.map(p =>
                 p.id === product.id ? { ...p, price: discountedPrice } : p
             ));
@@ -166,21 +183,22 @@ export default function SellerPromotions() {
 
     const handleRemovePromotion = async (promo: Promotion) => {
         setSaving(true);
-
         try {
-            // Restore original price
+            // Delete from DB
             const { error } = await supabase
-                .from('products')
-                .update({ price: promo.originalPrice })
-                .eq('id', promo.productId);
+                .from('product_promotions')
+                .delete()
+                .eq('id', promo.id);
 
             if (error) throw error;
 
-            const updated = promotions.filter(p => p.productId !== promo.productId);
-            setPromotions(updated);
-            savePromotions(updated);
+            // Restore original price
+            await supabase
+                .from('products')
+                .update({ price: promo.originalPrice, discount_price: null, is_on_sale: false })
+                .eq('id', promo.productId);
 
-            // Update local products list
+            setPromotions(prev => prev.filter(p => p.id !== promo.id));
             setProducts(prev => prev.map(p =>
                 p.id === promo.productId ? { ...p, price: promo.originalPrice } : p
             ));
@@ -284,7 +302,7 @@ export default function SellerPromotions() {
             <Card className="shadow-lg">
                 <CardHeader>
                     <CardTitle className="text-lg font-bold">Faol aksiyalar</CardTitle>
-                    <CardDescription>Hozirda davom etayotgan chegirmalar</CardDescription>
+                    <CardDescription>Hozirda davom etayotgan chegirmalar (DB da saqlanadi)</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {promotions.length === 0 ? (
@@ -307,7 +325,7 @@ export default function SellerPromotions() {
                         <div className="space-y-3">
                             {promotions.map((promo) => (
                                 <div
-                                    key={promo.productId}
+                                    key={promo.id}
                                     className="flex items-center gap-4 p-4 rounded-xl border border-border hover:border-primary/30 transition-colors"
                                 >
                                     <div className="h-14 w-14 rounded-lg bg-muted overflow-hidden shrink-0">

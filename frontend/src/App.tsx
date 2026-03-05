@@ -14,6 +14,16 @@ import { Layout } from "./components/layout/Layout";
 import { AdminLayout } from "./components/admin/AdminLayout";
 import { SellerLayout } from "./components/seller/SellerLayout";
 import { BloggerLayout } from "./components/blogger/BloggerLayout";
+import { SupervisorLayout } from "./components/supervisor/SupervisorLayout";
+
+// Supervisor Pages
+const SupervisorDashboard = lazy(() => import("./pages/supervisor/SupervisorDashboard"));
+const SupervisorUsers = lazy(() => import("./pages/supervisor/SupervisorUsers"));
+const SupervisorContent = lazy(() => import("./pages/supervisor/SupervisorContent"));
+const SupervisorOrders = lazy(() => import("./pages/supervisor/SupervisorOrders"));
+const SupervisorAnalytics = lazy(() => import("./pages/supervisor/SupervisorAnalytics"));
+const SupervisorMonetization = lazy(() => import("./pages/supervisor/SupervisorMonetization"));
+const SupervisorAuditLog = lazy(() => import("./pages/supervisor/SupervisorAuditLog"));
 
 // Blogger Pages
 const BloggerDashboard = lazy(() => import("./pages/blogger/BloggerDashboard"));
@@ -75,6 +85,7 @@ const MonetizationAdmin = lazy(() => import("./pages/admin/MonetizationAdmin"));
 const TelegramHub = lazy(() => import("./pages/TelegramHub"));
 const UsernamePage = lazy(() => import("./pages/UsernamePage"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
+const SupervisorsAdmin = lazy(() => import("./pages/admin/SupervisorsAdmin"));
 
 // Footer Pages
 const About = lazy(() => import("./pages/footer/About"));
@@ -278,6 +289,22 @@ const AppContent = () => {
             <Route path="email" element={<SupportAdmin type="email" />} />
             <Route path="support" element={<SupportAdmin type="support" />} />
             <Route path="settings" element={<SupportAdmin type="settings" />} />
+            <Route path="supervisors" element={<SupervisorsAdmin />} />
+          </Route>
+
+          {/* Supervisor Routes */}
+          <Route path="/supervisor" element={
+            <ProtectedRoute role={['supervisor']}>
+              <SupervisorLayout />
+            </ProtectedRoute>
+          }>
+            <Route index element={<SupervisorDashboard />} />
+            <Route path="users" element={<SupervisorUsers />} />
+            <Route path="content" element={<SupervisorContent />} />
+            <Route path="orders" element={<SupervisorOrders />} />
+            <Route path="analytics" element={<SupervisorAnalytics />} />
+            <Route path="monetization" element={<SupervisorMonetization />} />
+            <Route path="audit" element={<SupervisorAuditLog />} />
           </Route>
 
           <Route path="/auth" element={<Auth />} />

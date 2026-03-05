@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
   Eye, EyeOff, Mail, Lock, User, ArrowLeft, Phone,
-  AtSign, CheckCircle, Gift, Smartphone, Chrome
+  AtSign, CheckCircle, Gift
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -16,16 +16,12 @@ import { handleError } from "@/lib/errorHandler";
 import { loginSchema, registerSchema } from "@/lib/validation";
 import { sanitizeEmail, sanitizePhone, sanitizeUsername } from "@/lib/sanitize";
 import { logger } from "@/lib/logger";
-import { smsOtpService, isValidPhone, normalizePhone } from "@/services/api/smsOtp";
-import { googleAuthService } from "@/services/api/oauthService";
-import { rateLimiter } from "@/lib/rateLimiter";
 
 // =======================================================
 // TIP DEFINITSIYALARI
 // =======================================================
 
 type AuthMode = "login" | "register" | "forgot-password" | "reset-password";
-type LoginMethod = "email" | "phone";
 
 type AuthFormValues = {
   name: string;
@@ -60,20 +56,12 @@ export default function Auth() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [mode, setMode] = useState<AuthMode>("login");
-  const [loginMethod, setLoginMethod] = useState<LoginMethod>("email");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
   const [passwordResetSuccess, setPasswordResetSuccess] = useState(false);
-
-  // SMS OTP holat
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpValue, setOtpValue] = useState("");
-  const [otpResendCountdown, setOtpResendCountdown] = useState(0);
-  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Brute-force lock holat
   const [loginAttempts, setLoginAttempts] = useState(0);
@@ -143,24 +131,7 @@ export default function Auth() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, setValue]);
 
-  // OTP qayta yuborish taymer
-  const startResendCountdown = useCallback((seconds = 60) => {
-    setOtpResendCountdown(seconds);
-    if (countdownRef.current) clearInterval(countdownRef.current);
-    countdownRef.current = setInterval(() => {
-      setOtpResendCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(countdownRef.current!);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, []);
 
-  useEffect(() => () => {
-    if (countdownRef.current) clearInterval(countdownRef.current);
-  }, []);
 
   // Brute-force login attempt qayd qilish
   const recordFailedLoginAttempt = () => {
@@ -192,66 +163,7 @@ export default function Auth() {
     }
   };
 
-  // ==========================================
-  // SMS OTP YUBORISH
-  // ==========================================
-  const handleSendOtp = async () => {
-    const phone = formValues.phone;
-    if (!isValidPhone(phone)) {
-      setError("phone", { message: "To'g'ri O'zbek telefon raqamini kiriting (+998XXXXXXXXX)" });
-      return;
-    }
 
-    setIsLoading(true);
-    const result = await smsOtpService.sendOtp(phone);
-    setIsLoading(false);
-
-    if (result.success) {
-      setOtpSent(true);
-      setOtpValue("");
-      startResendCountdown(result.retryAfter || 60);
-      toast.success("Tasdiqlash kodi yuborildi!");
-    } else {
-      toast.error(result.error || "SMS yuborishda xatolik.");
-    }
-  };
-
-  // ==========================================
-  // SMS OTP TASDIQLASH
-  // ==========================================
-  const handleVerifyOtp = async () => {
-    if (otpValue.length < 6) {
-      toast.error("Iltimos, 6 xonali kodni to'liq kiriting.");
-      return;
-    }
-
-    setIsLoading(true);
-    const result = await smsOtpService.verifyOtp(formValues.phone, otpValue);
-    setIsLoading(false);
-
-    if (result.success) {
-      resetLoginAttempts();
-      toast.success(result.isNewUser ? "Hisob yaratildi! Xush kelibsiz!" : "Muvaffaqiyatli kirildi!");
-      navigate("/");
-    } else {
-      toast.error(result.error || "Noto'g'ri kod.");
-    }
-  };
-
-  // ==========================================
-  // GOOGLE OAUTH
-  // ==========================================
-  const handleGoogleSignIn = async () => {
-    setIsGoogleLoading(true);
-    try {
-      await googleAuthService.signInWithGoogle();
-      // Redirect bo'ladi, shu sababli loading davom etadi
-    } catch (error) {
-      setIsGoogleLoading(false);
-      const appError = handleError(error, "GoogleAuth");
-      toast.error(appError.message);
-    }
-  };
 
   // ==========================================
   // EMAIL/PAROL FORMA SUBMIT
@@ -341,7 +253,15 @@ export default function Auth() {
         await login(data.email, data.password);
         resetLoginAttempts();
         toast.success("Muvaffaqiyatli kirildi!");
-        navigate("/");
+        // Rol bo'yicha to'g'ri sahifaga yo'naltirish
+        const currentUser = useAuthStore.getState().user;
+        if (currentUser?.role === 'supervisor') {
+          navigate("/supervisor");
+        } else if (currentUser?.role === 'super_admin') {
+          navigate("/admin");
+        } else {
+          navigate("/");
+        }
       } else if (mode === "register") {
         await register(
           data.name,
@@ -390,8 +310,6 @@ export default function Auth() {
     reset(defaultValues);
     setResetEmailSent(false);
     setPasswordResetSuccess(false);
-    setOtpSent(false);
-    setOtpValue("");
   };
 
   const goToForgotPassword = () => {
@@ -406,8 +324,6 @@ export default function Auth() {
     reset(defaultValues);
     setResetEmailSent(false);
     setPasswordResetSuccess(false);
-    setOtpSent(false);
-    setOtpValue("");
   };
 
   const handlePhoneChange = (value: string) => {
@@ -546,139 +462,11 @@ export default function Auth() {
             !(mode === "reset-password" && passwordResetSuccess) &&
             !(lockedUntil && lockoutRemainingSeconds > 0) && (
               <>
-                {/* LOGIN METHOD TABS — faqat login sahifasida */}
-                {mode === "login" && (
-                  <div className="flex rounded-xl bg-muted/50 border border-border p-1 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => { setLoginMethod("email"); setOtpSent(false); setOtpValue(""); }}
-                      className={cn(
-                        "flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-all",
-                        loginMethod === "email"
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      Email
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setLoginMethod("phone"); clearErrors(); }}
-                      className={cn(
-                        "flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-all",
-                        loginMethod === "phone"
-                          ? "bg-background text-foreground shadow-sm"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      <Smartphone className="h-3.5 w-3.5" />
-                      SMS
-                    </button>
-                  </div>
-                )}
 
-                {/* SMS OTP KIRISH — phone metod tanlanganda */}
-                {mode === "login" && loginMethod === "phone" && (
-                  <div className="space-y-5">
-                    {!otpSent ? (
-                      /* Telefon raqam kiritish */
-                      <div className="space-y-2">
-                        <Label htmlFor="phone-otp" className="text-sm font-medium">
-                          Telefon raqam
-                        </Label>
-                        <div className="relative">
-                          <Phone className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-                          <Input
-                            id="phone-otp"
-                            type="tel"
-                            placeholder="+998901234567"
-                            value={formValues.phone}
-                            onChange={(e) => handlePhoneChange(e.target.value)}
-                            className={cn(
-                              "h-12 pl-10 rounded-xl bg-muted border-0 focus-visible:ring-2 focus-visible:ring-primary",
-                              errors.phone && "ring-2 ring-destructive"
-                            )}
-                          />
-                        </div>
-                        {errors.phone?.message && (
-                          <p className="text-xs text-destructive">{errors.phone.message}</p>
-                        )}
-                        <Button
-                          type="button"
-                          onClick={handleSendOtp}
-                          disabled={isLoading || !formValues.phone}
-                          className="w-full h-12 rounded-xl font-semibold"
-                        >
-                          {isLoading ? (
-                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                          ) : (
-                            "Kod olish"
-                          )}
-                        </Button>
-                      </div>
-                    ) : (
-                      /* OTP kod kiritish */
-                      <div className="space-y-4">
-                        <div className="text-center">
-                          <p className="text-sm text-muted-foreground">
-                            Kod yuborildi: <strong>{formValues.phone}</strong>
-                          </p>
-                        </div>
 
-                        <div className="space-y-2">
-                          <Label className="text-sm font-medium">6 xonali kod</Label>
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            placeholder="000000"
-                            value={otpValue}
-                            onChange={(e) => setOtpValue(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            className="h-14 text-center text-2xl font-bold tracking-[0.5em] rounded-xl bg-muted border-0 focus-visible:ring-2 focus-visible:ring-primary"
-                          />
-                        </div>
-
-                        <Button
-                          type="button"
-                          onClick={handleVerifyOtp}
-                          disabled={isLoading || otpValue.length < 6}
-                          className="w-full h-12 rounded-xl font-semibold"
-                        >
-                          {isLoading ? (
-                            <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                          ) : (
-                            "Tasdiqlash"
-                          )}
-                        </Button>
-
-                        <div className="text-center">
-                          {otpResendCountdown > 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                              Qayta yuborish: <span className="font-bold text-foreground">{otpResendCountdown}s</span>
-                            </p>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={handleSendOtp}
-                              disabled={isLoading}
-                              className="text-sm text-primary hover:underline font-medium"
-                            >
-                              Qayta yuborish
-                            </button>
-                          )}
-                        </div>
-
-                        <Button type="button" variant="ghost" onClick={() => { setOtpSent(false); setOtpValue(""); }}>
-                          ← Raqamni o'zgartirish
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
 
                 {/* EMAIL / PAROL FORMA */}
-                {(mode !== "login" || loginMethod === "email") && (
+                {(
                   <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                     {/* Register maydonlari */}
                     {mode === "register" && (
@@ -889,37 +677,7 @@ export default function Auth() {
                   </form>
                 )}
 
-                {/* AJRATUVCHI + IJTIMOIY KIRISH — faqat login va register uchun */}
-                {(mode === "login" || mode === "register") && (
-                  <>
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-border" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-background px-2 text-muted-foreground">yoki</span>
-                      </div>
-                    </div>
 
-                    {/* Google tugmasi */}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleGoogleSignIn}
-                      disabled={isGoogleLoading}
-                      className="w-full h-12 rounded-xl font-medium gap-3 border-border"
-                    >
-                      {isGoogleLoading ? (
-                        <div className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-                      ) : (
-                        <>
-                          <Chrome className="h-5 w-5 text-blue-500" />
-                          Google bilan {mode === "login" ? "kirish" : "ro'yxatdan o'tish"}
-                        </>
-                      )}
-                    </Button>
-                  </>
-                )}
               </>
             )}
 

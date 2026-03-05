@@ -454,6 +454,14 @@ export default function Profile() {
                 <span className="font-semibold text-base">{userStats?.following || 0}</span>
                 <span className="text-sm text-foreground">{t("following_stat")}</span>
               </div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-base">{userStats?.total_likes || 0}</span>
+                <span className="text-sm text-foreground">{t("likes")}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-base">{userStats?.total_views || 0}</span>
+                <span className="text-sm text-foreground">{t("views")}</span>
+              </div>
             </div>
 
             {/* Stats - Mobile */}

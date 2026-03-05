@@ -278,7 +278,7 @@ export const authApi = {
         // Return minimal user object for initial state
         return {
           id: sessionUserId,
-          role: sessionUserRole as 'user' | 'blogger' | 'super_admin',
+          role: sessionUserRole as 'user' | 'blogger' | 'super_admin' | 'seller' | 'supervisor',
           name: '',
           email: '',
           isProfessional: false,
@@ -445,7 +445,7 @@ export const authApi = {
    */
   updateUserRole: async (userId: string, role: UserRole): Promise<void> => {
     // Validate role before sending
-    const validRoles: UserRole[] = ['user', 'blogger', 'super_admin', 'seller'];
+    const validRoles: UserRole[] = ['user', 'blogger', 'super_admin', 'seller', 'supervisor'];
     if (!validRoles.includes(role)) {
       throw new Error(`Noto'g'ri rol: ${role}`);
     }

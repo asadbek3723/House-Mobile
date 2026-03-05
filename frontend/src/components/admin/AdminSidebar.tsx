@@ -1,58 +1,186 @@
 import { useState } from "react";
-import { LayoutDashboard, Users, ShoppingBag, Clapperboard, Settings, LogOut, BarChart3, Bell, ShieldCheck, Mail, MessageSquare, HelpCircle, X, Newspaper, ChevronDown, ChevronUp, FileText, Sparkles } from "lucide-react";
+import {
+    LayoutDashboard, Users, ShoppingBag, Clapperboard, Settings,
+    LogOut, BarChart3, Bell, ShieldCheck, Mail, MessageSquare,
+    HelpCircle, X, Newspaper, ChevronDown, FileText, Sparkles,
+    Package, Megaphone, BadgeCheck, Shield
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/store/authStore";
 
-const menuGroups = [
+// ─── Nav Tiplar ──────────────────────────────────────────────────────────────
+
+interface NavItem {
+    icon: React.ElementType;
+    label: string;
+    path: string;
+}
+
+interface NavGroup {
+    icon: React.ElementType;
+    label: string;
+    key: string;
+    // Agar children bo'lsa — dropdown, bo'lmasa — oddiy link
+    path?: string;
+    children?: NavItem[];
+}
+
+// ─── Menyu Tuzilmasi ─────────────────────────────────────────────────────────
+
+const navStructure: NavGroup[] = [
     {
-        name: "MENU",
-        items: [
-            { icon: LayoutDashboard, label: "Dashboard", path: "/admin" },
-            { icon: Users, label: "Foydalanuvchilar", path: "/admin/users" },
-            { icon: FileText, label: "Arizalar", path: "/admin/applications" },
-            { icon: ShoppingBag, label: "Buyurtmalar", path: "/admin/orders" },
-            { icon: Newspaper, label: "Yangiliklar", path: "/admin/news" },
-            { icon: ShoppingBag, label: "Mahsulotlar", path: "/admin/products" },
-            { icon: Clapperboard, label: "Reels", path: "/admin/reels" },
-            { icon: BarChart3, label: "Analitika", path: "/admin/analytics" },
-            { icon: Sparkles, label: "Monetizatsiya", path: "/admin/monetization" },
-            { icon: Bell, label: "Bildirishnomalar", path: "/admin/notifications" },
-        ]
+        key: "dashboard",
+        icon: LayoutDashboard,
+        label: "Dashboard",
+        path: "/admin",
     },
     {
-        name: "SUPPORT",
-        items: [
+        key: "users",
+        icon: Users,
+        label: "Foydalanuvchilar",
+        children: [
+            { icon: Users, label: "Barcha userlar", path: "/admin/users" },
+            { icon: FileText, label: "Arizalar", path: "/admin/applications" },
+            { icon: BadgeCheck, label: "Badgelar", path: "/admin/badges" },
+            { icon: Shield, label: "Supervisorlar", path: "/admin/supervisors" },
+        ],
+    },
+    {
+        key: "content",
+        icon: Package,
+        label: "Kontent",
+        children: [
+            { icon: ShoppingBag, label: "Mahsulotlar", path: "/admin/products" },
+            { icon: Clapperboard, label: "Reels", path: "/admin/reels" },
+            { icon: Newspaper, label: "Yangiliklar", path: "/admin/news" },
+            { icon: ShieldCheck, label: "Moderatsiya", path: "/admin/moderation" },
+        ],
+    },
+    {
+        key: "finance",
+        icon: ShoppingBag,
+        label: "Savdo & Moliya",
+        children: [
+            { icon: ShoppingBag, label: "Buyurtmalar", path: "/admin/orders" },
+            { icon: Sparkles, label: "Monetizatsiya", path: "/admin/monetization" },
+            { icon: Megaphone, label: "Marketing", path: "/admin/marketing" },
+        ],
+    },
+    {
+        key: "analytics",
+        icon: BarChart3,
+        label: "Analitika",
+        path: "/admin/analytics",
+    },
+    {
+        key: "system",
+        icon: Settings,
+        label: "Tizim",
+        children: [
+            { icon: Bell, label: "Bildirishnomalar", path: "/admin/notifications" },
             { icon: MessageSquare, label: "Xabarlar", path: "/admin/messages" },
             { icon: Mail, label: "Email", path: "/admin/email" },
             { icon: HelpCircle, label: "Yordam", path: "/admin/support" },
-        ]
-    },
-    {
-        name: "OTHERS",
-        items: [
             { icon: Settings, label: "Sozlamalar", path: "/admin/settings" },
-        ]
-    }
+        ],
+    },
 ];
+
+// ─── Sidebar Props ────────────────────────────────────────────────────────────
 
 interface SidebarProps {
     sidebarOpen: boolean;
     setSidebarOpen: (v: boolean) => void;
 }
 
+// ─── Dropdown Komponent ───────────────────────────────────────────────────────
+
+function DropdownGroup({
+    group,
+    location,
+    setSidebarOpen,
+}: {
+    group: NavGroup;
+    location: { pathname: string };
+    setSidebarOpen: (v: boolean) => void;
+}) {
+    const isAnyChildActive = group.children?.some(c => location.pathname === c.path || location.pathname.startsWith(c.path));
+    const [open, setOpen] = useState<boolean>(!!isAnyChildActive);
+
+    return (
+        <li>
+            <button
+                onClick={() => setOpen(!open)}
+                className={cn(
+                    "w-full group flex items-center gap-3 rounded-xl px-3.5 py-2.5 font-semibold text-sm transition-all duration-200",
+                    isAnyChildActive
+                        ? "bg-blue-50 dark:bg-[#2a3448] text-[#3C50E0] dark:text-white"
+                        : "text-zinc-600 dark:text-[#aab8ce] hover:bg-zinc-100 dark:hover:bg-[#252d3d] hover:text-zinc-900 dark:hover:text-white"
+                )}
+            >
+                <group.icon className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    isAnyChildActive ? "text-[#3C50E0]" : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300"
+                )} />
+                <span className="flex-1 text-left truncate">{group.label}</span>
+                <ChevronDown className={cn(
+                    "h-3.5 w-3.5 text-zinc-400 transition-transform duration-200",
+                    open && "rotate-180"
+                )} />
+            </button>
+
+            {/* Children */}
+            <div className={cn(
+                "overflow-hidden transition-all duration-250 ease-in-out",
+                open ? "max-h-80 opacity-100 mt-0.5" : "max-h-0 opacity-0"
+            )}>
+                <ul className="ml-3 pl-3 border-l border-zinc-200 dark:border-[#2e3a47] space-y-0.5 py-1">
+                    {group.children!.map((child) => {
+                        const isActive = location.pathname === child.path;
+                        return (
+                            <li key={child.path}>
+                                <Link
+                                    to={child.path}
+                                    onClick={() => setSidebarOpen(false)}
+                                    className={cn(
+                                        "flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-150",
+                                        isActive
+                                            ? "bg-blue-50 dark:bg-[#2a3448] text-[#3C50E0] dark:text-white font-semibold"
+                                            : "text-zinc-500 dark:text-[#8fa3bc] hover:bg-zinc-100 dark:hover:bg-[#252d3d] hover:text-zinc-900 dark:hover:text-zinc-200"
+                                    )}
+                                >
+                                    <child.icon className={cn(
+                                        "h-3.5 w-3.5 shrink-0",
+                                        isActive ? "text-[#3C50E0]" : "text-zinc-400"
+                                    )} />
+                                    {child.label}
+                                    {isActive && (
+                                        <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[#3C50E0]" />
+                                    )}
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        </li>
+    );
+}
+
+// ─── Main Sidebar ─────────────────────────────────────────────────────────────
+
 export const AdminSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
     const location = useLocation();
     const { logout, user } = useAuthStore();
-    const [usersMenuOpen, setUsersMenuOpen] = useState(false);
 
     return (
         <>
-            {/* Mobile Overlay - only show on mobile when sidebar is open */}
+            {/* Mobile Overlay */}
             {sidebarOpen && (
                 <div
-                    className="fixed inset-0 z-[998] bg-black/60 backdrop-blur-sm transition-opacity duration-300 lg:hidden"
+                    className="fixed inset-0 z-[998] bg-black/60 backdrop-blur-sm lg:hidden"
                     onClick={() => setSidebarOpen(false)}
                 />
             )}
@@ -60,148 +188,100 @@ export const AdminSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
             {/* Sidebar Container */}
             <aside
                 className={cn(
-                    "fixed left-0 top-0 z-[999] flex h-screen w-80 sm:w-72 flex-col overflow-y-hidden bg-white dark:bg-[#1c2434] duration-300 ease-linear lg:static lg:translate-x-0 shadow-2xl lg:shadow-none border-r border-zinc-200 dark:border-[#2e3a47]",
+                    "fixed left-0 top-0 z-[999] flex h-screen w-64 flex-col overflow-y-hidden bg-white dark:bg-[#1a2232] duration-300 ease-linear lg:static lg:translate-x-0 shadow-2xl lg:shadow-none border-r border-zinc-200 dark:border-[#243047]",
                     sidebarOpen ? "translate-x-0" : "-translate-x-full"
                 )}
             >
-                {/* Sidebar Header */}
-                <div className="flex items-center justify-between gap-2 px-5 md:px-6 py-6 md:py-8 lg:py-10 border-b border-zinc-200 dark:border-[#2e3a47]">
-                    <Link to="/admin" className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-[#3C50E0] flex items-center justify-center shrink-0 shadow-lg shadow-[#3C50E0]/20">
-                            <ShieldCheck className="text-white h-6 w-6" />
+                {/* Header */}
+                <div className="flex items-center justify-between gap-2 px-4 py-5 border-b border-zinc-100 dark:border-[#243047]">
+                    <Link to="/admin" className="flex items-center gap-2.5">
+                        <div className="h-9 w-9 rounded-xl bg-[#3C50E0] flex items-center justify-center shrink-0 shadow-md shadow-[#3C50E0]/30">
+                            <ShieldCheck className="text-white h-5 w-5" />
                         </div>
                         <div className="flex flex-col">
-                            <span className="font-bold text-zinc-800 dark:text-white tracking-tight text-xl">House Admin</span>
-                            <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-medium uppercase tracking-widest -mt-1">Management</span>
+                            <span className="font-black text-zinc-800 dark:text-white tracking-tight text-base leading-tight">House Admin</span>
+                            <span className="text-[9px] text-zinc-400 dark:text-zinc-500 font-semibold uppercase tracking-widest">Management Panel</span>
                         </div>
                     </Link>
 
                     <button
                         onClick={() => setSidebarOpen(false)}
-                        className="block lg:hidden text-zinc-400 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-white"
+                        className="block lg:hidden text-zinc-400 hover:text-zinc-800 dark:hover:text-white"
                     >
-                        <X className="h-5 w-5" />
+                        <X className="h-4 w-4" />
                     </button>
                 </div>
 
-                {/* Sidebar Content */}
-                <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-4 py-6 md:py-8 duration-300 ease-linear">
-                    <nav className="space-y-8">
-                        {menuGroups.map((group) => (
-                            <div key={group.name} className="space-y-1.5">
-                                <h3 className="mb-4 ml-4 text-xs font-black text-zinc-400 dark:text-[#5c6e88] uppercase tracking-[3px]">
-                                    {group.name}
-                                </h3>
-                                <ul className="space-y-1">
-                                    {group.items.map((item) => {
-                                        const isActive = location.pathname === item.path;
-                                        const isUsersMenu = item.label === "Foydalanuvchilar";
+                {/* Nav */}
+                <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-3 py-4">
+                    <nav>
+                        <ul className="space-y-0.5">
+                            {navStructure.map((group) => {
+                                // Oddiy link (children yo'q)
+                                if (!group.children) {
+                                    const isActive = location.pathname === group.path;
+                                    return (
+                                        <li key={group.key}>
+                                            <Link
+                                                to={group.path!}
+                                                onClick={() => setSidebarOpen(false)}
+                                                className={cn(
+                                                    "group relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200",
+                                                    isActive
+                                                        ? "bg-blue-50 dark:bg-[#2a3448] text-[#3C50E0] dark:text-white"
+                                                        : "text-zinc-600 dark:text-[#aab8ce] hover:bg-zinc-100 dark:hover:bg-[#252d3d] hover:text-zinc-900 dark:hover:text-white"
+                                                )}
+                                            >
+                                                <group.icon className={cn(
+                                                    "h-4 w-4 shrink-0",
+                                                    isActive ? "text-[#3C50E0]" : "text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300"
+                                                )} />
+                                                {group.label}
+                                                {isActive && (
+                                                    <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[#3C50E0] rounded-l-full" />
+                                                )}
+                                            </Link>
+                                        </li>
+                                    );
+                                }
 
-                                        if (isUsersMenu) {
-                                            return (
-                                                <li key={item.path}>
-                                                    <div>
-                                                        <button
-                                                            onClick={() => setUsersMenuOpen(!usersMenuOpen)}
-                                                            className={cn(
-                                                                "w-full group relative flex items-center gap-4 rounded-lg px-4 py-3 font-medium transition-all duration-200",
-                                                                isActive || usersMenuOpen
-                                                                    ? "bg-blue-50 dark:bg-[#333a48] text-[#3C50E0] dark:text-white"
-                                                                    : "text-zinc-600 dark:text-[#dee4ee] hover:bg-zinc-100 dark:hover:bg-[#333a48] hover:text-zinc-900 dark:hover:text-white"
-                                                            )}
-                                                        >
-                                                            <item.icon className={cn("h-5 w-5 shrink-0 opacity-70 group-hover:opacity-100", (isActive || usersMenuOpen) && "text-[#3C50E0] opacity-100")} />
-                                                            <span className="flex-1 text-left">{item.label}</span>
-                                                            {usersMenuOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                                                        </button>
-
-                                                        <div className={cn(
-                                                            "overflow-hidden transition-all duration-300 ease-in-out pl-9 space-y-1",
-                                                            usersMenuOpen ? "max-h-40 mt-1 opacity-100" : "max-h-0 opacity-0"
-                                                        )}>
-                                                            <Link
-                                                                to="/admin/users"
-                                                                className={cn(
-                                                                    "block py-2 px-4 text-sm rounded-lg transition-colors",
-                                                                    location.pathname === "/admin/users" ? "text-[#3C50E0] font-black" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                                                                )}
-                                                            >
-                                                                Barcha
-                                                            </Link>
-                                                            <Link
-                                                                to="/admin/users?role=blogger"
-                                                                className={cn(
-                                                                    "block py-2 px-4 text-sm rounded-lg transition-colors",
-                                                                    location.search === "?role=blogger" ? "text-amber-600 font-black" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                                                                )}
-                                                            >
-                                                                Bloggerlar
-                                                            </Link>
-                                                            <Link
-                                                                to="/admin/users?role=seller"
-                                                                className={cn(
-                                                                    "block py-2 px-4 text-sm rounded-lg transition-colors",
-                                                                    location.search === "?role=seller" ? "text-blue-600 font-black" : "text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
-                                                                )}
-                                                            >
-                                                                Sotuvchilar
-                                                            </Link>
-                                                        </div>
-                                                    </div>
-                                                </li>
-                                            );
-                                        }
-
-                                        return (
-                                            <li key={item.path}>
-                                                <Link
-                                                    to={item.path}
-                                                    onClick={() => setSidebarOpen(false)}
-                                                    className={cn(
-                                                        "group relative flex items-center gap-4 rounded-lg px-4 py-3 font-medium transition-all duration-200",
-                                                        isActive
-                                                            ? "bg-blue-50 dark:bg-[#333a48] text-[#3C50E0] dark:text-white"
-                                                            : "text-zinc-600 dark:text-[#dee4ee] hover:bg-zinc-100 dark:hover:bg-[#333a48] hover:text-zinc-900 dark:hover:text-white"
-                                                    )}
-                                                >
-                                                    <item.icon className={cn("h-5 w-5 shrink-0 opacity-70 group-hover:opacity-100", isActive && "text-[#3C50E0] opacity-100")} />
-                                                    {item.label}
-                                                    {isActive && (
-                                                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-[#3C50E0] rounded-l-full shadow-[0_0_10px_#3C50E0]" />
-                                                    )}
-                                                </Link>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </div>
-                        ))}
+                                // Dropdown group
+                                return (
+                                    <DropdownGroup
+                                        key={group.key}
+                                        group={group}
+                                        location={location}
+                                        setSidebarOpen={setSidebarOpen}
+                                    />
+                                );
+                            })}
+                        </ul>
                     </nav>
                 </div>
 
-                {/* Sidebar Footer / User Profile */}
-                <div className="border-t border-zinc-200 dark:border-[#2e3a47] p-4 bg-zinc-50 dark:bg-[#1c2434]/50 backdrop-blur-xl">
-                    <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full border-2 border-[#3C50E0]/30 p-0.5 overflow-hidden">
+                {/* Footer */}
+                <div className="border-t border-zinc-100 dark:border-[#243047] p-3">
+                    <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-zinc-50 dark:hover:bg-[#252d3d] transition-colors">
+                        <div className="h-8 w-8 rounded-full border-2 border-[#3C50E0]/20 shrink-0 overflow-hidden">
                             {user?.avatarUrl ? (
-                                <img src={user.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
+                                <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
                             ) : (
-                                <div className="h-full w-full rounded-full bg-[#3c50e0]/10 flex items-center justify-center text-sm font-black text-[#3c50e0]">
+                                <div className="h-full w-full bg-[#3c50e0]/10 flex items-center justify-center text-xs font-black text-[#3c50e0]">
                                     {user?.name?.charAt(0) || "A"}
                                 </div>
                             )}
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-sm font-black text-zinc-800 dark:text-white truncate leading-none mb-1">{user?.name || "Admin"}</p>
-                            <p className="text-[10px] text-zinc-500 dark:text-[#5c6e88] font-bold tracking-tight uppercase">Super Administrator</p>
+                            <p className="text-xs font-black text-zinc-800 dark:text-white truncate leading-tight">{user?.name || "Admin"}</p>
+                            <p className="text-[10px] text-zinc-400 dark:text-[#5c6e88] leading-tight">Super Admin</p>
                         </div>
                         <Button
                             variant="ghost"
                             size="icon"
                             onClick={logout}
-                            className="text-zinc-500 dark:text-[#5c6e88] hover:text-red-500 hover:bg-red-500/10 h-8 w-8"
+                            className="text-zinc-400 hover:text-red-500 hover:bg-red-500/10 h-7 w-7 shrink-0"
                         >
-                            <LogOut className="h-4 w-4" />
+                            <LogOut className="h-3.5 w-3.5" />
                         </Button>
                     </div>
                 </div>
