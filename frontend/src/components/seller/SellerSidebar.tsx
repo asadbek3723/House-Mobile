@@ -10,7 +10,6 @@ import {
     X,
     Store,
     BarChart3,
-    MessageSquare,
     Upload,
     TrendingUp
 } from "lucide-react";
@@ -41,8 +40,7 @@ const menuGroups = [
     {
         name: "BOSHQALAR",
         items: [
-            { icon: MessageSquare, label: "Xabarlar", path: "/messages" },
-            { icon: Upload, label: "Yuklash", path: "/upload-product" },
+            { icon: Upload, label: "Mahsulot yuklash", path: "/upload" },
             { icon: Settings, label: "Sozlamalar", path: "/seller/settings" },
         ]
     }
