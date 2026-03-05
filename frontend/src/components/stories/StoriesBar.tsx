@@ -161,8 +161,14 @@ export default function StoriesBar({
 
             {/* Empty state */}
             {storyGroups.length === 0 && !showCreateButton && (
-                <div className="flex items-center justify-center w-full py-4 text-neutral-500 text-sm">
-                    {t("nav_no_stories")}
+                <div className="flex items-center gap-4 px-4 py-2 w-full animate-in fade-in duration-700">
+                    <div className="w-[62px] h-[62px] rounded-full bg-muted/40 flex items-center justify-center border border-dashed border-border/80">
+                        <Plus className="w-6 h-6 text-muted-foreground/30" />
+                    </div>
+                    <div className="flex flex-col">
+                        <span className="text-sm font-bold text-foreground/80">{t("nav_no_stories")}</span>
+                        <span className="text-[10px] text-muted-foreground">{t("be_the_first_to_share")}</span>
+                    </div>
                 </div>
             )}
         </div>

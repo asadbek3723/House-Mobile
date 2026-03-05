@@ -117,7 +117,7 @@ export const Sidebar = () => {
                     className={cn(
                         "w-full transition-all duration-200",
                         collapsed
-                            ? "h-[12vh] w-[80px] mx-auto justify-center items-center p-0 rounded-xl hover:bg-zinc-100 dar:hover:bg-zinc-800"
+                            ? "h-[12vh] w-[80px] mx-auto justify-center items-center p-0 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800"
                             : "justify-start gap-4 h-12 text-[16px] font-medium px-4 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800",
                         isActive && (collapsed ? "text-primary bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-100 dark:bg-zinc-800 font-bold")
                     )}
@@ -125,7 +125,7 @@ export const Sidebar = () => {
                     <item.icon
                         className={cn(
                             "shrink-0",
-                            collapsed ? "!h-9 !w-9" : "!h-7 !w-7",
+                            collapsed ? "!h-[26px] !w-[26px]" : "!h-7 !w-7",
                             isActive && !collapsed && "text-primary"
                         )}
                         strokeWidth={2}

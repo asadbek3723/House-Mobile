@@ -62,16 +62,24 @@ export const socialService = {
     },
 
     getStats: async (userId: string) => {
-        const [followers, following, products] = await Promise.all([
-            supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('following_id', userId),
-            supabase.from('follows').select('following_id', { count: 'exact', head: true }).eq('follower_id', userId),
-            supabase.from('products').select('id', { count: 'exact', head: true }).eq('seller_id', userId),
-        ]);
+        const { data, error } = await supabase.rpc('get_user_profile_stats', { p_user_id: userId });
+
+        if (error || !data) {
+            return {
+                followers: 0,
+                following: 0,
+                posts: 0,
+                total_likes: 0,
+                total_views: 0
+            };
+        }
 
         return {
-            followers: followers.count || 0,
-            following: following.count || 0,
-            posts: products.count || 0,
+            followers: data.followers || 0,
+            following: data.following || 0,
+            posts: data.posts || 0,
+            total_likes: data.total_likes || 0,
+            total_views: data.total_views || 0
         };
     },
 

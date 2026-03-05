@@ -112,14 +112,20 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
     const previewRef = useRef<HTMLDivElement>(null);
     const [hasCameraAccess, setHasCameraAccess] = useState<boolean | null>(null);
 
+    const [isRecording, setIsRecording] = useState(false);
+    const [recordingTime, setRecordingTime] = useState(0);
+    const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const recordedChunksRef = useRef<Blob[]>([]);
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
+
     // Initialize Camera
     useEffect(() => {
         if (isOpen && step === 'capture') {
             const startCamera = async () => {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: 'user', aspectRatio: 9 / 16 },
-                        audio: false
+                        video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } },
+                        audio: true
                     });
                     if (videoRef.current) {
                         videoRef.current.srcObject = stream;
@@ -129,6 +135,8 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
                 } catch (err) {
                     console.error("Camera access denied:", err);
                     setHasCameraAccess(false);
+                    // Fallback to gallery if camera fails
+                    toast.error("Kameraga ruxsat berilmadi");
                 }
             };
             startCamera();
@@ -138,68 +146,75 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
             if (streamRef.current) {
                 streamRef.current.getTracks().forEach(track => track.stop());
             }
+            if (timerRef.current) clearInterval(timerRef.current);
         };
     }, [isOpen, step]);
 
-    // Redraw canvas
-    useEffect(() => {
-        redrawCanvas();
-    }, [lines, currentLine]);
+    // Video Recording Logic
+    const startRecording = useCallback(() => {
+        if (!streamRef.current || isRecording) return;
 
-    useEffect(() => {
-        if (isDrawingMode && canvasRef.current) {
-            const canvas = canvasRef.current;
-            canvas.width = canvas.offsetWidth;
-            canvas.height = canvas.offsetHeight;
-            redrawCanvas();
-        }
-    }, [isDrawingMode]);
+        recordedChunksRef.current = [];
+        const recorder = new MediaRecorder(streamRef.current, { mimeType: 'video/webm' });
 
-    const redrawCanvas = () => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        const drawLine = (line: DrawLine) => {
-            if (line.points.length < 2) return;
-            ctx.beginPath();
-            ctx.globalAlpha = line.opacity;
-            ctx.strokeStyle = line.color;
-            ctx.lineWidth = line.width;
-
-            if (line.glow) {
-                ctx.shadowColor = line.color;
-                ctx.shadowBlur = 20;
-            } else {
-                ctx.shadowBlur = 0;
+        recorder.ondataavailable = (e) => {
+            if (e.data.size > 0) {
+                recordedChunksRef.current.push(e.data);
             }
-
-            ctx.moveTo(line.points[0].x, line.points[0].y);
-            for (let i = 1; i < line.points.length; i++) {
-                ctx.lineTo(line.points[i].x, line.points[i].y);
-            }
-            ctx.stroke();
-            ctx.globalAlpha = 1;
         };
 
-        lines.forEach(drawLine);
-        if (currentLine) drawLine(currentLine);
-    };
+        recorder.onstop = () => {
+            const blob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+            const file = new File([blob], "story-video.webm", { type: 'video/webm' });
+            setMedia({
+                file,
+                preview: URL.createObjectURL(blob),
+                type: 'video'
+            });
+            setStep('preview');
+            setRecordingTime(0);
+        };
+
+        recorder.start();
+        mediaRecorderRef.current = recorder;
+        setIsRecording(true);
+
+        timerRef.current = setInterval(() => {
+            setRecordingTime(prev => {
+                if (prev >= 15) { // Instagram limit (approx)
+                    stopRecording();
+                    return 0;
+                }
+                return prev + 1;
+            });
+        }, 1000);
+    }, [isRecording]);
+
+    const stopRecording = useCallback(() => {
+        if (mediaRecorderRef.current && isRecording) {
+            mediaRecorderRef.current.stop();
+            setIsRecording(false);
+            if (timerRef.current) clearInterval(timerRef.current);
+        }
+    }, [isRecording]);
 
     const handleCapture = useCallback(() => {
+        if (isRecording) {
+            stopRecording();
+            return;
+        }
+
         if (videoRef.current && hasCameraAccess) {
             const canvas = document.createElement('canvas');
-            canvas.width = videoRef.current.videoWidth;
-            canvas.height = videoRef.current.videoHeight;
+            const video = videoRef.current;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
             const ctx = canvas.getContext('2d');
             if (ctx) {
+                // Handle mirror mode
+                ctx.translate(canvas.width, 0);
                 ctx.scale(-1, 1);
-                ctx.drawImage(videoRef.current, -canvas.width, 0, canvas.width, canvas.height);
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
                 canvas.toBlob((blob) => {
                     if (blob) {
@@ -216,7 +231,7 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
         } else {
             fileInputRef.current?.click();
         }
-    }, [hasCameraAccess]);
+    }, [hasCameraAccess, isRecording, stopRecording]);
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -527,6 +542,14 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
                             )}
                         </div>
 
+                        {/* Recording Timer */}
+                        {isRecording && (
+                            <div className="absolute top-16 left-1/2 -translate-x-1/2 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2 animate-pulse z-20">
+                                <div className="w-2 h-2 rounded-full bg-white" />
+                                00:{recordingTime.toString().padStart(2, '0')}
+                            </div>
+                        )}
+
                         {/* Top Controls */}
                         <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-10">
                             <button onClick={onClose} className="p-3 backdrop-blur-md bg-black/30 rounded-full text-white">
@@ -548,12 +571,39 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
                                 <ImageIcon className="w-6 h-6 text-white" />
                             </button>
 
-                            <button
-                                onClick={handleCapture}
-                                className="w-20 h-20 rounded-full border-[5px] border-white/60 p-1 active:scale-95 transition-transform"
-                            >
-                                <div className="w-full h-full rounded-full bg-white" />
-                            </button>
+                            <div className="relative flex items-center justify-center">
+                                {isRecording && (
+                                    <svg className="absolute w-24 h-24 -rotate-90">
+                                        <circle
+                                            cx="48"
+                                            cy="48"
+                                            r="40"
+                                            fill="transparent"
+                                            stroke="white"
+                                            strokeWidth="4"
+                                            strokeDasharray={251.2}
+                                            strokeDashoffset={251.2 - (251.2 * recordingTime) / 15}
+                                            className="transition-all duration-1000 linear"
+                                        />
+                                    </svg>
+                                )}
+                                <button
+                                    onMouseDown={startRecording}
+                                    onMouseUp={stopRecording}
+                                    onTouchStart={startRecording}
+                                    onTouchEnd={stopRecording}
+                                    onClick={handleCapture}
+                                    className={cn(
+                                        "w-20 h-20 rounded-full border-[5px] border-white/60 p-1 transition-all active:scale-90",
+                                        isRecording ? "scale-125" : ""
+                                    )}
+                                >
+                                    <div className={cn(
+                                        "w-full h-full rounded-full transition-all",
+                                        isRecording ? "bg-red-500 rounded-[20%]" : "bg-white"
+                                    )} />
+                                </button>
+                            </div>
 
                             <div className="w-12 h-12" />
                         </div>

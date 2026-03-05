@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Search, X, Clock, TrendingUp, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -33,7 +34,33 @@ export function SearchSection({
         setIsSearchFocused(false);
     };
 
-    const showDropdown = isSearchFocused && !searchQuery;
+    const { data: serverSuggestions = [] } = useQuery({
+        queryKey: ["search-suggestions", searchQuery],
+        queryFn: () => searchService.searchSuggestions(searchQuery),
+        enabled: searchQuery.trim().length >= 1,
+        staleTime: 1000 * 60 * 5,
+    });
+
+    const suggestions = useMemo(() => {
+        if (!searchQuery.trim()) return [];
+
+        // Smart matching
+        const historyMatches = history.filter(h => h.toLowerCase().startsWith(searchQuery.toLowerCase()));
+        const combined = Array.from(new Set([...historyMatches, ...serverSuggestions]));
+
+        if (combined.length < 10) {
+            const moreHistory = history.filter(h =>
+                h.toLowerCase().includes(searchQuery.toLowerCase()) &&
+                !h.toLowerCase().startsWith(searchQuery.toLowerCase())
+            );
+            combined.push(...moreHistory);
+        }
+
+        return Array.from(new Set(combined)).slice(0, 10);
+    }, [searchQuery, serverSuggestions, history]);
+
+    const showSuggestions = isSearchFocused && searchQuery.length > 0;
+    const showRecent = isSearchFocused && !searchQuery;
 
     return (
         <div className="px-4 py-4 md:px-6 lg:px-10 sticky top-16 z-30 bg-background/95 backdrop-blur-md border-b mb-4 md:hidden">
@@ -47,8 +74,9 @@ export function SearchSection({
                         onFocus={() => setIsSearchFocused(true)}
                         onBlur={() => setTimeout(() => {
                             if (!searchQuery) setIsSearchFocused(false);
-                        }, 300)}
-                        className="pl-12 pr-12 h-12 rounded-full bg-muted/50 border-none focus-visible:ring-2 focus-visible:ring-primary/20 text-base"
+                            // Keep dropdown open if typing or has results
+                        }, 200)}
+                        className="pl-12 pr-12 h-12 rounded-full bg-muted/20 border-border focus-visible:ring-2 focus-visible:ring-primary/20 text-base font-medium shadow-sm transition-all"
                         aria-label="Qidiruv maydoni"
                     />
                     {searchQuery && (
@@ -66,8 +94,29 @@ export function SearchSection({
                         </Button>
                     )}
 
-                    {/* History + Trending Dropdown */}
-                    {showDropdown && (history.length > 0 || trending.length > 0) && (
+                    {/* Suggestions Dropdown (typing) */}
+                    {showSuggestions && suggestions.length > 0 && (
+                        <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-2xl shadow-2xl z-50 overflow-hidden py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                            {suggestions.map((suggestion, i) => (
+                                <button
+                                    key={i}
+                                    onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        handleSelectItem(suggestion);
+                                    }}
+                                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-muted transition-colors text-left group"
+                                >
+                                    <Search className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                                    <span className="text-sm font-bold text-foreground truncate">
+                                        {suggestion}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {/* History + Trending Dropdown (focused idle) */}
+                    {showRecent && (history.length > 0 || trending.length > 0) && (
                         <div className="absolute top-full left-0 right-0 mt-2 bg-background border border-border rounded-2xl shadow-xl z-50 overflow-hidden max-h-80 overflow-y-auto">
                             {/* Search History */}
                             {history.length > 0 && (

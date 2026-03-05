@@ -135,73 +135,86 @@ export default function StoreProfile() {
     return (
         <div className="min-h-screen bg-background pb-20 md:pb-0 md:pt-16 uppercase-none">
             <main className="max-w-4xl mx-auto pt-14 md:pt-8 px-4 md:px-4">
-                {/* Mobile Header (Instagram Style) */}
+                {/* Mobile Header (Instagram/Asadbek Style) */}
                 <div className="md:hidden">
-                    <div className="flex items-center px-4 mb-3">
+                    <div className="flex items-center justify-between px-4 py-2 border-b border-border/10 bg-background/80 backdrop-blur-lg sticky top-0 z-50">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-lg font-black tracking-tight">{profile.username || profile.fullName}</h2>
+                            {(profile.role === 'super_admin' || profile.role === 'blogger' || profile.role === 'seller') && (
+                                <VerifiedBadge size={16} />
+                            )}
+                        </div>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                                navigator.clipboard.writeText(window.location.href);
+                                toast.success(t("profile_link_copied"));
+                            }}
+                        >
+                            <Share2 className="h-5 w-5" />
+                        </Button>
+                    </div>
+
+                    <div className="flex items-center px-4 mt-6 mb-4">
                         <div className="relative mr-8">
-                            <Avatar className="h-20 w-20 border border-border/50 ring-2 ring-background">
+                            <Avatar className="h-20 w-20 border-[3px] border-background shadow-xl ring-1 ring-border/50">
                                 <AvatarImage src={profile.avatarUrl} alt={profile.fullName} />
-                                <AvatarFallback className="text-2xl bg-zinc-100 dark:bg-zinc-800">
+                                <AvatarFallback className="text-2xl font-black bg-zinc-100 dark:bg-zinc-800">
                                     {profile.fullName?.charAt(0)?.toUpperCase() || "U"}
                                 </AvatarFallback>
                             </Avatar>
                         </div>
 
-                        <div className="flex flex-1 justify-between pr-4">
+                        <div className="flex flex-1 justify-between pr-4 items-center">
                             <div className="flex flex-col items-center">
-                                <span className="font-bold text-[17px] leading-tight">{stats?.posts || 0}</span>
-                                <span className="text-[13px] text-foreground/90 font-normal">{t("posts")}</span>
+                                <span className="font-black text-lg leading-tight">{stats?.posts || 0}</span>
+                                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">{t("posts")}</span>
                             </div>
                             <div className="flex flex-col items-center">
-                                <span className="font-bold text-[17px] leading-tight">{stats?.followers || 0}</span>
-                                <span className="text-[13px] text-foreground/90 font-normal">{t("followers")}</span>
+                                <span className="font-black text-lg leading-tight">{stats?.followers || 0}</span>
+                                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">{t("followers")}</span>
                             </div>
                             <div className="flex flex-col items-center">
-                                <span className="font-bold text-[17px] leading-tight">{stats?.following || 0}</span>
-                                <span className="text-[13px] text-foreground/90 font-normal">{t("following")}</span>
+                                <span className="font-black text-lg leading-tight">{stats?.following || 0}</span>
+                                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">{t("following")}</span>
                             </div>
                         </div>
                     </div>
 
                     {/* Bio Section */}
-                    <div className="px-4 mb-4 space-y-1">
-                        <div className="flex items-center gap-2 mb-1">
-                            <p className="font-bold text-base">{profile.username || profile.fullName?.split(' ')[0]}</p>
-                            {(profile.role === 'super_admin' || profile.role === 'blogger') && (
-                                <VerifiedBadge size={16} />
-                            )}
-                        </div>
-                        <p className="font-semibold text-sm text-muted-foreground">{profile.fullName}</p>
+                    <div className="px-4 mb-6 space-y-1.5">
+                        <p className="font-bold text-sm tracking-tight">{profile.fullName}</p>
                         <UserBadges userId={id!} className="mt-1" size="sm" />
-                        <BioDisplay bio={profile.bio || ""} maxLines={3} className="text-sm/snug" />
+                        <BioDisplay bio={profile.bio || ""} maxLines={3} className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400" />
                         {profile.address && (
-                            <p className="text-sm text-blue-900 dark:text-blue-100/90 font-medium flex items-center gap-0.5 mt-1">
+                            <p className="text-[12px] text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1 mt-1">
                                 <MapPin className="h-3 w-3" /> {profile.address}
                             </p>
                         )}
-                        <div className="flex gap-4 mt-2">
+                        <div className="flex gap-4 mt-3">
                             {profile.telegram && (
-                                <a href={`https://t.me/${profile.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:opacity-70 transition-opacity">
-                                    <SendIcon className="h-5 w-5" strokeWidth={1.5} />
+                                <a href={`https://t.me/${profile.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-primary transition-colors">
+                                    <SendIcon className="h-5 w-5" strokeWidth={2} />
                                 </a>
                             )}
                             {profile.instagram && (
-                                <a href={`https://instagram.com/${profile.instagram}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:opacity-70 transition-opacity">
-                                    <Instagram className="h-5 w-5" strokeWidth={1.5} />
+                                <a href={`https://instagram.com/${profile.instagram}`} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-primary transition-colors">
+                                    <Instagram className="h-5 w-5" strokeWidth={2} />
                                 </a>
                             )}
                         </div>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex gap-1.5 mb-2 px-4">
+                    <div className="flex gap-2 mb-6 px-4">
                         {!isOwnProfile ? (
                             <>
                                 <Button
                                     variant={followingStatus ? "secondary" : "default"}
                                     className={cn(
-                                        "flex-1 h-8 text-[13px] font-semibold rounded-lg",
-                                        !followingStatus && "bg-blue-500 hover:bg-blue-600 text-white"
+                                        "flex-1 h-9 text-[13px] font-bold rounded-xl transition-all active:scale-95 shadow-sm",
+                                        !followingStatus && "bg-blue-600 hover:bg-blue-700 text-white"
                                     )}
                                     onClick={handleFollowToggle}
                                 >
@@ -209,7 +222,7 @@ export default function StoreProfile() {
                                 </Button>
                                 <Button
                                     variant="secondary"
-                                    className="flex-1 h-8 text-[13px] font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg"
+                                    className="flex-1 h-9 text-[13px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95 shadow-sm"
                                     onClick={() => setDialogOpen(true)}
                                 >
                                     {t("send_message")}
@@ -218,23 +231,12 @@ export default function StoreProfile() {
                         ) : (
                             <Button
                                 variant="secondary"
-                                className="flex-1 h-8 text-[13px] font-semibold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg"
+                                className="flex-1 h-9 text-[13px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95 shadow-sm"
                                 onClick={() => navigate('/profile')}
                             >
                                 {t("edit_profile")}
                             </Button>
                         )}
-                        <Button
-                            variant="secondary"
-                            size="icon"
-                            className="h-8 w-8 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-lg shrink-0"
-                            onClick={() => {
-                                navigator.clipboard.writeText(window.location.href);
-                                toast.success(t("profile_link_copied"));
-                            }}
-                        >
-                            <Share2 className="h-4 w-4" />
-                        </Button>
                     </div>
                 </div>
 

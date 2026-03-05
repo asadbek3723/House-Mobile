@@ -166,6 +166,10 @@ export default function Profile() {
                   <span className="font-bold text-[17px] leading-tight">{userStats?.following || 0}</span>
                   <span className="text-[13px] text-foreground/90 font-normal">{t("following_stat")}</span>
                 </div>
+                <div className="flex flex-col items-center cursor-pointer">
+                  <span className="font-bold text-[17px] leading-tight">{userStats?.total_likes || 0}</span>
+                  <span className="text-[13px] text-foreground/90 font-normal">{t("likes")}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -587,7 +591,7 @@ export default function Profile() {
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       <div className="flex gap-6 text-white font-bold text-xs md:text-sm">
                         <div className="flex items-center gap-1">
-                          <Heart className="h-4 w-4 md:h-5 md:w-5 fill-white" /> {Math.floor(Math.random() * 50)}
+                          <Heart className="h-4 w-4 md:h-5 md:w-5 fill-white" /> {product.likes_count || 0}
                         </div>
                         <div className="flex items-center gap-1">
                           <Eye className="h-4 w-4 md:h-5 md:w-5" /> {product.views || 0}

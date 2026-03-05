@@ -12,14 +12,11 @@ export function StoriesSection() {
             return;
         }
 
-        if (user?.role === 'seller' || user?.role === 'blogger' || user?.role === 'super_admin') {
-            openCreator();
-        }
+        openCreator();
     };
 
-    // Check if user can create stories
-    const canCreateStory = isAuthenticated &&
-        (user?.role === 'seller' || user?.role === 'blogger' || user?.role === 'super_admin');
+    // Check if user can create stories - Allow all authenticated users
+    const canCreateStory = isAuthenticated;
 
     return (
         <div className="border-b border-border/50">

@@ -245,18 +245,40 @@ export const searchService = {
             const posts: PublicPost[] = [];
 
             for (const item of (data || [])) {
+                // Ensure thumbnail has correct public URL
+                const getImageUrl = (path: string | null) => {
+                    if (!path) return undefined;
+                    if (path.startsWith('http')) return path;
+
+                    // Supabase path formats: 'bucket/path/to/file'
+                    const buckets = ['product-media', 'avatars', 'banners', 'posts'];
+                    const hasBucket = buckets.some(b => path.startsWith(b + '/'));
+
+                    if (hasBucket) {
+                        return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/${path}`;
+                    }
+
+                    // Default to product-media for legacy or simplified paths
+                    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/product-media/${path}`;
+                };
+
+                const isVerified = Boolean(item.author_is_verified);
+
                 if (item.result_type === 'reel') {
                     reels.push({
                         id: item.id,
                         title: item.title,
-                        thumbnailUrl: item.thumbnail || undefined,
-                        videoUrl: '',
+                        thumbnailUrl: getImageUrl(item.thumbnail),
+                        videoUrl: item.video_url ? getImageUrl(item.video_url) : '',
                         authorName: item.author_name || undefined,
+                        isVerified: isVerified,
                         likes: 0,
                         views: Number(item.views_count) || 0,
                         productId: item.id,
+                        authorAvatar: item.author_avatar ? getImageUrl(item.author_avatar) : undefined,
                     });
-                } else if (item.result_type === 'post') {
+                }
+                else if (item.result_type === 'post') {
                     posts.push({
                         id: item.id,
                         author_id: '',
@@ -264,11 +286,12 @@ export const searchService = {
                         title: item.title,
                         views: Number(item.views_count) || 0,
                         created_at: item.created_at,
-                        mediaUrl: item.thumbnail || undefined,
+                        mediaUrl: getImageUrl(item.thumbnail),
+                        isVerified: isVerified,
                         author: item.author_name ? {
                             id: '',
                             fullName: item.author_name,
-                            avatarUrl: item.author_avatar || undefined,
+                            avatarUrl: item.author_avatar ? getImageUrl(item.author_avatar) : undefined,
                         } : undefined,
                     });
                 }
@@ -332,35 +355,79 @@ export const searchService = {
      * Faqat sarlavhalarni (title) qaytaradi.
      */
     searchSuggestions: async (query: string, limit = 8): Promise<string[]> => {
-        if (!query.trim() || query.length < 2) return [];
+        if (!query.trim() || query.length < 1) return [];
 
         try {
+            const q = query.toLowerCase().trim();
+
             // Parallel ravishda mahsulotlar va postlardan sarlavhalarni olamiz
             const [productsRes, postsRes] = await Promise.all([
                 supabase
                     .from('products')
                     .select('title')
-                    .ilike('title', `%${query}%`)
+                    .ilike('title', `%${q}%`)
                     .eq('status', 'active')
-                    .limit(limit),
+                    .limit(20),
                 supabase
                     .from('public_posts')
                     .select('title')
-                    .ilike('title', `%${query}%`)
-                    .limit(limit)
+                    .ilike('title', `%${q}%`)
+                    .limit(20)
             ]);
 
-            const titles = [
+            const dbTitles = [
                 ...(productsRes.data?.map(p => p.title) || []),
                 ...(postsRes.data?.map(p => p.title) || [])
             ].filter(Boolean);
 
-            // Takrorlanmas va qisqa natijalarni saralab olamiz
-            const uniqueTitles = Array.from(new Set(titles.map(t => t.trim())))
-                .sort((a, b) => a.length - b.length)
-                .slice(0, limit);
+            // Aqlli takliflar mantiqi:
+            // 1. Agar foydalanuvchi "ip" deb yozsa, bizda TRENDING ichida "iPhone" bor. 
+            // 2. Biz foydalanuvchi so'zini prefix sifatida tekshiramiz.
+            const suggestions: string[] = [];
+            const seen = new Set<string>();
 
-            return uniqueTitles;
+            // TRENDING_SEARCHES ichidan boshlanishiga qarab takliflar (ip -> iPhone)
+            TRENDING_SEARCHES.forEach(t => {
+                if (t.toLowerCase().startsWith(q)) {
+                    const norm = t.trim();
+                    if (!seen.has(norm.toLowerCase())) {
+                        seen.add(norm.toLowerCase());
+                        suggestions.push(norm);
+                    }
+                }
+            });
+
+            // Bazadagi sarlavhalardan aqlli qisqartmalar (iPhone 15 Pro Max -> iPhone 15)
+            dbTitles.forEach(title => {
+                const words = title.split(/\s+/);
+                // Har bir so'z birikmasini tekshiramiz (masalan: "iPhone 15")
+                for (let i = 1; i <= Math.min(words.length, 3); i++) {
+                    const phrase = words.slice(0, i).join(' ');
+                    if (phrase.toLowerCase().includes(q)) {
+                        const norm = phrase.trim();
+                        if (!seen.has(norm.toLowerCase())) {
+                            seen.add(norm.toLowerCase());
+                            suggestions.push(norm);
+                        }
+                    }
+                }
+
+                // To'liq sarlavhani ham qo'shamiz agar juda uzun bo'lmasa
+                if (title.length < 40 && !seen.has(title.toLowerCase())) {
+                    seen.add(title.toLowerCase());
+                    suggestions.push(title.trim());
+                }
+            });
+
+            // Agar hali ham kam bo'lsa, trending ichidan shunchaki o'z ichiga olganlarni qo'shamiz
+            TRENDING_SEARCHES.forEach(t => {
+                if (suggestions.length < limit && t.toLowerCase().includes(q) && !seen.has(t.toLowerCase())) {
+                    seen.add(t.toLowerCase());
+                    suggestions.push(t.trim());
+                }
+            });
+
+            return suggestions.slice(0, limit);
         } catch (error) {
             console.error("Search suggestions error:", error);
             return [];
@@ -373,22 +440,37 @@ export const searchService = {
     getAutocompleteSuggestions: (query: string, history: string[]): string[] => {
         if (!query.trim()) return [];
 
-        const q = query.toLowerCase();
-        const fromHistory = history.filter(h => h.toLowerCase().includes(q));
-        const fromTrending = TRENDING_SEARCHES.filter(t => t.toLowerCase().includes(q));
-
-        // Dedup
-        const seen = new Set<string>();
+        const q = query.toLowerCase().trim();
         const suggestions: string[] = [];
+        const seen = new Set<string>();
 
-        // Prioritet: tarix -> trending
-        for (const item of [...fromHistory, ...fromTrending]) {
-            const lower = item.toLowerCase();
-            if (!seen.has(lower)) {
-                seen.add(lower);
-                suggestions.push(item);
+        // 1. Tarixdan boshlanishiga qarab (ip -> iphone)
+        history.forEach(h => {
+            if (h.toLowerCase().startsWith(q)) {
+                if (!seen.has(h.toLowerCase())) {
+                    seen.add(h.toLowerCase());
+                    suggestions.push(h);
+                }
             }
-        }
+        });
+
+        // 2. Trending ichidan boshlanishiga qarab
+        TRENDING_SEARCHES.forEach(t => {
+            if (t.toLowerCase().startsWith(q)) {
+                if (!seen.has(t.toLowerCase())) {
+                    seen.add(t.toLowerCase());
+                    suggestions.push(t);
+                }
+            }
+        });
+
+        // 3. Tarixdan shunchaki o'z ichiga olganlar
+        history.forEach(h => {
+            if (suggestions.length < 10 && h.toLowerCase().includes(q) && !seen.has(h.toLowerCase())) {
+                seen.add(h.toLowerCase());
+                suggestions.push(h);
+            }
+        });
 
         return suggestions.slice(0, 10);
     },
