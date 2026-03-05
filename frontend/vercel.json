@@ -1,11 +1,8 @@
 {
-    "routes": [
+    "rewrites": [
         {
-            "handle": "filesystem"
-        },
-        {
-            "src": "/.*",
-            "dest": "/index.html"
+            "source": "/((?!assets|favicon\\.ico|logo.*|icon.*|manifest.*\\.json|robots\\.txt|sitemap.*|sw\\.js|workbox-.*\\.js|.*\\.png|.*\\.svg|.*\\.webp|.*\\.jpg|.*\\.gif|.*\\.ico|.*\\.woff|.*\\.woff2|.*\\.ttf|.*\\.css|.*\\.js).*)",
+            "destination": "/index.html"
         }
     ]
 }
