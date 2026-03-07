@@ -105,6 +105,7 @@ export const applicationService = {
             .single();
 
         if (fetchError || !application) throw new Error("Ariza topilmadi");
+        if (!application.user_id) throw new Error("Foydalanuvchi ma'lumotlari to'liq emas");
 
         const { error } = await supabase
             .from('role_applications')

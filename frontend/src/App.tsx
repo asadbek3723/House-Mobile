@@ -47,6 +47,7 @@ const StoreProfile = lazy(() => import("./pages/StoreProfile"));
 const UploadProduct = lazy(() => import("./pages/UploadProduct"));
 const EditProfile = lazy(() => import("./pages/EditProfile"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
+const CompleteInformation = lazy(() => import("./pages/CompleteInformation"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const History = lazy(() => import("./pages/History"));
 const MyVideos = lazy(() => import("./pages/MyVideos"));
@@ -213,6 +214,7 @@ const AppContent = () => {
             <Route path="/profile/edit" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
             <Route path="/profile/:id" element={<StoreProfile />} />
             <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+            <Route path="/complete-profile" element={<ProtectedRoute><CompleteInformation /></ProtectedRoute>} />
             <Route path="/my-orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
             <Route path="/apply/seller" element={<ProtectedRoute><ApplySeller /></ProtectedRoute>} />
             <Route path="/apply/blogger" element={<ProtectedRoute><ApplyBlogger /></ProtectedRoute>} />

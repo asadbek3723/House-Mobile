@@ -21,6 +21,7 @@ import { marketingService } from "@/services/api/marketing";
 import { handleError } from "@/lib/errorHandler";
 import { productSchema } from "@/lib/validation";
 import { useProductUpload } from "@/hooks/useProductUpload";
+import { useProfileGuard } from "@/hooks/useProfileGuard";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -147,12 +148,20 @@ export default function UploadProduct() {
     const editId = searchParams.get('edit');
     const defaultTab = searchParams.get('tab') || 'product';
     const { user } = useAuthStore();
+    const { checkAndRedirect } = useProfileGuard();
     const canPostNews = user?.role === "super_admin" || user?.role === "blogger";
 
     const [step, setStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoadingEdit, setIsLoadingEdit] = useState(false);
     const [priceDisplay, setPriceDisplay] = useState("");
+
+    // Dastlabki kirishda va tab o'zgarganda tekshirish
+    useEffect(() => {
+        if (defaultTab === 'product' && !editId) {
+            checkAndRedirect("mahsulot joylash");
+        }
+    }, [defaultTab, editId]);
 
     // AI analysis state
     const [condition, setCondition] = useState<ProductCondition>("new");
@@ -210,6 +219,10 @@ export default function UploadProduct() {
         const load = async () => {
             setIsLoadingEdit(true);
             try {
+                // Majburiy profil tekshiruvi
+                const isProfileComplete = await checkAndRedirect("mahsulot joylash");
+                if (!isProfileComplete) return;
+
                 const p = await productService.getProductById(editId);
                 if (p) {
                     reset({ title: p.title, description: p.description, price: p.price.toString(), category: p.category, currency: p.currency || "UZS" });

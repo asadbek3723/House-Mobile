@@ -96,14 +96,11 @@ export default function Profile() {
 
   const reelProducts = useMemo(() => userProducts.filter((p) => p.videoUrl), [userProducts]);
 
-  // Check if profile is complete
+  // Check if profile is complete or onboarding skipped
   const isProfileComplete = useMemo(() => {
     if (!user) return false;
-    const hasFullName = user.name && user.name.trim().length >= 2;
-    const hasBio = user.bio && user.bio.trim().length >= 5;
-    const hasAddress = user.address && user.address.trim().length >= 3;
-    const onboardingComplete = localStorage.getItem("onboarding_complete") === "true";
-    return hasFullName && hasBio && hasAddress && onboardingComplete;
+    // Onboarding tugatilgan bo'lsa yoki skip qilingan bo'lsa banner chiqmaydi
+    return !!user.onboardingCompleted;
   }, [user]);
 
   if (!user) return null;

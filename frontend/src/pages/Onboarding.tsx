@@ -6,14 +6,29 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { User, Loader2, ArrowRight, Instagram, Send as SendIcon, Facebook, MapPin, AlignLeft } from "lucide-react";
+import {
+  User as UserIcon,
+  Loader2,
+  ArrowRight,
+  ArrowLeft,
+  Camera,
+  MapPin,
+  CheckCircle2,
+  Navigation
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+type Step = "photo" | "bio" | "info";
 
 export default function Onboarding() {
   const navigate = useNavigate();
   const { user, setUser } = useAuthStore();
+  const [currentStep, setCurrentStep] = useState<Step>("photo");
   const [isLoading, setIsLoading] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -21,12 +36,9 @@ export default function Onboarding() {
     phone: "",
     bio: "",
     address: "",
-    telegram: "",
-    instagram: "",
-    facebook: "",
+    avatarUrl: "",
+    locationCoords: null as { lat: number; lng: number } | null,
   });
-
-  const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (user) {
@@ -37,90 +49,105 @@ export default function Onboarding() {
         phone: user.phone || "",
         bio: user.bio || "",
         address: user.address || "",
-        telegram: user.telegram || "",
-        instagram: user.instagram || "",
-        facebook: user.facebook || "",
+        avatarUrl: user.avatarUrl || "",
       }));
+
+      // Agar onboarding allaqachon tugatilgan bo'lsa, abuselarni oldini olish uchun homega yuboramiz
+      if (user.onboardingCompleted) {
+        navigate("/");
+      }
     } else {
       navigate("/auth");
     }
   }, [user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const newErrors: Record<string, string> = {};
-    let isValid = true;
-
-    if (!formData.name.trim()) {
-      newErrors.name = "Ism va familiya kiritilishi shart";
-      isValid = false;
-    }
-
-    if (!formData.bio.trim()) {
-      newErrors.bio = "Bio kiritilishi shart";
-      isValid = false;
-    } else if (formData.bio.trim().length < 5) {
-      newErrors.bio = "Kamida 5 belgi kiriting";
-      isValid = false;
-    }
-
-    if (!formData.username.trim()) {
-      newErrors.username = "Username kiritilishi shart";
-      isValid = false;
-    }
-
-    if (!formData.phone.trim()) {
-      newErrors.phone = "Telefon raqam kiritilishi shart";
-      isValid = false;
-    }
-
-    if (!formData.address.trim()) {
-      newErrors.address = "Manzil kiritilishi shart";
-      isValid = false;
-    }
-
-    setErrors(newErrors);
-    if (!isValid) return;
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
     setIsLoading(true);
     try {
+      const url = await authApi.uploadAvatar(file);
+      setFormData(prev => ({ ...prev, avatarUrl: url }));
+      toast.success("Rasm yuklandi!");
+    } catch (error: any) {
+      toast.error("Rasmni yuklashda xatolik: " + error.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDetectLocation = () => {
+    if (!navigator.geolocation) {
+      toast.error("Brauzeringiz lokatsiyani aniqlashni qo'llab-quvvatlamaydi");
+      return;
+    }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        setFormData(prev => ({
+          ...prev,
+          locationCoords: { lat: latitude, lng: longitude }
+        }));
+
+        // Reverse Geocoding (Sodda variant: Nominatim API)
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
+          const data = await res.json();
+          if (data.display_name) {
+            setFormData(prev => ({ ...prev, address: data.display_name }));
+          }
+        } catch (e) {
+          console.error("Reverse geocoding error", e);
+        } finally {
+          setIsLocating(false);
+          toast.success("Manzil aniqlandi!");
+        }
+      },
+      (error) => {
+        setIsLocating(false);
+        toast.error("Lokatsiyani aniqlashga ruxsat berilmadi yoki xatolik yuz berdi");
+      }
+    );
+  };
+
+  const nextStep = () => {
+    if (currentStep === "photo") setCurrentStep("bio");
+    else if (currentStep === "bio") setCurrentStep("info");
+    else finishOnboarding();
+  };
+
+  const prevStep = () => {
+    if (currentStep === "bio") setCurrentStep("photo");
+    else if (currentStep === "info") setCurrentStep("bio");
+  };
+
+  const finishOnboarding = async () => {
+    setIsLoading(true);
+    try {
       await authApi.updateProfile({
-        name: formData.name.trim(),
-        username: formData.username.trim(),
-        phone: formData.phone.trim(),
-        bio: formData.bio.trim(),
-        address: formData.address.trim(),
-        telegram: formData.telegram.trim(),
-        instagram: formData.instagram.trim(),
-        facebook: formData.facebook.trim(),
+        name: formData.name,
+        username: formData.username,
+        phone: formData.phone,
+        bio: formData.bio,
+        address: formData.address,
+        avatarUrl: formData.avatarUrl,
+        onboarding_completed: true,
+        location_coords: formData.locationCoords,
       });
 
-      const updatedUser = {
+      setUser({
         ...user!,
-        name: formData.name.trim(),
-        username: formData.username.trim(),
-        phone: formData.phone.trim(),
-        bio: formData.bio.trim(),
-        address: formData.address.trim(),
-        telegram: formData.telegram.trim(),
-        instagram: formData.instagram.trim(),
-        facebook: formData.facebook.trim(),
-      };
+        ...formData,
+        onboardingCompleted: true,
+      });
 
-      setUser(updatedUser);
-      try {
-        const minimalUser = { id: updatedUser.id, role: updatedUser.role };
-        localStorage.setItem("user", JSON.stringify(minimalUser));
-      } catch (error) {
-        // Silently ignore localStorage errors
-      }
-      localStorage.setItem("onboarding_complete", "true");
-
-      toast.success("Profil muvaffaqiyatli yangilandi!");
+      toast.success("Xush kelibsiz! Profilingiz tayyor.");
       navigate("/");
     } catch (error: any) {
-      toast.error("Xatolik yuz berdi: " + error.message);
+      toast.error("Saqlashda xatolik: " + error.message);
     } finally {
       setIsLoading(false);
     }
@@ -128,174 +155,162 @@ export default function Onboarding() {
 
   if (!user) return null;
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-xl space-y-8 bg-card p-6 md:p-8 rounded-2xl border shadow-sm">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-            <User className="h-8 w-8 text-primary" />
+  const steps = {
+    photo: (
+      <motion.div
+        key="photo"
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -20 }}
+        className="space-y-6 text-center"
+      >
+        <div className="relative mx-auto w-32 h-32">
+          <Avatar className="w-full h-full border-4 border-background shadow-xl">
+            <AvatarImage src={formData.avatarUrl} />
+            <AvatarFallback className="bg-primary/5 text-primary text-4xl">
+              <UserIcon className="w-16 h-16" />
+            </AvatarFallback>
+          </Avatar>
+          <label className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full cursor-pointer hover:scale-110 transition-transform shadow-lg">
+            <Camera className="w-5 h-5" />
+            <input type="file" className="hidden" accept="image/*" onChange={handleAvatarUpload} />
+          </label>
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-2xl font-bold">Profil rasmi</h2>
+          <p className="text-muted-foreground">O'zingizni tanitish uchun rasm yuklang</p>
+        </div>
+      </motion.div>
+    ),
+    bio: (
+      <motion.div
+        key="bio"
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -20 }}
+        className="space-y-6"
+      >
+        <div className="space-y-2 text-center">
+          <h2 className="text-2xl font-bold">O'zingiz haqingizda</h2>
+          <p className="text-muted-foreground">Boshqalar sizni qanday bilishini xohlaysiz?</p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="bio">Bio</Label>
+          <Textarea
+            id="bio"
+            placeholder="Nimaga qiziqasiz? Nima qidiryapsiz?"
+            value={formData.bio}
+            onChange={(e) => setFormData(prev => ({ ...prev, bio: e.target.value }))}
+            className="min-h-[120px] rounded-2xl resize-none"
+          />
+        </div>
+      </motion.div>
+    ),
+    info: (
+      <motion.div
+        key="info"
+        initial={{ opacity: 0, x: 20 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={{ opacity: 0, x: -20 }}
+        className="space-y-6"
+      >
+        <div className="space-y-2 text-center">
+          <h2 className="text-2xl font-bold">Bog'lanish uchun</h2>
+          <p className="text-muted-foreground">Savdo jarayonlarini osonlashtirish uchun</p>
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="phone">Telefon raqam</Label>
+            <Input
+              id="phone"
+              placeholder="+998 90 123 45 67"
+              value={formData.phone}
+              onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+              className="h-12 rounded-xl"
+            />
           </div>
-          <h1 className="text-3xl font-bold tracking-tight">Profilingizni sozlang</h1>
-          <p className="text-muted-foreground">
-            Siz haqingizda ko'proq ma'lumotga ega bo'lishimiz uchun quyidagi maydonlarni to'ldiring
-          </p>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="address">Manzil</Label>
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                className="text-primary h-8 px-2 gap-1 text-xs"
+                onClick={handleDetectLocation}
+                disabled={isLocating}
+              >
+                {isLocating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Navigation className="w-3 h-3" />}
+                Hozirgi joylashuv
+              </Button>
+            </div>
+            <div className="relative">
+              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                id="address"
+                placeholder="Shahar, tuman, mahalla..."
+                value={formData.address}
+                onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                className="h-12 pl-10 rounded-xl"
+              />
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    )
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-background to-background">
+      <div className="w-full max-w-md bg-card/50 backdrop-blur-xl border border-border/50 rounded-[40px] p-8 shadow-2xl relative overflow-hidden">
+        {/* Progress Bar */}
+        <div className="absolute top-0 left-0 w-full h-1.5 bg-muted flex">
+          <motion.div
+            className="h-full bg-primary"
+            initial={{ width: "33.33%" }}
+            animate={{
+              width: currentStep === "photo" ? "33.33%" : currentStep === "bio" ? "66.66%" : "100%"
+            }}
+          />
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Required Fields */}
-            <div className="space-y-5">
-              <h2 className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-2 flex items-center gap-2">
-                <AlignLeft className="h-4 w-4" /> Asosiy ma'lumotlar
-              </h2>
+        <div className="pt-4">
+          <AnimatePresence mode="wait">
+            {steps[currentStep]}
+          </AnimatePresence>
+        </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium">
-                  Ism va familiya <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="name"
-                  placeholder="Masalan: Ali Valiyev"
-                  value={formData.name}
-                  onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  className={cn("h-11 rounded-xl", errors.name && "border-destructive")}
-                />
-                {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
-              </div>
+        <div className="mt-12 flex flex-col gap-3">
+          <Button
+            className="h-14 rounded-2xl text-lg font-bold gap-2 shadow-xl shadow-primary/20"
+            onClick={nextStep}
+            disabled={isLoading}
+          >
+            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : currentStep === "info" ? "Tugatish" : "Davom etish"}
+            {!isLoading && <ArrowRight className="w-5 h-5" />}
+          </Button>
 
-              <div className="space-y-2">
-                <Label htmlFor="username" className="text-sm font-medium">
-                  Username <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="username"
-                  placeholder="Masalan: ali_valiyev"
-                  value={formData.username}
-                  onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                  className={cn("h-11 rounded-xl", errors.username && "border-destructive")}
-                />
-                {errors.username && <p className="text-xs text-destructive">{errors.username}</p>}
-              </div>
+          <div className="flex items-center justify-between">
+            {currentStep !== "photo" ? (
+              <Button variant="ghost" className="gap-2" onClick={prevStep}>
+                <ArrowLeft className="w-4 h-4" /> Orqaga
+              </Button>
+            ) : <div />}
 
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-sm font-medium">
-                  Telefon raqam <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="phone"
-                  placeholder="+998 90 123 45 67"
-                  value={formData.phone}
-                  onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                  className={cn("h-11 rounded-xl", errors.phone && "border-destructive")}
-                />
-                {errors.phone && <p className="text-xs text-destructive">{errors.phone}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="address" className="text-sm font-medium">
-                  Manzil <span className="text-destructive">*</span>
-                </Label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="address"
-                    placeholder="Toshkent, Chilonzor..."
-                    value={formData.address}
-                    onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                    className={cn("h-11 pl-10 rounded-xl", errors.address && "border-destructive")}
-                  />
-                </div>
-                {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="bio" className="text-sm font-medium">
-                  Bio (O'zingiz haqingizda) <span className="text-destructive">*</span>
-                </Label>
-                <Textarea
-                  id="bio"
-                  placeholder="Qisqacha o'zingiz haqingizda yozing..."
-                  value={formData.bio}
-                  onChange={(e) => setFormData(prev => ({ ...prev, bio: e.target.value }))}
-                  className={cn("min-h-[100px] rounded-xl resize-none", errors.bio && "border-destructive")}
-                />
-                {errors.bio && <p className="text-xs text-destructive">{errors.bio}</p>}
-              </div>
-            </div>
-
-            {/* Social Links (Optional) */}
-            <div className="space-y-5">
-              <h2 className="text-sm font-black uppercase tracking-widest text-zinc-500 mb-2 flex items-center gap-2">
-                <SendIcon className="h-4 w-4" /> Ijtimoiy tarmoqlar
-              </h2>
-
-              <div className="space-y-2">
-                <Label htmlFor="telegram" className="text-sm font-medium flex items-center gap-2">
-                  Telegram
-                </Label>
-                <div className="relative">
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</div>
-                  <Input
-                    id="telegram"
-                    placeholder="username"
-                    value={formData.telegram}
-                    onChange={(e) => setFormData(prev => ({ ...prev, telegram: e.target.value }))}
-                    className="h-11 pl-8 rounded-xl"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="instagram" className="text-sm font-medium flex items-center gap-2">
-                  <Instagram className="h-4 w-4 text-pink-500" /> Instagram
-                </Label>
-                <Input
-                  id="instagram"
-                  placeholder="username"
-                  value={formData.instagram}
-                  onChange={(e) => setFormData(prev => ({ ...prev, instagram: e.target.value }))}
-                  className="h-11 rounded-xl"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="facebook" className="text-sm font-medium flex items-center gap-2">
-                  <Facebook className="h-4 w-4 text-blue-600" /> Facebook
-                </Label>
-                <Input
-                  id="facebook"
-                  placeholder="profil linki yoki nomi"
-                  value={formData.facebook}
-                  onChange={(e) => setFormData(prev => ({ ...prev, facebook: e.target.value }))}
-                  className="h-11 rounded-xl"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-4">
-            <Button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-12 rounded-xl text-base font-semibold gap-2 shadow-lg hover:shadow-primary/20 transition-all"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Saqlanmoqda...
-                </>
-              ) : (
-                <>
-                  Saqlash va davom etish
-                  <ArrowRight className="h-5 w-5" />
-                </>
-              )}
+            <Button variant="ghost" className="text-muted-foreground" onClick={nextStep}>
+              Skip
             </Button>
           </div>
-        </form>
+        </div>
+
+        {/* Brand Decoration */}
+        <div className="absolute -bottom-10 -right-10 w-32 h-32 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
       </div>
+
+      <p className="mt-8 text-sm text-muted-foreground flex items-center gap-1.5 active:opacity-70 cursor-default select-none">
+        <CheckCircle2 className="w-4 h-4 text-primary" />
+        Xavfsiz va ishonchli savdo platformasi
+      </p>
     </div>
   );
 }

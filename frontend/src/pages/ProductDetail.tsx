@@ -19,8 +19,8 @@ import { handleError } from "@/lib/errorHandler";
 import { ERROR_MESSAGES as ERROR_MSGS } from "@/lib/errorMessages";
 import { useCurrency } from "@/hooks/useCurrency";
 import { Helmet } from "react-helmet-async";
-import { logger } from "@/lib/logger";
 import { OneClickCheckout } from "@/components/checkout/OneClickCheckout";
+import { useProfileGuard } from "@/hooks/useProfileGuard";
 import { useTranslation } from "react-i18next";
 
 export default function ProductDetail() {
@@ -28,6 +28,7 @@ export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuthStore();
+  const { checkAndRedirect } = useProfileGuard();
 
   const { data: product, isLoading } = useQuery({
     queryKey: ["product", id],
@@ -91,7 +92,7 @@ export default function ProductDetail() {
   const isProductFavorite = isFavorite(product.id);
   const isProductInCart = isInCart(product.id);
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!isAuthenticated) {
       toast.error(ERROR_MSGS.AUTH_REQUIRED, {
         action: { label: t("login"), onClick: () => navigate("/auth") },
@@ -99,6 +100,10 @@ export default function ProductDetail() {
       return;
     }
     try {
+      // Profil to'liqligini tekshirish
+      const isProfileComplete = await checkAndRedirect("savatga qo'shish");
+      if (!isProfileComplete) return;
+
       addToCart(product, quantity);
       toast.success(t("added_x_items_to_cart", { count: quantity }));
     } catch (error: unknown) {
@@ -107,7 +112,7 @@ export default function ProductDetail() {
     }
   };
 
-  const handleBuyNow = () => {
+  const handleBuyNow = async () => {
     if (!isAuthenticated) {
       toast.error(ERROR_MSGS.AUTH_REQUIRED, {
         action: { label: t("login"), onClick: () => navigate("/auth") },
@@ -118,6 +123,11 @@ export default function ProductDetail() {
       toast.error(t("out_of_stock"));
       return;
     }
+
+    // Profil to'liqligini tekshirish
+    const isProfileComplete = await checkAndRedirect("sotib olish");
+    if (!isProfileComplete) return;
+
     setIsCheckoutOpen(true);
   };
   void handleBuyNow;

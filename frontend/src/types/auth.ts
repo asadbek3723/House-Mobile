@@ -22,6 +22,9 @@ export interface User {
     instagram?: string;
     facebook?: string;
     youtube?: string;
+    onboardingCompleted?: boolean;
+    phoneVerified?: boolean;
+    locationCoords?: { lat: number; lng: number };
 }
 
 export interface AuthResponse {

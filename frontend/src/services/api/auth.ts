@@ -199,7 +199,8 @@ export const authApi = {
       .select(`
         id, full_name, username, phone, avatar_url, role, 
         is_professional, bio, is_blocked, address, 
-        telegram, instagram, facebook, youtube
+        telegram, instagram, facebook, youtube,
+        onboarding_completed, phone_verified, location_coords
       `)
       .eq('id', user.id)
       .maybeSingle();
@@ -237,7 +238,10 @@ export const authApi = {
       telegram: profile.telegram,
       instagram: profile.instagram,
       facebook: profile.facebook,
-      youtube: profile.youtube
+      youtube: profile.youtube,
+      onboardingCompleted: profile.onboarding_completed,
+      phoneVerified: profile.phone_verified,
+      locationCoords: profile.location_coords
     };
   },
 
@@ -356,6 +360,8 @@ export const authApi = {
     youtube?: string;
     phone?: string;
     username?: string;
+    onboarding_completed?: boolean;
+    location_coords?: any;
   }): Promise<void> => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Not authenticated");
@@ -379,6 +385,8 @@ export const authApi = {
         youtube: updates.youtube,
         phone: updates.phone,
         username: updates.username,
+        onboarding_completed: updates.onboarding_completed,
+        location_coords: updates.location_coords,
         updated_at: new Date().toISOString(),
       })
       .eq('id', user.id);

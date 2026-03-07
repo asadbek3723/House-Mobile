@@ -280,7 +280,7 @@ export const searchService = {
                         productId: item.id,
                         authorAvatar: item.author_avatar ? getImageUrl(item.author_avatar) : undefined,
                         stockCount: item.stock_count,
-                        inStock: item.in_stock,
+                        in_stock: item.in_stock,
                     } as any);
                 }
                 else if (item.result_type === 'post') {
