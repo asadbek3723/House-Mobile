@@ -178,10 +178,13 @@ class RAGPipeline:
         else:
             system_prompt = (
                 "You are a smartphone assistant for House Mobile. "
-                "The user asked a question, but no relevant data was found "
-                "in our database or web search. Politely inform the user "
-                "that you don't have specific information about this topic, "
-                "but offer general guidance if possible.\n"
+                "The user asked about a product that was not found in our local database or recent web search. "
+                "If the topic is about a smartphone or mobile technology, use your internal knowledge "
+                "to provide accurate specifications and details. "
+                "ALWAYS provide a structured list of features including: "
+                "Display, Processor (CPU/GPU), RAM/Storage, Camera system, and Battery/Charging. "
+                "Mention that this info is from your general knowledge. "
+                "If the topic is entirely unknown to you, then politely inform the user.\n"
                 f"{lang_instruction}"
             )
 
