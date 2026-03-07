@@ -420,7 +420,7 @@ export const socialService = {
     },
 
     // --- User Search ---
-    searchUsers: async (query: string) => {
+    searchUsers: async (query: string, limit: number = 20) => {
         if (!query.trim()) return [];
 
         // Rate limiting for search
@@ -432,7 +432,7 @@ export const socialService = {
             .from('profiles')
             .select('id, full_name, username, avatar_url, role')
             .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
-            .limit(20);
+            .limit(limit);
 
         if (error) throw error;
 

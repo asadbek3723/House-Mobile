@@ -231,8 +231,8 @@ export const searchService = {
     /**
      * Foydalanuvchilarni qidirish — mavjud socialService.searchUsers'ni ishlatadi
      */
-    searchUsers: async (query: string) => {
-        return socialService.searchUsers(query);
+    searchUsers: async (query: string, limit: number = 20) => {
+        return socialService.searchUsers(query, limit);
     },
 
     /**
@@ -254,7 +254,7 @@ export const searchService = {
             const { data, error } = await supabase.rpc('search_content', {
                 p_query: query,
                 p_type: type,
-                p_limit: limit,
+                p_limit: Math.floor(limit),
                 p_offset: 0,
                 p_sort: sort,
             });

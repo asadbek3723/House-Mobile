@@ -193,15 +193,9 @@ export const authApi = {
     }
 
     // Fetch profile from public.profiles table
-    // Selecting only existing columns if migration wasn't run yet
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select(`
-        id, full_name, username, phone, avatar_url, role, 
-        is_professional, bio, is_blocked, address, 
-        telegram, instagram, facebook, youtube,
-        onboarding_completed, phone_verified, location_coords
-      `)
+      .select('*')
       .eq('id', user.id)
       .maybeSingle();
 
@@ -239,9 +233,9 @@ export const authApi = {
       instagram: profile.instagram,
       facebook: profile.facebook,
       youtube: profile.youtube,
-      onboardingCompleted: profile.onboarding_completed,
-      phoneVerified: profile.phone_verified,
-      locationCoords: profile.location_coords
+      onboardingCompleted: profile.onboarding_completed ?? false,
+      phoneVerified: profile.phone_verified ?? false,
+      locationCoords: profile.location_coords ?? null
     };
   },
 

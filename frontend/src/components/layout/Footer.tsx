@@ -17,16 +17,16 @@ export const Footer = () => {
                         Sizning gadjetlar olamidagi ishonchli yo'ldoshingiz. Eng so'nggi texnologiyalar va sifatli aksessuarlar markazi.
                     </p>
                     <div className="flex items-center gap-4">
-                        <a href="#" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
+                        <a href="https://instagram.com/housemobile" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
                             <Instagram className="h-4 w-4" />
                         </a>
-                        <a href="#" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
+                        <a href="https://facebook.com/housemobile" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
                             <Facebook className="h-4 w-4" />
                         </a>
-                        <a href="#" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
+                        <a href="https://twitter.com/housemobile" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
                             <Twitter className="h-4 w-4" />
                         </a>
-                        <a href="#" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
+                        <a href="https://youtube.com/housemobile" target="_blank" rel="noopener noreferrer" className="p-2 rounded-full bg-background border hover:border-primary hover:text-primary transition-all">
                             <Youtube className="h-4 w-4" />
                         </a>
                     </div>

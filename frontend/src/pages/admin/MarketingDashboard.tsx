@@ -227,7 +227,7 @@ export default function MarketingDashboard() {
                     </Card>
                 </Link>
 
-                <Link to="/admin/push" className="block">
+                <Link to="/admin/notifications" className="block">
                     <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
                         <CardContent className="p-4 flex items-center gap-4">
                             <div className="p-3 rounded-xl bg-blue-500/10">

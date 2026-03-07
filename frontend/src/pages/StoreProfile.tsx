@@ -135,86 +135,78 @@ export default function StoreProfile() {
     return (
         <div className="min-h-screen bg-background pb-20 md:pb-0 md:pt-16 uppercase-none">
             <main className="max-w-4xl mx-auto pt-14 md:pt-8 px-4 md:px-4">
-                {/* Mobile Header (Instagram/Asadbek Style) */}
+                {/* Mobile Header (Unified with Profile.tsx) */}
                 <div className="md:hidden">
-                    <div className="flex items-center justify-between px-4 py-2 bg-background/80 backdrop-blur-lg sticky top-0 z-50">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-lg font-black tracking-tight">{profile.username || profile.fullName}</h2>
-                            {(profile.role === 'super_admin' || profile.role === 'blogger' || profile.role === 'seller') && (
-                                <VerifiedBadge size={16} />
-                            )}
-                        </div>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                                navigator.clipboard.writeText(window.location.href);
-                                toast.success(t("profile_link_copied"));
-                            }}
-                        >
-                            <Share2 className="h-5 w-5" />
-                        </Button>
-                    </div>
-
-                    <div className="flex items-center px-4 mt-6 mb-4">
-                        <div className="relative mr-8">
-                            <Avatar className="h-20 w-20 border-[3px] border-background shadow-xl ring-1 ring-border/50">
+                    <div className="flex items-center px-4 mb-3 mt-1">
+                        <div className="relative mr-5 shrink-0">
+                            <Avatar className="h-20 w-20 border border-border/50 ring-2 ring-background">
                                 <AvatarImage src={profile.avatarUrl} alt={profile.fullName} />
-                                <AvatarFallback className="text-2xl font-black bg-zinc-100 dark:bg-zinc-800">
+                                <AvatarFallback className="text-2xl bg-zinc-100 dark:bg-zinc-800">
                                     {profile.fullName?.charAt(0)?.toUpperCase() || "U"}
                                 </AvatarFallback>
                             </Avatar>
                         </div>
 
-                        <div className="flex flex-1 justify-between pr-4 items-center">
-                            <div className="flex flex-col items-center">
-                                <span className="font-black text-lg leading-tight">{stats?.posts || 0}</span>
-                                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">{t("posts")}</span>
+                        <div className="flex flex-col flex-1 gap-3 pr-2">
+                            {/* Username & Badges */}
+                            <div className="flex items-center flex-wrap gap-2 mt-1">
+                                <p className="font-bold text-lg leading-none">{profile.username || profile.fullName?.split(' ')[0]}</p>
+                                {(profile.role === 'super_admin' || profile.role === 'blogger' || profile.role === 'seller') && (
+                                    <VerifiedBadge size={16} className="shrink-0" />
+                                )}
                             </div>
-                            <div className="flex flex-col items-center">
-                                <span className="font-black text-lg leading-tight">{stats?.followers || 0}</span>
-                                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">{t("followers")}</span>
-                            </div>
-                            <div className="flex flex-col items-center">
-                                <span className="font-black text-lg leading-tight">{stats?.following || 0}</span>
-                                <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">{t("following")}</span>
+
+                            <div className="flex justify-around items-center py-2 mt-1">
+                                <div className="flex flex-col items-center">
+                                    <span className="font-bold text-[17px] leading-tight">{stats?.posts || 0}</span>
+                                    <span className="text-[13px] text-foreground/90 font-normal">{t("posts")}</span>
+                                </div>
+                                <div className="flex flex-col items-center">
+                                    <span className="font-bold text-[17px] leading-tight">{stats?.followers || 0}</span>
+                                    <span className="text-[13px] text-foreground/90 font-normal">{t("followers")}</span>
+                                </div>
+                                <div className="flex flex-col items-center">
+                                    <span className="font-bold text-[17px] leading-tight">{stats?.following || 0}</span>
+                                    <span className="text-[13px] text-foreground/90 font-normal">{t("following")}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Bio Section */}
-                    <div className="px-4 mb-6 space-y-1.5">
-                        <p className="font-bold text-sm tracking-tight">{profile.fullName}</p>
-                        <UserBadges userId={id!} className="mt-1" size="sm" />
-                        <BioDisplay bio={profile.bio || ""} maxLines={3} className="text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-400" />
+                    <div className="px-4 mb-4 space-y-1">
+                        <p className="font-semibold text-sm text-muted-foreground">{profile.fullName}</p>
+                        <UserBadges userId={id!} className="my-1.5" size="sm" />
+                        <BioDisplay bio={profile.bio || ""} maxLines={3} className="text-sm/snug" />
                         {profile.address && (
-                            <p className="text-[12px] text-blue-600 dark:text-blue-400 font-bold flex items-center gap-1 mt-1">
-                                <MapPin className="h-3 w-3" /> {profile.address}
+                            <p className="text-sm text-blue-900 dark:text-blue-100/90 font-medium flex items-center gap-0.5 mt-1">
+                                {profile.address}
                             </p>
                         )}
-                        <div className="flex gap-4 mt-3">
+                        <div className="flex gap-4 mt-2">
                             {profile.telegram && (
-                                <a href={`https://t.me/${profile.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-primary transition-colors">
-                                    <SendIcon className="h-5 w-5" strokeWidth={2} />
+                                <a href={`https://t.me/${profile.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:opacity-70 transition-opacity">
+                                    <SendIcon className="h-5 w-5" strokeWidth={1.5} />
                                 </a>
                             )}
                             {profile.instagram && (
-                                <a href={`https://instagram.com/${profile.instagram}`} target="_blank" rel="noopener noreferrer" className="text-foreground/80 hover:text-primary transition-colors">
-                                    <Instagram className="h-5 w-5" strokeWidth={2} />
+                                <a href={`https://instagram.com/${profile.instagram}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:opacity-70 transition-opacity">
+                                    <Instagram className="h-5 w-5" strokeWidth={1.5} />
                                 </a>
                             )}
                         </div>
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex gap-2 mb-6 px-4">
+                    <div className="flex gap-2 mb-8 px-4">
                         {!isOwnProfile ? (
                             <>
                                 <Button
-                                    variant={followingStatus ? "secondary" : "default"}
                                     className={cn(
-                                        "flex-1 h-9 text-[13px] font-bold rounded-xl transition-all active:scale-95 shadow-sm",
-                                        !followingStatus && "bg-blue-600 hover:bg-blue-700 text-white"
+                                        "flex-1 h-10 text-[14px] font-black rounded-xl transition-all active:scale-95 shadow-lg",
+                                        followingStatus
+                                            ? "bg-zinc-100 dark:bg-zinc-800 text-foreground hover:bg-zinc-200"
+                                            : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20"
                                     )}
                                     onClick={handleFollowToggle}
                                 >
@@ -222,16 +214,26 @@ export default function StoreProfile() {
                                 </Button>
                                 <Button
                                     variant="secondary"
-                                    className="flex-1 h-9 text-[13px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95 shadow-sm"
+                                    className="flex-1 h-10 text-[14px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
                                     onClick={() => setDialogOpen(true)}
                                 >
                                     {t("send_message")}
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    className="h-10 w-10 p-0 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
+                                    onClick={() => {
+                                        navigator.clipboard.writeText(window.location.href);
+                                        toast.success(t("copied"));
+                                    }}
+                                >
+                                    <Share2 className="h-4 w-4" />
                                 </Button>
                             </>
                         ) : (
                             <Button
                                 variant="secondary"
-                                className="flex-1 h-9 text-[13px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95 shadow-sm"
+                                className="flex-1 h-10 text-[14px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
                                 onClick={() => navigate('/profile')}
                             >
                                 {t("edit_profile")}
@@ -240,36 +242,40 @@ export default function StoreProfile() {
                     </div>
                 </div>
 
-                {/* Desktop Header (Consistent with Profile.tsx) */}
+                {/* Desktop Header (Unified with Profile.tsx) */}
                 <div className="hidden md:flex flex-col md:flex-row items-start gap-8 mb-10">
                     <Avatar className="h-32 w-32 lg:h-40 lg:w-40 border border-border">
                         <AvatarImage src={profile.avatarUrl} alt={profile.fullName} />
-                        <AvatarFallback className="text-3xl lg:text-4xl bg-gradient-to-br from-primary/20 to-primary/10">
+                        <AvatarFallback className="text-3xl lg:text-4xl bg-zinc-100 dark:bg-zinc-800">
                             {profile.fullName?.charAt(0)?.toUpperCase() || "U"}
                         </AvatarFallback>
                     </Avatar>
 
                     <div className="flex-1 space-y-4">
                         <div className="flex items-center gap-4">
-                            <h1 className="text-2xl lg:text-3xl font-light">{profile.fullName}</h1>
-                            {(profile.role === 'super_admin' || profile.role === 'blogger') && (
-                                <VerifiedBadge size={20} />
+                            <h1 className="text-xl md:text-2xl lg:text-3xl font-light text-foreground truncate">
+                                {profile.username || profile.fullName?.split(' ')[0]}
+                            </h1>
+                            {(profile.role === 'super_admin' || profile.role === 'blogger' || profile.role === 'seller') && (
+                                <VerifiedBadge size={22} className="shrink-0" />
                             )}
-                            <div className="flex gap-2 ml-4">
+                            <div className="flex gap-2.5 ml-4">
                                 {!isOwnProfile ? (
                                     <>
                                         <Button
-                                            variant={followingStatus ? "outline" : "default"}
-                                            size="sm"
-                                            className="font-medium h-9 px-6"
+                                            className={cn(
+                                                "h-10 font-bold px-6 rounded-xl transition-all shadow-lg",
+                                                followingStatus
+                                                    ? "bg-zinc-100 dark:bg-zinc-800 border-zinc-200"
+                                                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-primary/20"
+                                            )}
                                             onClick={handleFollowToggle}
                                         >
                                             {followingStatus ? t("subscribed") : t("subscribe")}
                                         </Button>
                                         <Button
                                             variant="outline"
-                                            size="sm"
-                                            className="font-medium h-9 px-6"
+                                            className="h-10 font-bold px-6 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-xl transition-all"
                                             onClick={() => setDialogOpen(true)}
                                         >
                                             {t("send_message")}
@@ -278,49 +284,60 @@ export default function StoreProfile() {
                                 ) : (
                                     <Button
                                         variant="outline"
-                                        size="sm"
-                                        className="font-medium h-9 px-6"
+                                        className="h-10 font-bold px-6 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-xl transition-all"
                                         onClick={() => navigate('/profile')}
                                     >
+                                        <Edit className="h-4 w-4 mr-2" />
                                         {t("edit_profile")}
                                     </Button>
                                 )}
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-10 w-10 bg-zinc-100 dark:bg-zinc-800 rounded-xl hover:scale-110 active:scale-95 transition-all"
+                                    onClick={() => {
+                                        navigator.clipboard.writeText(window.location.href);
+                                        toast.success(t("copied"));
+                                    }}
+                                >
+                                    <Share2 className="h-4 w-4 opacity-70" />
+                                </Button>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-10">
                             <div className="flex items-center gap-1.5">
-                                <span className="font-semibold">{stats?.posts || 0}</span>
-                                <span className="text-foreground">{t("posts")}</span>
+                                <span className="font-semibold text-base">{stats?.posts || 0}</span>
+                                <span className="text-sm text-foreground">{t("posts")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <span className="font-semibold">{stats?.followers || 0}</span>
-                                <span className="text-foreground">{t("followers")}</span>
+                                <span className="font-semibold text-base">{stats?.followers || 0}</span>
+                                <span className="text-sm text-foreground">{t("followers")}</span>
                             </div>
                             <div className="flex items-center gap-1.5">
-                                <span className="font-semibold">{stats?.following || 0}</span>
-                                <span className="text-foreground">{t("following")}</span>
+                                <span className="font-semibold text-base">{stats?.following || 0}</span>
+                                <span className="text-sm text-foreground">{t("following")}</span>
                             </div>
                         </div>
 
                         <div className="space-y-1">
-                            <p className="font-semibold">{profile.fullName}</p>
+                            <p className="font-semibold text-sm md:text-base">{profile.fullName}</p>
                             <UserBadges userId={id!} className="my-2" />
-                            <BioDisplay bio={profile.bio || ""} maxLines={3} className="text-sm leading-relaxed max-w-md" />
+                            <BioDisplay bio={profile.bio || ""} maxLines={3} className="text-sm leading-relaxed" />
                             {profile.address && (
-                                <p className="text-sm text-muted-foreground flex items-center gap-1">
-                                    <MapPin className="h-3 w-3" /> {profile.address}
+                                <p className="text-sm text-muted-foreground">
+                                    📍 {profile.address}
                                 </p>
                             )}
                             <div className="flex gap-4 mt-2">
                                 {profile.telegram && (
-                                    <a href={`https://t.me/${profile.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:opacity-70 transition-opacity">
+                                    <a href={`https://t.me/${profile.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:scale-110 transition-transform">
                                         <SendIcon className="h-4 w-4" />
                                     </a>
                                 )}
                                 {profile.instagram && (
-                                    <a href={`https://instagram.com/${profile.instagram}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:opacity-70 transition-opacity">
-                                        <Instagram className="h-4 w-4" />
+                                    <a href={`https://instagram.com/${profile.instagram}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:scale-110 transition-transform">
+                                        <Instagram className="h-5 w-5" />
                                     </a>
                                 )}
                             </div>
@@ -328,35 +345,38 @@ export default function StoreProfile() {
                     </div>
                 </div>
 
-                {/* Content Tabs (Instagram Style) */}
+                {/* Content Tabs (Unified design) */}
                 <Tabs defaultValue="posts" className="w-full mt-2">
-                    <TabsList className="w-full flex h-12 bg-transparent border-t border-border/50 p-0 rounded-none">
+                    <TabsList className="relative w-full flex h-12 bg-transparent border-t border-border/40 p-0 rounded-none overflow-hidden">
                         <TabsTrigger
                             value="posts"
-                            className="flex-1 h-full rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground text-muted-foreground/50 transition-none"
+                            className="flex-1 h-full rounded-none data-[state=active]:text-foreground text-zinc-400 font-bold transition-all relative group"
                         >
-                            <Grid className="h-6 w-6" strokeWidth={2} />
+                            <Grid className="h-[22px] w-[22px] group-hover:scale-110 transition-transform" strokeWidth={2.5} />
+                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground scale-x-0 group-data-[state=active]:scale-x-100 transition-transform origin-center" />
                         </TabsTrigger>
                         {(profile.role === 'super_admin' || profile.role === 'blogger') && (
                             <TabsTrigger
                                 value="news"
-                                className="flex-1 h-full rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground text-muted-foreground/50 transition-none"
+                                className="flex-1 h-full rounded-none data-[state=active]:text-foreground text-zinc-400 font-bold transition-all relative group"
                             >
-                                <Newspaper className="h-6 w-6" strokeWidth={2} />
+                                <Newspaper className="h-[22px] w-[22px] group-hover:scale-110 transition-transform" strokeWidth={2.5} />
+                                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground scale-x-0 group-data-[state=active]:scale-x-100 transition-transform origin-center" />
                             </TabsTrigger>
                         )}
                         <TabsTrigger
                             value="reels"
-                            className="flex-1 h-full rounded-none border-b-2 border-transparent data-[state=active]:border-foreground data-[state=active]:text-foreground text-muted-foreground/50 transition-none"
+                            className="flex-1 h-full rounded-none data-[state=active]:text-foreground text-zinc-400 font-bold transition-all relative group"
                         >
-                            <Play className="h-7 w-7" strokeWidth={2} />
+                            <Play className="h-6 w-6 group-hover:scale-110 transition-transform" strokeWidth={2.5} />
+                            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground scale-x-0 group-data-[state=active]:scale-x-100 transition-transform origin-center" />
                         </TabsTrigger>
                     </TabsList>
 
-                    <TabsContent value="posts" className="mt-1">
+                    <TabsContent value="posts" className="mt-0.5">
                         {productsLoading ? (
-                            <div className="grid grid-cols-3 gap-0.5 md:gap-4">
-                                {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="aspect-square bg-muted animate-pulse rounded-sm" />)}
+                            <div className="grid grid-cols-3 gap-0.5">
+                                {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="aspect-square bg-zinc-100 dark:bg-zinc-900 animate-pulse" />)}
                             </div>
                         ) : products?.length === 0 ? (
                             <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
@@ -371,11 +391,11 @@ export default function StoreProfile() {
                                         className="relative aspect-square group bg-zinc-100 dark:bg-zinc-900 overflow-hidden cursor-pointer"
                                         onClick={() => navigate(`/product/${product.id}`)}
                                     >
-                                        <img src={product.images[0]} className="h-full w-full object-cover" alt={product.title} />
-                                        <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                            <div className="flex gap-4 text-white font-bold text-xs">
-                                                <div className="flex items-center gap-1"><Heart className="h-4 w-4 fill-white" /> {(product as any).likesCount || 0}</div>
-                                                <div className="flex items-center gap-1"><Eye className="h-4 w-4" /> {product.views || 0}</div>
+                                        <img src={product.images[0]} className="h-full w-full object-cover" alt={product.title} loading="lazy" />
+                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <div className="flex gap-6 text-white font-bold text-xs md:text-sm">
+                                                <div className="flex items-center gap-1"><Heart className="h-4 w-4 md:h-5 md:w-5 fill-white" /> {(product as any).likesCount || 0}</div>
+                                                <div className="flex items-center gap-1"><Eye className="h-4 w-4 md:h-5 md:w-5" /> {product.views || 0}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -384,10 +404,10 @@ export default function StoreProfile() {
                         )}
                     </TabsContent>
 
-                    <TabsContent value="news" className="mt-1">
+                    <TabsContent value="news" className="mt-0.5">
                         {newsLoading ? (
-                            <div className="grid grid-cols-3 gap-0.5 md:gap-4">
-                                {[1, 2, 3].map(i => <div key={i} className="aspect-square bg-muted animate-pulse rounded-sm" />)}
+                            <div className="grid grid-cols-3 gap-0.5">
+                                {[1, 2, 3].map(i => <div key={i} className="aspect-square bg-zinc-100 dark:bg-zinc-900 animate-pulse" />)}
                             </div>
                         ) : newsPosts.length === 0 ? (
                             <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
@@ -406,10 +426,10 @@ export default function StoreProfile() {
                                             post.mediaType === 'video' ? (
                                                 <video src={post.mediaUrl} className="h-full w-full object-cover" />
                                             ) : (
-                                                <img src={post.mediaUrl} className="h-full w-full object-cover" alt="news media" />
+                                                <img src={post.mediaUrl} className="h-full w-full object-cover group-hover:scale-105 transition-transform" alt="news media" />
                                             )
                                         ) : (
-                                            <div className="h-full w-full flex items-center justify-center bg-muted p-2 text-xs text-center">
+                                            <div className="h-full w-full flex items-center justify-center bg-muted p-2 text-xs text-center border">
                                                 {post.content.slice(0, 50)}...
                                             </div>
                                         )}
@@ -429,21 +449,21 @@ export default function StoreProfile() {
                         )}
                     </TabsContent>
 
-                    <TabsContent value="reels" className="mt-1">
+                    <TabsContent value="reels" className="mt-0.5">
                         {reelProducts.length === 0 ? (
                             <div className="py-20 text-center text-muted-foreground flex flex-col items-center gap-4">
                                 <Play className="h-12 w-12 opacity-20" />
                                 <p>{t("no_videos_yet")}</p>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-3 gap-0.5">
+                            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-0.5 md:gap-4">
                                 {reelProducts.map(product => (
                                     <div
                                         key={product.id}
                                         className="aspect-[9/16] relative group cursor-pointer overflow-hidden bg-zinc-900"
                                         onClick={() => navigate(`/reels?id=${product.id}`)}
                                     >
-                                        <img src={product.images[0]} className="h-full w-full object-cover group-hover:scale-110 transition-transform" />
+                                        <img src={product.images[0]} className="h-full w-full object-cover group-hover:scale-110 transition-transform" loading="lazy" />
                                         <div className="absolute inset-0 bg-black/20 group-hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100">
                                             <Play className="h-8 w-8 text-white fill-white" />
                                         </div>
@@ -457,24 +477,24 @@ export default function StoreProfile() {
 
             {/* Message Dialog */}
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-[425px] rounded-[24px] border-none shadow-2xl">
                     <DialogHeader>
-                        <DialogTitle>{t("send_message_title")}</DialogTitle>
+                        <DialogTitle className="text-xl font-black tracking-tight">{t("send_message_title")}</DialogTitle>
                     </DialogHeader>
                     <div className="py-4">
                         <Textarea
                             placeholder={t("write_message")}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
-                            className="min-h-[120px] resize-none"
+                            className="min-h-[140px] resize-none border-zinc-100 dark:border-zinc-800 focus:ring-primary rounded-2xl p-4 text-base"
                         />
                     </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setDialogOpen(false)}>Bekor qilish</Button>
+                    <DialogFooter className="gap-2 sm:gap-0">
+                        <Button variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-xl font-bold">Bekor qilish</Button>
                         <Button
                             onClick={handleSendMessage}
                             disabled={isSending || !message.trim()}
-                            className="bg-blue-500 hover:bg-blue-600 text-white"
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 rounded-xl font-bold px-8"
                         >
                             {isSending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <SendIcon className="h-4 w-4 mr-2" />}
                             {t("send")}

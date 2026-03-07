@@ -277,11 +277,6 @@ export const Header = () => {
 
                 {/* Right Section */}
                 <div className="flex items-center gap-1 md:gap-2">
-                    {isMobile && !isMobileSearchActive && (
-                        <Button variant="ghost" size="icon" onClick={() => setIsMobileSearchActive(true)} className="rounded-full h-9 w-9">
-                            <Search className="h-[18px] w-[18px]" />
-                        </Button>
-                    )}
                     {!isMobileSearchActive && <ThemeToggle />}
                     {isAuthenticated && !isMobileSearchActive && (
                         <DropdownMenu open={notificationOpen} onOpenChange={setNotificationOpen}>
