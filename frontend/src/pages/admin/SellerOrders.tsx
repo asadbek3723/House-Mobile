@@ -69,29 +69,29 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 type OrderStatus = 'CREATED' | 'PAID' | 'ESCROW_HOLD' | 'DELIVERED' | 'CONFIRMED' | 'COMPLETED' | 'REFUNDED' | 'DISPUTE';
 
 const STATUS_CONFIG: Record<OrderStatus, { label: string; color: string; icon: React.ElementType; desc: string }> = {
-    CREATED:     { label: 'Yangi',         color: 'bg-amber-500/10 text-amber-600 border-amber-500/20',    icon: Clock,        desc: 'Yangi buyurtma' },
-    PAID:        { label: "To'landi",       color: 'bg-blue-500/10 text-blue-600 border-blue-500/20',      icon: CheckCircle2, desc: "To'lov qabul qilindi" },
+    CREATED: { label: 'Yangi', color: 'bg-amber-500/10 text-amber-600 border-amber-500/20', icon: Clock, desc: 'Yangi buyurtma' },
+    PAID: { label: "To'landi", color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: CheckCircle2, desc: "To'lov qabul qilindi" },
     ESCROW_HOLD: { label: 'Qabul qilindi', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: ShieldCheck, desc: 'Sotuvchi tasdiqladi' },
-    DELIVERED:   { label: 'Yetkazildi',    color: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20',  icon: Truck,        desc: 'Mijozga yetkazildi' },
-    CONFIRMED:   { label: 'Tasdiq',        color: 'bg-green-500/10 text-green-600 border-green-500/20',     icon: PackageCheck, desc: 'Mijoz sifatni tasdiqladi' },
-    COMPLETED:   { label: 'Yakunlandi',    color: 'bg-green-700/10 text-green-700 border-green-700/20',     icon: CheckCircle2, desc: 'Muvaffaqiyatli bitim' },
-    DISPUTE:     { label: 'Muammo',        color: 'bg-red-500/10 text-red-600 border-red-500/20',           icon: AlertCircle,  desc: 'Mijoz shikoyat qildi' },
-    REFUNDED:    { label: 'Qaytarildi',    color: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20',        icon: PackageX,     desc: "To'lov qaytarildi" },
+    DELIVERED: { label: 'Yetkazildi', color: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20', icon: Truck, desc: 'Mijozga yetkazildi' },
+    CONFIRMED: { label: 'Tasdiq', color: 'bg-green-500/10 text-green-600 border-green-500/20', icon: PackageCheck, desc: 'Mijoz sifatni tasdiqladi' },
+    COMPLETED: { label: 'Yakunlandi', color: 'bg-green-700/10 text-green-700 border-green-700/20', icon: CheckCircle2, desc: 'Muvaffaqiyatli bitim' },
+    DISPUTE: { label: 'Muammo', color: 'bg-red-500/10 text-red-600 border-red-500/20', icon: AlertCircle, desc: 'Mijoz shikoyat qildi' },
+    REFUNDED: { label: 'Qaytarildi', color: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20', icon: PackageX, desc: "To'lov qaytarildi" },
 };
 
 // Sotuvchi amalga oshira oladigan o'tishlar
 const SELLER_TRANSITIONS: Partial<Record<OrderStatus, { next: OrderStatus; label: string; icon: React.ElementType; color: string }[]>> = {
-    CREATED:     [
+    CREATED: [
         { next: 'ESCROW_HOLD', label: 'Qabul qilish', icon: PackageCheck, color: 'text-emerald-600' },
-        { next: 'REFUNDED',    label: 'Rad etish',     icon: PackageX,     color: 'text-red-600' },
+        { next: 'REFUNDED', label: 'Rad etish', icon: PackageX, color: 'text-red-600' },
     ],
-    PAID:        [
+    PAID: [
         { next: 'ESCROW_HOLD', label: 'Qabul qilish', icon: PackageCheck, color: 'text-emerald-600' },
-        { next: 'REFUNDED',    label: 'Rad etish',     icon: PackageX,     color: 'text-red-600' },
+        { next: 'REFUNDED', label: 'Rad etish', icon: PackageX, color: 'text-red-600' },
     ],
     ESCROW_HOLD: [
-        { next: 'DELIVERED',   label: 'Yetkazildi',   icon: Truck,        color: 'text-indigo-600' },
-        { next: 'REFUNDED',    label: 'Bekor qilish', icon: PackageX,     color: 'text-red-600' },
+        { next: 'DELIVERED', label: 'Yetkazildi', icon: Truck, color: 'text-indigo-600' },
+        { next: 'REFUNDED', label: 'Bekor qilish', icon: PackageX, color: 'text-red-600' },
     ],
 };
 
@@ -224,12 +224,12 @@ export default function SellerOrders() {
     };
 
     const counts = {
-        all:       orders.length,
-        new:       orders.filter(o => o.status === 'CREATED' || o.status === 'PAID').length,
-        escrow:    orders.filter(o => o.status === 'ESCROW_HOLD').length,
+        all: orders.length,
+        new: orders.filter(o => o.status === 'CREATED' || o.status === 'PAID').length,
+        escrow: orders.filter(o => o.status === 'ESCROW_HOLD').length,
         delivered: orders.filter(o => o.status === 'DELIVERED').length,
         completed: orders.filter(o => o.status === 'CONFIRMED' || o.status === 'COMPLETED').length,
-        problem:   orders.filter(o => o.status === 'DISPUTE' || o.status === 'REFUNDED').length,
+        problem: orders.filter(o => o.status === 'DISPUTE' || o.status === 'REFUNDED').length,
         totalSale: orders.filter(o => o.status !== 'REFUNDED').reduce((s, o) => s + o.total_amount, 0),
     };
 
@@ -290,12 +290,12 @@ export default function SellerOrders() {
                 {/* Stats */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
                     {([
-                        { label: 'Jami',       count: counts.all,       color: 'text-primary',    filter: 'all',         icon: ShoppingBag },
-                        { label: 'Yangi',       count: counts.new,       color: 'text-amber-500',  filter: 'CREATED',     icon: Clock },
-                        { label: 'Qabul',       count: counts.escrow,    color: 'text-emerald-500',filter: 'ESCROW_HOLD', icon: ShieldCheck },
-                        { label: "Yo'lda",      count: counts.delivered, color: 'text-indigo-500', filter: 'DELIVERED',   icon: Truck },
-                        { label: 'Yakunlangan', count: counts.completed, color: 'text-green-600',  filter: 'CONFIRMED',   icon: PackageCheck },
-                        { label: 'Muammo',      count: counts.problem,   color: 'text-red-500',    filter: 'DISPUTE',     icon: AlertCircle },
+                        { label: 'Jami', count: counts.all, color: 'text-primary', filter: 'all', icon: ShoppingBag },
+                        { label: 'Yangi', count: counts.new, color: 'text-amber-500', filter: 'CREATED', icon: Clock },
+                        { label: 'Qabul', count: counts.escrow, color: 'text-emerald-500', filter: 'ESCROW_HOLD', icon: ShieldCheck },
+                        { label: "Yo'lda", count: counts.delivered, color: 'text-indigo-500', filter: 'DELIVERED', icon: Truck },
+                        { label: 'Yakunlangan', count: counts.completed, color: 'text-green-600', filter: 'CONFIRMED', icon: PackageCheck },
+                        { label: 'Muammo', count: counts.problem, color: 'text-red-500', filter: 'DISPUTE', icon: AlertCircle },
                     ] as const).map(({ label, count, color, filter, icon: Icon }) => (
                         <Card
                             key={filter}
@@ -313,11 +313,7 @@ export default function SellerOrders() {
                     ))}
                 </div>
 
-                {/* Total revenue */}
-                <div className="mb-5 p-4 bg-primary/5 border border-primary/20 rounded-xl flex items-center justify-between">
-                    <span className="text-sm font-semibold text-muted-foreground">Jami savdo (qaytarilmaganlar)</span>
-                    <span className="text-xl font-black text-primary">{formatPriceNumber(counts.totalSale)} UZS</span>
-                </div>
+
 
                 {/* Filters */}
                 <Card className="shadow-sm mb-5">
@@ -610,9 +606,9 @@ export default function SellerOrders() {
                             const rows = [
                                 ['Buyurtma', 'Mijoz', 'Telefon', 'Manzil', 'Summa', 'Holat', 'Sana'],
                                 [selectedOrder.order_number, selectedOrder.customer_name, selectedOrder.customer_phone,
-                                    selectedOrder.customer_address, selectedOrder.total_amount.toString(),
-                                    STATUS_CONFIG[selectedOrder.status]?.label || selectedOrder.status,
-                                    new Date(selectedOrder.created_at).toLocaleDateString('uz-UZ')]
+                                selectedOrder.customer_address, selectedOrder.total_amount.toString(),
+                                STATUS_CONFIG[selectedOrder.status]?.label || selectedOrder.status,
+                                new Date(selectedOrder.created_at).toLocaleDateString('uz-UZ')]
                             ];
                             const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
                             const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });

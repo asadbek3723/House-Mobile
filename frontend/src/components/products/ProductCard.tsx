@@ -180,6 +180,28 @@ export const ProductCard = memo(({ product, variant = "default" }: ProductCardPr
           </div>
         )}
 
+        {/* Stock Badge */}
+        {product.stockCount !== null && product.stockCount !== undefined && (
+          <div className={cn(
+            "absolute bottom-2.5 left-2.5 z-10 px-2 py-1 rounded-lg backdrop-blur-md border shadow-lg transition-all",
+            product.stockCount === 0
+              ? "bg-zinc-900/90 border-zinc-700 text-zinc-400"
+              : product.stockCount < 5
+                ? "bg-amber-500/90 border-amber-400 text-white animate-pulse"
+                : "bg-emerald-500/90 border-emerald-400 text-white"
+          )}>
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-black tracking-tight uppercase">
+                {product.stockCount === 0
+                  ? t("sold_out") || "Sotilgan"
+                  : product.stockCount < 5
+                    ? `${product.stockCount} ta qoldi`
+                    : `${product.stockCount} ta bor`}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Add to Cart Button */}
         <button
           onClick={handleAddToCart}

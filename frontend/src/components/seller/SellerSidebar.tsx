@@ -11,7 +11,8 @@ import {
     Store,
     BarChart3,
     Upload,
-    TrendingUp
+    TrendingUp,
+    ExternalLink
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,7 @@ const menuGroups = [
     {
         name: "BOSHQALAR",
         items: [
-            { icon: Upload, label: "Mahsulot yuklash", path: "/upload" },
+            { icon: Upload, label: "Mahsulot yuklash", path: "/seller/upload" },
             { icon: Settings, label: "Sozlamalar", path: "/seller/settings" },
         ]
     }
@@ -74,7 +75,7 @@ export const SellerSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => 
                 )}
             >
                 {/* Sidebar Header */}
-                <div className="flex items-center justify-between gap-2 px-5 md:px-6 py-6 md:py-8 lg:py-10 border-b border-border bg-gradient-to-r from-primary/5 to-blue-500/5">
+                <div className="flex items-center justify-between gap-2 px-5 md:px-6 py-4 border-b border-border bg-card/80 backdrop-blur-xl">
                     <Link to="/seller/dashboard" className="flex items-center gap-3 group">
                         <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center shrink-0 shadow-lg shadow-primary/30 group-hover:shadow-primary/50 transition-all group-hover:scale-110">
                             <Store className="text-white h-6 w-6" />
@@ -160,6 +161,20 @@ export const SellerSidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => 
                             </div>
                         ))}
                     </nav>
+                </div>
+
+                {/* Platform Link */}
+                <div className="px-4 pb-3">
+                    <Link
+                        to="/"
+                        className="flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl bg-primary/5 border border-primary/20 hover:bg-primary/10 transition-all group"
+                    >
+                        <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center shrink-0">
+                            <Store className="h-3.5 w-3.5 text-white" />
+                        </div>
+                        <span className="text-xs font-bold text-foreground flex-1">Platformaga o'tish</span>
+                        <ExternalLink className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                    </Link>
                 </div>
 
                 {/* Sidebar Footer / User Profile */}

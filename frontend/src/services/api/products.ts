@@ -7,6 +7,7 @@ import { sanitizeFilename } from "@/lib/sanitize";
 import { SUPABASE_STORAGE_LIMIT } from "@/lib/config";
 import { checkRateLimit, RATE_LIMITS } from "@/lib/rateLimiter";
 import { mapSupabaseProductsToProducts, mapSupabaseProductToProduct } from "@/lib/productMapper";
+import { getImageUrl } from "./searchService";
 
 export const productService = {
     /**
@@ -220,7 +221,7 @@ export const productService = {
 
                 const images = media
                     .filter((m: SupabaseProductMedia) => m.type === 'image')
-                    .map((m: SupabaseProductMedia) => m.url);
+                    .map((m: SupabaseProductMedia) => getImageUrl(m.url) || "");
 
                 const author: ReelItem['author'] = p.profiles ? {
                     id: p.profiles.id,
@@ -232,8 +233,8 @@ export const productService = {
 
                 const reelItem: ReelItem = {
                     id: `reel-${p.id}`,
-                    videoUrl: videoMedia.url,
-                    thumbnailUrl: videoMedia.thumbnail_url || images[0],
+                    videoUrl: getImageUrl(videoMedia.url) || "",
+                    thumbnailUrl: getImageUrl(videoMedia.thumbnail_url ?? images[0] ?? null) || "",
                     author,
                     product: {
                         id: p.id,
@@ -247,7 +248,7 @@ export const productService = {
                         reviewCount: p.review_count ?? undefined,
                         sellerId: p.seller_id,
                         images,
-                        videoUrl: videoMedia.url,
+                        videoUrl: getImageUrl(videoMedia.url),
                         author,
                         views: p.views ?? 0,
                     },
@@ -404,6 +405,9 @@ export const productService = {
                 category: product.category,
                 currency: product.currency,
                 in_stock: product.inStock,
+                stock_count: product.stockCount ?? null,
+                condition: product.condition ?? null,
+                tags: product.tags ?? [],
             }])
             .select()
             .single();

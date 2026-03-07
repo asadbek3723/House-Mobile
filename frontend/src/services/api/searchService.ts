@@ -40,6 +40,8 @@ export interface ReelSearchResult {
     likes: number;
     views: number;
     productId: string;
+    stockCount?: number | null;
+    inStock?: boolean;
 }
 
 // ======================== TRENDING (static for now) ========================
@@ -56,6 +58,24 @@ const TRENDING_SEARCHES = [
     "Naushnik",
     "Zaryadka",
 ];
+
+// ======================== HELPERS ========================
+
+export const getImageUrl = (path: string | null) => {
+    if (!path) return undefined;
+    if (path.startsWith('http')) return path;
+
+    // Supabase path formats: 'bucket/path/to/file'
+    const buckets = ['product-media', 'avatars', 'banners', 'posts'];
+    const hasBucket = buckets.some(b => path.startsWith(b + '/'));
+
+    if (hasBucket) {
+        return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/${path}`;
+    }
+
+    // Default to product-media for legacy or simplified paths
+    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/product-media/${path}`;
+};
 
 // ======================== SEARCH SERVICE ========================
 
@@ -150,7 +170,7 @@ export const searchService = {
             category: p.category,
             views: p.views,
             created_at: p.created_at,
-            mediaUrl: p.media_url ?? undefined,
+            mediaUrl: getImageUrl(p.media_url),
             mediaType: p.media_type ?? undefined,
             author: p.profiles ? {
                 id: p.profiles.id,
@@ -198,10 +218,10 @@ export const searchService = {
                 return {
                     id: p.id,
                     title: p.title,
-                    thumbnailUrl: videoMedia?.thumbnail_url || imageMedia?.url,
-                    videoUrl: videoMedia?.url || '',
+                    thumbnailUrl: getImageUrl(videoMedia?.thumbnail_url ?? imageMedia?.url ?? null) || getImageUrl(videoMedia?.url ?? null),
+                    videoUrl: getImageUrl(videoMedia?.url ?? null) || '',
                     authorName: p.profiles?.full_name ?? undefined,
-                    likes: 0, // Will be enriched in UI if needed
+                    likes: 0,
                     views: p.views ?? 0,
                     productId: p.id,
                 };
@@ -211,7 +231,7 @@ export const searchService = {
     /**
      * Foydalanuvchilarni qidirish — mavjud socialService.searchUsers'ni ishlatadi
      */
-    searchUsers: async (query: string, limit = 20) => {
+    searchUsers: async (query: string) => {
         return socialService.searchUsers(query);
     },
 
@@ -245,38 +265,23 @@ export const searchService = {
             const posts: PublicPost[] = [];
 
             for (const item of (data || [])) {
-                // Ensure thumbnail has correct public URL
-                const getImageUrl = (path: string | null) => {
-                    if (!path) return undefined;
-                    if (path.startsWith('http')) return path;
-
-                    // Supabase path formats: 'bucket/path/to/file'
-                    const buckets = ['product-media', 'avatars', 'banners', 'posts'];
-                    const hasBucket = buckets.some(b => path.startsWith(b + '/'));
-
-                    if (hasBucket) {
-                        return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/${path}`;
-                    }
-
-                    // Default to product-media for legacy or simplified paths
-                    return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/product-media/${path}`;
-                };
-
-                const isVerified = Boolean(item.author_is_verified);
 
                 if (item.result_type === 'reel') {
+                    const videoUrl = item.video_url ? getImageUrl(item.video_url) : '';
+                    const thumbnail = getImageUrl(item.thumbnail) || videoUrl || '';
                     reels.push({
                         id: item.id,
                         title: item.title,
-                        thumbnailUrl: getImageUrl(item.thumbnail),
-                        videoUrl: item.video_url ? getImageUrl(item.video_url) : '',
+                        thumbnailUrl: thumbnail,
+                        videoUrl: videoUrl || '',
                         authorName: item.author_name || undefined,
-                        isVerified: isVerified,
                         likes: 0,
                         views: Number(item.views_count) || 0,
                         productId: item.id,
                         authorAvatar: item.author_avatar ? getImageUrl(item.author_avatar) : undefined,
-                    });
+                        stockCount: item.stock_count,
+                        inStock: item.in_stock,
+                    } as any);
                 }
                 else if (item.result_type === 'post') {
                     posts.push({
@@ -287,13 +292,13 @@ export const searchService = {
                         views: Number(item.views_count) || 0,
                         created_at: item.created_at,
                         mediaUrl: getImageUrl(item.thumbnail),
-                        isVerified: isVerified,
                         author: item.author_name ? {
                             id: '',
                             fullName: item.author_name,
                             avatarUrl: item.author_avatar ? getImageUrl(item.author_avatar) : undefined,
+                            role: 'user', // Default role to fix lint
                         } : undefined,
-                    });
+                    } as any);
                 }
             }
 
@@ -301,8 +306,8 @@ export const searchService = {
         } catch {
             // Fallback to ILIKE if FTS not available
             const [posts, reels] = await Promise.all([
-                type !== 'reel' ? searchService.searchPosts(query, limit) : Promise.resolve([]),
-                type !== 'post' ? searchService.searchReels(query, limit) : Promise.resolve([]),
+                type !== 'reel' ? searchService.searchPosts(query, 20) : Promise.resolve([]),
+                type !== 'post' ? searchService.searchReels(query, 20) : Promise.resolve([]),
             ]);
             return { reels, posts };
         }

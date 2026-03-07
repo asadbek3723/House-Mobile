@@ -27,6 +27,7 @@ export interface Product {
   category: string;
   brand?: string;
   inStock: boolean;
+  stockCount?: number | null;
   rating?: number;
   reviewCount?: number;
   sellerId: string;

@@ -73,7 +73,7 @@ function CommentCount({ productId }: { productId: string }) {
     if (c >= 1000) return `${(c / 1000).toFixed(1)}K`;
     return c.toString();
   };
-  return <span className="text-[11px] font-bold text-white drop-shadow-md">{formatCount(count)}</span>;
+  return <span className="text-[11px] font-bold text-foreground dark:text-white !drop-shadow-none">{formatCount(count)}</span>;
 }
 
 interface ReelCardProps {
@@ -231,74 +231,84 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
           </div>
 
           {/* Right: Desktop Action Panel */}
-          <div className="flex flex-col items-center justify-end gap-6 py-8 px-2 w-[96px] flex-none">
-            <div className="flex flex-col items-center gap-6">
+          <div className="flex flex-col items-center justify-end gap-5 py-8 px-1 w-[72px] flex-none">
+            <div className="flex flex-col items-center gap-5">
 
               {/* Like */}
               <button
                 onClick={interactions.handleLike}
-                className="flex flex-col items-center gap-1 text-white active:scale-125 transition-transform focus:outline-none"
+                className="flex flex-col items-center gap-1 group/btn focus:outline-none"
               >
-                <Heart
-                  className={cn("h-6 w-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] transition-colors",
-                    interactions.isLiked ? "text-[#FF3040] fill-[#FF3040]" : "fill-none"
-                  )}
-                  strokeWidth={2}
-                />
-                <span className="text-[11px] font-bold drop-shadow-md">{formatCount(interactions.likesCount)}</span>
+                <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800/60 flex items-center justify-center transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-90 shadow-sm">
+                  <Heart
+                    className={cn("h-6 w-6 transition-colors",
+                      interactions.isLiked ? "text-[#FF3040] fill-[#FF3040]" : "text-foreground dark:text-white fill-none"
+                    )}
+                    strokeWidth={2.5}
+                  />
+                </div>
+                <span className="text-[11px] font-bold text-foreground dark:text-white/90">{formatCount(interactions.likesCount)}</span>
               </button>
 
               {/* Comment */}
               <button
                 onClick={() => interactions.setIsCommentsOpen(true)}
-                className="flex flex-col items-center gap-1 text-white active:scale-125 transition-transform focus:outline-none"
+                className="flex flex-col items-center gap-1 group/btn focus:outline-none"
               >
-                <MessageCircle className="h-6 w-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" strokeWidth={2} />
+                <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800/60 flex items-center justify-center transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-90 shadow-sm">
+                  <MessageCircle className="h-6 w-6 text-foreground dark:text-white" strokeWidth={2.5} />
+                </div>
                 <CommentCount productId={reel.product.id} />
               </button>
 
               {/* Share */}
               <button
                 onClick={interactions.handleShare}
-                className="text-white active:scale-125 transition-transform focus:outline-none"
+                className="focus:outline-none"
               >
-                <Share2 className="h-6 w-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] rotate-[-15deg]" strokeWidth={2} />
+                <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800/60 flex items-center justify-center transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-90 shadow-sm">
+                  <Share2 className="h-6 w-6 text-foreground dark:text-white" strokeWidth={2.5} />
+                </div>
               </button>
 
               {/* Save */}
               <button
                 onClick={interactions.toggleFavorite}
-                className="text-white active:scale-125 transition-transform focus:outline-none"
+                className="focus:outline-none"
               >
-                <Bookmark
-                  className={cn("h-6 w-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]",
-                    interactions.isProductFavorite ? "fill-white" : "fill-none"
-                  )}
-                  strokeWidth={2}
-                />
+                <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800/60 flex items-center justify-center transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-90 shadow-sm">
+                  <Bookmark
+                    className={cn("h-6 w-6 transition-colors",
+                      interactions.isProductFavorite ? "text-primary fill-primary" : "text-foreground dark:text-white fill-none"
+                    )}
+                    strokeWidth={2.5}
+                  />
+                </div>
               </button>
 
               {/* More — Desktop DropdownMenu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="text-white active:scale-125 transition-transform focus:outline-none">
-                    <MoreVertical className="h-6 w-6 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" strokeWidth={2} />
+                  <button className="focus:outline-none">
+                    <div className="h-12 w-12 rounded-full bg-zinc-100 dark:bg-zinc-800/60 items-center justify-center hidden md:flex transition-all hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-90 shadow-sm">
+                      <MoreVertical className="h-6 w-6 text-foreground dark:text-white font-bold" strokeWidth={2.5} />
+                    </div>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="left" align="center" className="w-52">
-                  <DropdownMenuItem onClick={interactions.handleDownload} className="gap-2">
+                <DropdownMenuContent side="left" align="center" className="w-52 rounded-2xl shadow-2xl border-border/40">
+                  <DropdownMenuItem onClick={interactions.handleDownload} className="gap-2 h-10 font-bold">
                     <Download className="h-4 w-4" /> {t("download")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={interactions.handleDownload} className="gap-2">
+                  <DropdownMenuItem onClick={interactions.handleDownload} className="gap-2 h-10 font-bold">
                     <Clock className="h-4 w-4" /> {t("watch_later")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={interactions.handleReport} className="gap-2">
+                  <DropdownMenuItem onClick={interactions.handleReport} className="gap-2 h-10 font-bold">
                     <Flag className="h-4 w-4 text-zinc-400" /> {t("report")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={interactions.handleBlock}
-                    className="gap-2 text-red-500 focus:text-red-500"
+                    className="gap-2 text-red-500 focus:text-red-500 h-10 font-bold"
                   >
                     <UserX className="h-4 w-4" /> {t("block")}
                   </DropdownMenuItem>

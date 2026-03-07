@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSearchHistory } from "@/hooks/useSearchHistory";
 import { searchService } from "@/services/api/searchService";
 import { useTranslation } from "react-i18next";
+import { useDebounce } from "@/hooks/useDebounce";
 
 interface SearchSectionProps {
     searchQuery: string;
@@ -28,6 +29,7 @@ export function SearchSection({
     const { t } = useTranslation();
     const { history, removeFromHistory, clearHistory } = useSearchHistory();
     const trending = useMemo(() => searchService.getTrendingSearches(), []);
+    const debouncedQuery = useDebounce(searchQuery, 300);
 
     const handleSelectItem = (text: string) => {
         setSearchQuery(text);
@@ -35,9 +37,9 @@ export function SearchSection({
     };
 
     const { data: serverSuggestions = [] } = useQuery({
-        queryKey: ["search-suggestions", searchQuery],
-        queryFn: () => searchService.searchSuggestions(searchQuery),
-        enabled: searchQuery.trim().length >= 1,
+        queryKey: ["search-suggestions", debouncedQuery],
+        queryFn: () => searchService.searchSuggestions(debouncedQuery),
+        enabled: debouncedQuery.trim().length >= 1,
         staleTime: 1000 * 60 * 5,
     });
 

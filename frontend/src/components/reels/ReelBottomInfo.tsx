@@ -90,29 +90,59 @@ export function ReelBottomInfo({
                         </button>
 
                         {/* Add to Cart with Price Button */}
-                        <button
-                            onClick={(e) => { e.stopPropagation(); onAddToCart(); }}
-                            className={cn(
-                                "flex items-center gap-2 h-9 px-4 rounded-xl border backdrop-blur-md active:scale-95 transition-all flex-1 justify-center",
-                                isProductInCart
-                                    ? "bg-green-500/80 border-green-400 text-white"
-                                    : "bg-primary border-primary/50 text-primary-foreground"
+                        <div className="flex flex-col gap-1.5 flex-1">
+                            <button
+                                onClick={(e) => { e.stopPropagation(); onAddToCart(); }}
+                                className={cn(
+                                    "flex items-center gap-2 h-9 px-4 rounded-xl border backdrop-blur-md active:scale-95 transition-all w-full justify-center",
+                                    isProductInCart
+                                        ? "bg-green-500/80 border-green-400 text-white"
+                                        : "bg-primary border-primary/50 text-primary-foreground"
+                                )}
+                            >
+                                {isProductInCart ? (
+                                    <>
+                                        <Check className="h-4 w-4" strokeWidth={3} />
+                                        <span className="text-[12px] font-bold">{t("in_cart")}</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <ShoppingBag className="h-4 w-4" strokeWidth={2.5} />
+                                        <span className="text-[12px] font-bold whitespace-nowrap">
+                                            {formatPrice(reel.product.price, reel.product.currency || "UZS")}
+                                        </span>
+                                    </>
+                                )}
+                            </button>
+
+                            {/* Stock Badge */}
+                            {reel.product.stockCount !== null && reel.product.stockCount !== undefined && (
+                                <div className={cn(
+                                    "flex items-center justify-center gap-1.5 px-2 py-0.5 rounded-lg border text-[10px] font-black uppercase tracking-wider backdrop-blur-sm",
+                                    reel.product.stockCount === 0
+                                        ? "bg-zinc-900/60 border-zinc-700 text-zinc-400"
+                                        : reel.product.stockCount < 5
+                                            ? "bg-amber-500/60 border-amber-400 text-white animate-pulse"
+                                            : "bg-emerald-500/60 border-emerald-400 text-white"
+                                )}>
+                                    {reel.product.stockCount === 0 ? "Sotilgan" : `${reel.product.stockCount} ta qoldi`}
+                                </div>
                             )}
-                        >
-                            {isProductInCart ? (
-                                <>
-                                    <Check className="h-4 w-4" strokeWidth={3} />
-                                    <span className="text-[12px] font-bold">{t("in_cart")}</span>
-                                </>
-                            ) : (
-                                <>
-                                    <ShoppingBag className="h-4 w-4" strokeWidth={2.5} />
-                                    <span className="text-[12px] font-bold whitespace-nowrap">
-                                        {formatPrice(reel.product.price, reel.product.currency || "UZS")}
-                                    </span>
-                                </>
-                            )}
-                        </button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Desktop Stock Info */}
+                {isDesktop && reel.product.stockCount !== null && reel.product.stockCount !== undefined && (
+                    <div className={cn(
+                        "mt-1 px-3 py-1 rounded-lg border text-[11px] font-black uppercase tracking-wider inline-flex w-fit backdrop-blur-sm",
+                        reel.product.stockCount === 0
+                            ? "bg-zinc-900/60 border-zinc-700 text-zinc-400"
+                            : reel.product.stockCount < 5
+                                ? "bg-amber-500/60 border-amber-400 text-white"
+                                : "bg-emerald-500/60 border-emerald-400 text-white"
+                    )}>
+                        {reel.product.stockCount === 0 ? "Sotilgan" : `${reel.product.stockCount} ta qoldi`}
                     </div>
                 )}
 

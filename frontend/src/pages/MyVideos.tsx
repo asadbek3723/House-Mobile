@@ -55,19 +55,19 @@ const MyVideos = () => {
             const products = await productService.getProductsByUserId(user.id);
             // Filter only products with videos
             const videoProducts = products.filter(p => p.videoUrl);
-            
+
             // Batch fetch likes counts
             const productIds = videoProducts.map(p => p.id);
             const { data: likesData } = await supabase
                 .from('product_likes')
                 .select('product_id')
                 .in('product_id', productIds);
-            
+
             const likesCounts = new Map<string, number>();
             likesData?.forEach(like => {
                 likesCounts.set(like.product_id, (likesCounts.get(like.product_id) || 0) + 1);
             });
-            
+
             return videoProducts.map(p => ({
                 id: p.id,
                 type: "reel" as const,
@@ -159,8 +159,8 @@ const MyVideos = () => {
             <div className="max-w-7xl mx-auto px-4 py-6">
                 {isLoading ? (
                     // Loading skeleton
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {[...Array(8)].map((_, i) => (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        {[...Array(10)].map((_, i) => (
                             <div key={i} className="space-y-2 animate-pulse">
                                 <div className="aspect-[9/16] bg-muted rounded-lg" />
                                 <div className="h-3 bg-muted rounded w-3/4" />
@@ -187,7 +187,7 @@ const MyVideos = () => {
                     </div>
                 ) : (
                     // Videos grid - Instagram style
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
                         {videos.map((video) => (
                             <div key={video.id} className="group relative">
                                 <Card

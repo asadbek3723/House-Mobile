@@ -136,7 +136,7 @@ export default function Profile() {
 
             <div className="flex flex-col flex-1 gap-3 pr-2">
               {/* Username & Badges */}
-              <div className="flex items-center flex-wrap gap-2">
+              <div className="flex items-center flex-wrap gap-2 mt-1">
                 <p className="font-bold text-lg leading-none">{user.username || user.name?.split(' ')[0]}</p>
                 {(user.role === 'super_admin' || user.role === 'blogger' || user.role === 'seller') && (
                   <VerifiedBadge size={16} className="shrink-0" />
@@ -152,8 +152,7 @@ export default function Profile() {
                 )}
               </div>
 
-              {/* Stats */}
-              <div className="flex justify-between items-center">
+              <div className="flex justify-around items-center py-2 mt-1">
                 <div className="flex flex-col items-center cursor-pointer">
                   <span className="font-bold text-[17px] leading-tight">{userProducts.length}</span>
                   <span className="text-[13px] text-foreground/90 font-normal">{t("posts")}</span>
@@ -165,10 +164,6 @@ export default function Profile() {
                 <div className="flex flex-col items-center cursor-pointer">
                   <span className="font-bold text-[17px] leading-tight">{userStats?.following || 0}</span>
                   <span className="text-[13px] text-foreground/90 font-normal">{t("following_stat")}</span>
-                </div>
-                <div className="flex flex-col items-center cursor-pointer">
-                  <span className="font-bold text-[17px] leading-tight">{userStats?.total_likes || 0}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">{t("likes")}</span>
                 </div>
               </div>
             </div>
@@ -454,14 +449,6 @@ export default function Profile() {
                 <span className="font-semibold text-base">{userStats?.following || 0}</span>
                 <span className="text-sm text-foreground">{t("following_stat")}</span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-base">{userStats?.total_likes || 0}</span>
-                <span className="text-sm text-foreground">{t("likes")}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-semibold text-base">{userStats?.total_views || 0}</span>
-                <span className="text-sm text-foreground">{t("views")}</span>
-              </div>
             </div>
 
             {/* Stats - Mobile */}
@@ -702,7 +689,7 @@ export default function Profile() {
                 <p>{t("no_videos_yet")}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-0.5 md:gap-4">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-0.5 md:gap-4">
                 {reelProducts.map(product => (
                   <div
                     key={product.id}

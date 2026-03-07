@@ -76,6 +76,7 @@ const SellerReviews = lazy(() => import("./pages/admin/SellerReviews"));
 const SellerPromotions = lazy(() => import("./pages/admin/SellerPromotions"));
 const SellerSettings = lazy(() => import("./pages/admin/SellerSettings"));
 const SellerAnalytics = lazy(() => import("./pages/admin/SellerAnalytics"));
+const SellerUpload = lazy(() => import("./pages/admin/SellerUpload"));
 const MarketingDashboard = lazy(() => import("./pages/admin/MarketingDashboard"));
 const ReferralHub = lazy(() => import("./pages/ReferralHub"));
 const FeatureFlags = lazy(() => import("./pages/admin/FeatureFlags"));
@@ -261,6 +262,7 @@ const AppContent = () => {
             <Route path="promotions" element={<SellerPromotions />} />
             <Route path="analytics" element={<SellerAnalytics />} />
             <Route path="settings" element={<SellerSettings />} />
+            <Route path="upload" element={<SellerUpload />} />
           </Route>
 
           {/* Admin Routes */}

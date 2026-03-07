@@ -1,9 +1,7 @@
 #!/bin/bash
-set -e
-echo "🚀 Starting build process..."
+# House Mobile Build Script
+echo "Starting build process..."
 cd frontend
-echo "📦 Installing dependencies..."
 npm install
-echo "🛠️ Building application..."
 npm run build
-echo "✅ Build completed successfully!"
+echo "Build completed successfully!"

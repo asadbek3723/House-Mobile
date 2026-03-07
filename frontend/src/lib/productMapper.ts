@@ -1,5 +1,6 @@
 import { Product } from "@/types/product";
 import { SupabaseProductWithRelations, SupabaseProductMedia } from "@/types/api";
+import { getImageUrl } from "@/services/api/searchService";
 
 /**
  * Map Supabase product with relations to Product type
@@ -16,6 +17,8 @@ export function mapSupabaseProductToProduct(p: SupabaseProductWithRelations): Pr
     currency: p.currency,
     category: p.category,
     inStock: p.in_stock,
+    stockCount: p.stock_count ?? null,
+    condition: p.condition ?? undefined,
     rating: p.rating ?? undefined,
     reviewCount: p.review_count ?? undefined,
     sellerId: p.seller_id,
@@ -28,8 +31,8 @@ export function mapSupabaseProductToProduct(p: SupabaseProductWithRelations): Pr
       avatarUrl: p.profiles.avatar_url ?? undefined,
       role: p.profiles.role as any,
     } : undefined,
-    images: productMedia.filter((m: SupabaseProductMedia) => m.type === 'image').map((m: SupabaseProductMedia) => m.url),
-    videoUrl: productMedia.find((m: SupabaseProductMedia) => m.type === 'video')?.url,
+    images: productMedia.filter((m: SupabaseProductMedia) => m.type === 'image').map((m: SupabaseProductMedia) => getImageUrl(m.url) || ""),
+    videoUrl: getImageUrl(productMedia.find((m: SupabaseProductMedia) => m.type === 'video')?.url ?? null),
   };
 }
 

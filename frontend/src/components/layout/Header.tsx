@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCartStore } from "@/store/cartStore";
 import { useQuery } from "@tanstack/react-query";
+import { useDebounce } from "@/hooks/useDebounce";
 import { VerifiedBadge } from "../ui/VerifiedBadge";
 import { searchService } from "@/services/api/searchService";
 import { useSidebarStore } from "@/store/sidebarStore";
@@ -38,6 +39,7 @@ export const Header = () => {
 
     // Search state
     const [searchQuery, setSearchQuery] = useState("");
+    const debouncedQuery = useDebounce(searchQuery, 300);
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchHistory, setSearchHistory] = useState<string[]>([]);
 
@@ -69,9 +71,9 @@ export const Header = () => {
     const searchContext = isReelsPage ? 'reels' : isProductsPage ? 'products' : 'users';
 
     const { data: serverSuggestions = [] } = useQuery({
-        queryKey: ["search-suggestions", searchQuery],
-        queryFn: () => searchService.searchSuggestions(searchQuery),
-        enabled: searchQuery.trim().length >= 1 && searchOpen,
+        queryKey: ["search-suggestions", debouncedQuery],
+        queryFn: () => searchService.searchSuggestions(debouncedQuery),
+        enabled: debouncedQuery.trim().length >= 1 && searchOpen,
         staleTime: 1000 * 60 * 5,
     });
 

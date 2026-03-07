@@ -117,15 +117,15 @@ export const Sidebar = () => {
                     className={cn(
                         "w-full transition-all duration-200",
                         collapsed
-                            ? "h-[12vh] w-[80px] mx-auto justify-center items-center p-0 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                            : "justify-start gap-4 h-12 text-[16px] font-medium px-4 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800",
-                        isActive && (collapsed ? "text-primary bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-100 dark:bg-zinc-800 font-bold")
+                            ? "h-[72px] w-full mx-0 justify-center items-center p-0 rounded-none hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                            : "justify-start gap-3 h-11 text-[14px] font-medium px-4 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800",
+                        isActive && (collapsed ? "text-primary bg-zinc-100 dark:bg-zinc-800/50" : "bg-zinc-100 dark:bg-zinc-800 font-bold")
                     )}
                 >
                     <item.icon
                         className={cn(
                             "shrink-0",
-                            collapsed ? "!h-[26px] !w-[26px]" : "!h-7 !w-7",
+                            collapsed ? "!h-[22px] !w-[22px]" : "!h-[22px] !w-[22px]",
                             isActive && !collapsed && "text-primary"
                         )}
                         strokeWidth={2}
@@ -299,7 +299,10 @@ export const Sidebar = () => {
                 "hidden md:flex flex-col fixed top-16 left-0 bg-background h-[calc(100vh-64px)] z-30 transition-all duration-300 overflow-hidden",
                 isCollapsed ? "w-[72px]" : "w-64 border-r border-border"
             )}>
-                <div className="overflow-y-auto overflow-x-hidden flex-1 hover-scrollbar">
+                <div className={cn(
+                    "flex-1 overflow-x-hidden hover-scrollbar",
+                    isCollapsed ? "overflow-y-hidden flex flex-col justify-between py-4" : "overflow-y-auto"
+                )}>
                     {isCollapsed ? renderMiniContent() : renderFullContent()}
                 </div>
             </aside>

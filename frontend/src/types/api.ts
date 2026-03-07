@@ -27,6 +27,9 @@ export interface SupabaseProduct {
   currency: string;
   category: string;
   in_stock: boolean;
+  stock_count: number | null;
+  condition: string | null;
+  tags: string[] | null;
   rating: number | null;
   review_count: number | null;
   views: number | null;
