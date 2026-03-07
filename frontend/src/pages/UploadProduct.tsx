@@ -291,6 +291,7 @@ export default function UploadProduct() {
                 category: values.category,
                 currency: values.currency,
                 inStock: true,
+                stockCount: 1, // Default stock for simple upload
                 condition,
                 tags,
             };

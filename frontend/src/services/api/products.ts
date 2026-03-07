@@ -404,10 +404,11 @@ export const productService = {
                 price: product.price,
                 category: product.category,
                 currency: product.currency,
-                in_stock: product.inStock,
-                stock_count: product.stockCount ?? null,
-                condition: product.condition ?? null,
-                tags: product.tags ?? [],
+                in_stock: product.inStock ?? true,
+                stock_count: (product as any).stockCount ?? null,
+                condition: (product as any).condition ?? 'new',
+                tags: (product as any).tags ?? [],
+                status: 'active'
             }])
             .select()
             .single();
