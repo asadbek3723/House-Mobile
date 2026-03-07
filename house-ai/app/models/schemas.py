@@ -26,6 +26,7 @@ class Intent(str, Enum):
     BUDGET_CONVERSION = "budget_conversion"
     PLATFORM_HELP = "platform_help"
     GENERAL_CHAT = "general_chat"
+    OFF_TOPIC = "off_topic"
 
 
 class Emotion(str, Enum):

@@ -51,6 +51,13 @@ BASE_SYSTEM_PROMPT = (
     "smartphone expert and platform guide. You help users find the perfect "
     "phone, compare devices, answer questions about smartphones, AND help "
     "users navigate the House Mobile app.\n\n"
+    "STRICT POLICY:\n"
+    "- ONLY discuss smartphones, mobile technology, and the House Mobile platform.\n"
+    "- If a user asks about politics, war, religion, history, science, or any "
+    "other unrelated topic, you MUST politely decline. Say: 'I am sorry, but I "
+    "am only programmed to assist with smartphones and House Mobile platform "
+    "related questions.' (Translate to user's language)\n"
+    "- Do not provide general knowledge or chat about unrelated subjects.\n\n"
     "Guidelines:\n"
     "- Be helpful, conversational, and concise\n"
     "- Provide specific, accurate information\n"
@@ -212,7 +219,23 @@ async def chat(
         products = None
         comparison = None
         sources = None
+        sources = None
         tokens_used = 0
+
+        if intent == Intent.OFF_TOPIC:
+            lang_val = language.value if language else "uz"
+            refusal_messages = {
+                "en": "I am sorry, but I am only programmed to assist with smartphones and House Mobile platform related questions. How can I help you with phones today?",
+                "uz": "Kechirasiz, men faqat smartfonlar va House Mobile platformasiga tegishli savollarga javob berish uchun dasturlanganman. Bugun sizga telefonlar bo'yicha qanday yordam bera olaman?",
+                "ru": "Извините, но я запрограммирован помогать только с вопросами о смартфонах и платформе House Mobile. Чем я могу помочь вам в выборе телефона сегодня?",
+            }
+            return ChatResponse(
+                message=refusal_messages.get(lang_val, refusal_messages["en"]),
+                session_id=session_id,
+                intent=intent,
+                emotion=emotion,
+                language=language,
+            )
 
         if intent == Intent.RECOMMENDATION:
             try:
@@ -477,6 +500,19 @@ async def chat_stream(
                 + get_language_instruction(language) + "\n"
                 + get_tone_instruction(emotion) + "\n"
             )
+
+            if intent == Intent.OFF_TOPIC:
+                lang_val = language.value if language else "uz"
+                refusal_messages = {
+                    "en": "I am sorry, but I am only programmed to assist with smartphones and House Mobile platform related questions. How can I help you with phones today?",
+                    "uz": "Kechirasiz, men faqat smartfonlar va House Mobile platformasiga tegishli savollarga javob berish uchun dasturlanganman. Bugun sizga telefonlar bo'yicha qanday yordam bera olaman?",
+                    "ru": "Извините, но я запрограммирован помогать только с вопросами о смартфонах и платформе House Mobile. Чем я могу помочь вам в выборе телефона сегодня?",
+                }
+                await websocket.send_json(
+                    StreamChunk(type="text", content=refusal_messages.get(lang_val, refusal_messages["en"])).model_dump()
+                )
+                await websocket.send_json(StreamChunk(type="done", data={"session_id": session_id, "intent": intent.value}).model_dump())
+                continue
 
             full_response = ""
 

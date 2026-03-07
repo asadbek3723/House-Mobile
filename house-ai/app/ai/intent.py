@@ -143,6 +143,13 @@ INTENT_PATTERNS = {
         r"корзина",
         r"избранное",
     ],
+    Intent.OFF_TOPIC: [
+        r"politics", r"war\b", r"religion", r"history", r"science", r"math", r"cooking",
+        r"urush", r"siyosat", r"din\b", r"tarix", r"fan\b", r"matematika", r"pazandachilik",
+        r"война", r"политика", r"религия", r"история", r"наука", r"математика", r"кулинария",
+        r"love", r"relationship", r"sevgi", r"munosabat", r"любовь", r"отношения",
+        r"weather", r"ob-havo", r"pogoda",
+    ],
 }
 
 # Compile patterns
@@ -193,7 +200,8 @@ async def classify_intent_llm(text: str, llm_service) -> Tuple[Intent, float]:
                 "- trend_inquiry (user asks about trending phones)\n"
                 "- budget_conversion (user asks about currency/price conversion)\n"
                 "- platform_help (user asks how to use the app, navigation, how to apply for blogger/seller, change language, find orders, settings, etc.)\n"
-                "- general_chat (everything else)"
+                "- off_topic (politics, war, history, science, unrelated personal questions, or anything NOT about smartphones/tech/House Mobile)\n"
+                "- general_chat (polite greetings, 'who are you', 'how are you', but ONLY if it stays professional and technology-oriented)"
             ),
         },
         {"role": "user", "content": text},

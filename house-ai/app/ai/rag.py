@@ -161,9 +161,11 @@ class RAGPipeline:
         if has_context:
             system_prompt = (
                 "You are a knowledgeable smartphone assistant for House Mobile. "
-                "Answer the user's question using ONLY the provided context below. "
-                "Do NOT make up information. If the context doesn't contain the "
-                "answer, say so clearly. Be helpful and conversational.\n"
+                "Answer the user's question primarily using the provided context below. "
+                "If specific technical specifications (like CPU, RAM, Camera) are missing from the context "
+                "but you are certain about them for this specific model, you may use your internal knowledge. "
+                "However, prioritize provided context and never hallucinate if you are unsure. "
+                "Be helpful, professional, and conversational.\n"
                 f"{lang_instruction}\n\n"
                 f"Context:\n{context}"
             )

@@ -26,7 +26,7 @@ class AIOrchestrator:
         system_prompt = (
             "You are a linguistic analyzer for House Mobile AI. "
             "Analyze the user's message and return a JSON object with the following fields:\n"
-            "- intent: One of [recommendation, comparison, product_detail, blog_search, trend_inquiry, budget_conversion, platform_help, general_chat]\n"
+            "- intent: One of [recommendation, comparison, product_detail, blog_search, trend_inquiry, budget_conversion, platform_help, general_chat, off_topic]\n"
             "- language: One of [uz, ru, en]\n"
             "- emotion: One of [happy, confused, frustrated, angry, excited, neutral]\n"
             "- corrected_text: The user's message with light typo correction and normalization.\n"
