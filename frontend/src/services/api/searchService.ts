@@ -98,7 +98,7 @@ export const searchService = {
                 product_media(*),
                 profiles!seller_id(id, full_name, avatar_url, role)
             `, { count: 'exact' })
-            .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
+            .or(`title.ilike.*${query}*,description.ilike.*${query}*`)
             .eq('status', 'active');
 
         // Category filter
@@ -156,7 +156,7 @@ export const searchService = {
                 *,
                 profiles!author_id(id, full_name, avatar_url, role, telegram, instagram, facebook, youtube)
             `)
-            .or(`title.ilike.%${query}%,content.ilike.%${query}%`)
+            .or(`title.ilike.*${query}*,content.ilike.*${query}*`)
             .order('created_at', { ascending: false })
             .limit(limit);
 
@@ -199,7 +199,7 @@ export const searchService = {
                 profiles!seller_id(id, full_name, avatar_url, role)
             `)
             .eq('product_media.type', 'video')
-            .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
+            .or(`title.ilike.*${query}*,description.ilike.*${query}*`)
             .order('created_at', { ascending: false })
             .limit(limit);
 
@@ -370,13 +370,13 @@ export const searchService = {
                 supabase
                     .from('products')
                     .select('title')
-                    .ilike('title', `%${q}%`)
+                    .ilike('title', `*${q}*`)
                     .eq('status', 'active')
                     .limit(20),
                 supabase
                     .from('public_posts')
                     .select('title')
-                    .ilike('title', `%${q}%`)
+                    .ilike('title', `*${q}*`)
                     .limit(20)
             ]);
 

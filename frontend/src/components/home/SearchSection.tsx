@@ -4,10 +4,11 @@ import { Search, X, Clock, TrendingUp, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSearchHistory } from "@/hooks/useSearchHistory";
-import { searchService } from "@/services/api/searchService";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useSearchHistory } from "@/hooks/useSearchHistory";
+import { searchService } from "@/services/api/searchService";
 
 interface SearchSectionProps {
     searchQuery: string;
@@ -27,13 +28,23 @@ export function SearchSection({
     setActiveTab,
 }: SearchSectionProps) {
     const { t } = useTranslation();
-    const { history, removeFromHistory, clearHistory } = useSearchHistory();
+    const navigate = useNavigate();
+    const { history, removeFromHistory, clearHistory, addToHistory } = useSearchHistory();
     const trending = useMemo(() => searchService.getTrendingSearches(), []);
     const debouncedQuery = useDebounce(searchQuery, 300);
 
+    const handleSearch = (query: string) => {
+        const finalQuery = query.trim();
+        if (!finalQuery) return;
+
+        addToHistory(finalQuery);
+        setIsSearchFocused(false);
+        navigate(`/search?q=${encodeURIComponent(finalQuery)}&type=all`);
+    };
+
     const handleSelectItem = (text: string) => {
         setSearchQuery(text);
-        setIsSearchFocused(false);
+        handleSearch(text);
     };
 
     const { data: serverSuggestions = [] } = useQuery({
@@ -78,6 +89,11 @@ export function SearchSection({
                             if (!searchQuery) setIsSearchFocused(false);
                             // Keep dropdown open if typing or has results
                         }, 200)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                handleSearch(searchQuery);
+                            }
+                        }}
                         className="pl-12 pr-12 h-12 rounded-full bg-muted/20 border-border focus-visible:ring-2 focus-visible:ring-primary/20 text-base font-medium shadow-sm transition-all"
                         aria-label="Qidiruv maydoni"
                     />

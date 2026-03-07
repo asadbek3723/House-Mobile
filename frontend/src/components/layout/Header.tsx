@@ -1,4 +1,4 @@
-import { Menu, Search, ShoppingCart, User, Bell, Settings, LogOut, PlusSquare, ShieldCheck, Info, AlertTriangle, CheckCircle, X, Clock } from "lucide-react";
+import { Menu, Search, ShoppingCart, User, Bell, Settings, LogOut, PlusSquare, ShieldCheck, Info, AlertTriangle, CheckCircle, X, Clock, ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export const Header = () => {
     const [searchQuery, setSearchQuery] = useState("");
     const debouncedQuery = useDebounce(searchQuery, 300);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [isMobileSearchActive, setIsMobileSearchActive] = useState(false);
     const [searchHistory, setSearchHistory] = useState<string[]>([]);
 
     // Load search history from localStorage
@@ -111,6 +112,7 @@ export const Header = () => {
 
     useEffect(() => {
         setSearchOpen(false);
+        setIsMobileSearchActive(false);
     }, [location.pathname]);
 
     const handleSearch = (e?: React.FormEvent, overrideQuery?: string) => {
@@ -118,6 +120,7 @@ export const Header = () => {
         const finalQuery = (overrideQuery || searchQuery).trim();
 
         setSearchOpen(false);
+        setIsMobileSearchActive(false);
         if (!finalQuery) return;
 
         addToHistory(finalQuery);
@@ -142,15 +145,17 @@ export const Header = () => {
             <div className="flex items-center justify-between h-14 px-3 md:px-4">
 
                 {/* Left Section */}
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" className="hidden md:flex rounded-full hover:bg-muted h-9 w-9" onClick={() => (window.innerWidth >= 1312 ? toggleCollapsed() : toggleOpen())}>
-                        <Menu className="h-5 w-5" />
-                    </Button>
-                    <Link to="/" className="flex items-center gap-1">
-                        <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden md:block">House Mobile</span>
-                        <span className="md:hidden text-base font-bold">House Mobile</span>
-                    </Link>
-                </div>
+                {!isMobileSearchActive && (
+                    <div className="flex items-center gap-4">
+                        <Button variant="ghost" size="icon" className="hidden md:flex rounded-full hover:bg-muted h-9 w-9" onClick={() => (window.innerWidth >= 1312 ? toggleCollapsed() : toggleOpen())}>
+                            <Menu className="h-5 w-5" />
+                        </Button>
+                        <Link to="/" className="flex items-center gap-1">
+                            <span className="text-lg font-bold tracking-tight bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent hidden md:block">House Mobile</span>
+                            <span className="md:hidden text-base font-bold">House Mobile</span>
+                        </Link>
+                    </div>
+                )}
 
                 {/* Center Section: Search */}
                 <div className="hidden md:flex items-center flex-1 max-w-2xl mx-8 relative z-50">
@@ -211,10 +216,74 @@ export const Header = () => {
                     )}
                 </div>
 
+                {/* Mobile Search Input Overlay */}
+                {isMobile && isMobileSearchActive && (
+                    <div className="flex flex-1 items-center gap-2 animate-in slide-in-from-right-4 duration-200">
+                        <Button variant="ghost" size="icon" onClick={() => setIsMobileSearchActive(false)} className="rounded-full h-9 w-9 shrink-0">
+                            <ArrowLeft className="h-5 w-5" />
+                        </Button>
+                        <div className="relative flex-1">
+                            <form onSubmit={handleSearch} className="relative">
+                                <input
+                                    autoFocus
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => {
+                                        setSearchQuery(e.target.value);
+                                        setSearchOpen(true);
+                                    }}
+                                    onFocus={() => setSearchOpen(true)}
+                                    // Removed onBlur to prevent flickering on mobile
+                                    placeholder={getSearchPlaceholder()}
+                                    className="w-full bg-muted/50 border-none focus:ring-0 focus:outline-none h-10 pl-4 pr-10 rounded-full font-medium text-sm transition-all"
+                                />
+                                {searchQuery && (
+                                    <button type="button" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                )}
+                            </form>
+
+                            {/* Mobile Suggestions Overlay */}
+                            {searchOpen && (suggestions.length > 0 || !searchQuery) && (
+                                <div className="fixed top-14 left-0 right-0 bottom-0 bg-background z-[110] overflow-y-auto pt-2 animate-in fade-in duration-200">
+                                    {suggestions.length > 0 ? (
+                                        suggestions.map((suggestion, i) => (
+                                            <button
+                                                key={i}
+                                                onClick={() => handleSuggestionClick(suggestion)}
+                                                className="w-full flex items-center gap-4 px-5 py-4 hover:bg-muted active:bg-muted border-b border-border/10 transition-colors text-left group"
+                                            >
+                                                {!searchQuery ? (
+                                                    <Clock className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0" />
+                                                ) : (
+                                                    <Search className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0" />
+                                                )}
+                                                <span className={cn("text-sm truncate", !searchQuery ? "text-primary/90 font-bold" : "font-bold text-foreground")}>
+                                                    {suggestion}
+                                                </span>
+                                            </button>
+                                        ))
+                                    ) : (
+                                        searchQuery && (
+                                            <div className="px-5 py-6 text-sm text-muted-foreground italic text-center">Takliflar mavjud emas</div>
+                                        )
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {/* Right Section */}
                 <div className="flex items-center gap-1 md:gap-2">
-                    <ThemeToggle />
-                    {isAuthenticated && (
+                    {isMobile && !isMobileSearchActive && (
+                        <Button variant="ghost" size="icon" onClick={() => setIsMobileSearchActive(true)} className="rounded-full h-9 w-9">
+                            <Search className="h-[18px] w-[18px]" />
+                        </Button>
+                    )}
+                    {!isMobileSearchActive && <ThemeToggle />}
+                    {isAuthenticated && !isMobileSearchActive && (
                         <DropdownMenu open={notificationOpen} onOpenChange={setNotificationOpen}>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-muted transition-all hover:scale-105 h-9 w-9">
@@ -262,7 +331,7 @@ export const Header = () => {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     )}
-                    {isMobile && isAuthenticated && (
+                    {isMobile && isAuthenticated && !isMobileSearchActive && (
                         <Link to="/cart">
                             <Button variant="ghost" size="icon" className="relative h-9 w-9">
                                 <ShoppingCart className="h-[18px] w-[18px]" />
@@ -273,29 +342,31 @@ export const Header = () => {
                     <Link to="/upload" className="hidden md:block">
                         <Button className="rounded-full gap-2 px-5 h-9 text-sm"><PlusSquare className="h-4 w-4" />Post</Button>
                     </Link>
-                    {isAuthenticated ? (
-                        <div className="hidden md:block">
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="rounded-full w-auto px-1 md:px-2 gap-2">
-                                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 overflow-hidden shrink-0">
-                                            {user?.avatarUrl ? <img src={user.avatarUrl} className="h-full w-full object-cover" /> : <User className="h-5 w-5" />}
-                                        </div>
-                                        {(user?.role === 'super_admin' || user?.role === 'blogger' || user?.role === 'seller') && <VerifiedBadge size={14} />}
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="w-56">
-                                    <DropdownMenuLabel>Profil</DropdownMenuLabel>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem asChild><Link to="/profile"><User className="mr-2 h-4 w-4" />Profil</Link></DropdownMenuItem>
-                                    <DropdownMenuItem asChild><Link to="/settings"><Settings className="mr-2 h-4 w-4" />Sozlamalar</Link></DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem onClick={logout} className="text-destructive"><LogOut className="mr-2 h-4 w-4" />Chiqish</DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    ) : (
-                        <Link to="/auth"><Button variant="ghost" size="icon" className="rounded-full w-auto px-2 md:px-4 gap-2 font-bold"><User className="h-5 w-5" /><span className="hidden md:inline">Kirish</span></Button></Link>
+                    {!isMobileSearchActive && (
+                        isAuthenticated ? (
+                            <div className="hidden md:block">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="rounded-full w-auto px-1 md:px-2 gap-2">
+                                            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 overflow-hidden shrink-0">
+                                                {user?.avatarUrl ? <img src={user.avatarUrl} className="h-full w-full object-cover" /> : <User className="h-5 w-5" />}
+                                            </div>
+                                            {(user?.role === 'super_admin' || user?.role === 'blogger' || user?.role === 'seller') && <VerifiedBadge size={14} />}
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-56">
+                                        <DropdownMenuLabel>Profil</DropdownMenuLabel>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem asChild><Link to="/profile"><User className="mr-2 h-4 w-4" />Profil</Link></DropdownMenuItem>
+                                        <DropdownMenuItem asChild><Link to="/settings"><Settings className="mr-2 h-4 w-4" />Sozlamalar</Link></DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem onClick={logout} className="text-destructive"><LogOut className="mr-2 h-4 w-4" />Chiqish</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        ) : (
+                            <Link to="/auth"><Button variant="ghost" size="icon" className="rounded-full w-auto px-2 md:px-4 gap-2 font-bold"><User className="h-5 w-5" /><span className="hidden md:inline">Kirish</span></Button></Link>
+                        )
                     )}
                 </div>
             </div>
