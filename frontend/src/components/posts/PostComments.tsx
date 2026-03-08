@@ -278,36 +278,8 @@ export function PostComments({ postId }: PostCommentsProps) {
                 </h3>
             </div>
 
-            {/* Scrollable List Comments */}
-            <div className="flex-1 overflow-y-auto space-y-6 min-h-0 pr-2 scrollbar-thin scrollbar-thumb-border pb-24">
-                {isLoading ? (
-                    <div className="h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
-                        <Loader2 className="h-6 w-6 animate-spin" />
-                        <p className="text-xs">Yuklanmoqda...</p>
-                    </div>
-                ) : commentsTree?.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8 text-center">
-                        <p className="text-sm font-medium text-foreground">Hali izohlar yo'q</p>
-                        <p className="text-xs mt-1">Birinchi bo'lib izoh qoldiring!</p>
-                    </div>
-                ) : (
-                    commentsTree.map((comment: any) => (
-                        <CommentItem
-                            key={comment.id}
-                            comment={comment}
-                            onReply={(c) => setReplyingTo(c)}
-                            onLike={(id) => toggleLikeMutation.mutate(id)}
-                            onDelete={(id) => deleteCommentMutation.mutate(id)}
-                            currentUserId={user?.id}
-                            isReplying={replyingTo?.id === comment.id}
-                            replyForm={replyingTo?.id === comment.id ? <ReplyForm parentComment={comment} /> : null}
-                        />
-                    ))
-                )}
-            </div>
-
-            {/* Fixed Main Add Comment Form at Bottom (Instagram Style) */}
-            <div className="shrink-0 bg-background border-t border-border pt-4 pb-8 md:pb-4 px-0">
+            {/* Fixed Main Add Comment Form at Top (Instagram Style) */}
+            <div className="shrink-0 bg-background border-b border-border pb-6 pt-0 px-0">
                 <div className="flex items-center gap-3 bg-muted/50 rounded-full px-4 py-2 border border-border focus-within:border-primary/20">
                     <Avatar size="sm" className="shrink-0">
                         <AvatarImage src={user?.avatarUrl} />
@@ -345,6 +317,34 @@ export function PostComments({ postId }: PostCommentsProps) {
                         {addCommentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Post"}
                     </button>
                 </div>
+            </div>
+
+            {/* Scrollable List Comments */}
+            <div className="flex-1 overflow-y-auto space-y-6 min-h-0 pr-2 scrollbar-thin scrollbar-thumb-border pt-6 pb-4">
+                {isLoading ? (
+                    <div className="h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-6 w-6 animate-spin" />
+                        <p className="text-xs">Yuklanmoqda...</p>
+                    </div>
+                ) : commentsTree?.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8 text-center">
+                        <p className="text-sm font-medium text-foreground">Hali izohlar yo'q</p>
+                        <p className="text-xs mt-1">Birinchi bo'lib izoh qoldiring!</p>
+                    </div>
+                ) : (
+                    commentsTree.map((comment: any) => (
+                        <CommentItem
+                            key={comment.id}
+                            comment={comment}
+                            onReply={(c) => setReplyingTo(c)}
+                            onLike={(id) => toggleLikeMutation.mutate(id)}
+                            onDelete={(id) => deleteCommentMutation.mutate(id)}
+                            currentUserId={user?.id}
+                            isReplying={replyingTo?.id === comment.id}
+                            replyForm={replyingTo?.id === comment.id ? <ReplyForm parentComment={comment} /> : null}
+                        />
+                    ))
+                )}
             </div>
         </div>
     );

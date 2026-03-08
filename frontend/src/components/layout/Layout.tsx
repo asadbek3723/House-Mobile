@@ -7,7 +7,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { useSidebarStore } from "@/store/sidebarStore";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import GlobalStoryViewer from "@/components/stories/GlobalStoryViewer";
 import { AiChatBubble } from "@/components/ai-chat/AiChatBubble";
 import { AiChatWindow } from "@/components/ai-chat/AiChatWindow";
@@ -20,8 +20,9 @@ export const Layout = () => {
     const navigate = useNavigate();
     const isMobile = useIsMobile();
     const isReelsPage = location.pathname === "/reels";
-    const { isCollapsed, toggleCollapsed } = useSidebarStore();
+    const { isCollapsed, setCollapsed } = useSidebarStore();
     const isAiChatOpen = useAiChatStore((s) => s.isOpen);
+    const prevPathname = useRef(location.pathname);
 
     // Bottom Nav Routes Order for swiping
     const navRoutes = ["/", "/products", "/upload", "/reels", "/profile"];
@@ -63,12 +64,28 @@ export const Layout = () => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    // Force sidebar to icon-only on Reels page (Instagram style)
+    // Adaptive Sidebar logic based on routes
     useEffect(() => {
-        if (isReelsPage && !isCollapsed) {
-            toggleCollapsed();
+        const isPostDetail = location.pathname.startsWith("/post/");
+        const wasPostDetail = prevPathname.current.startsWith("/post/");
+        const isReels = location.pathname === "/reels";
+        const wasReels = prevPathname.current === "/reels";
+
+        const width = window.innerWidth;
+
+        // Transition logic
+        if ((isPostDetail && !wasPostDetail) || (isReels && !wasReels)) {
+            // Entering a video/detail page -> collapse
+            if (!isCollapsed) setCollapsed(true);
+        } else if ((!isPostDetail && wasPostDetail) || (!isReels && wasReels)) {
+            // Leaving a video/detail page -> return to default based on width
+            if (width >= 1312) {
+                if (isCollapsed) setCollapsed(false);
+            }
         }
-    }, [isReelsPage]);
+
+        prevPathname.current = location.pathname;
+    }, [location.pathname, isCollapsed, setCollapsed]);
 
     return (
         <div className="min-h-[100dvh] bg-background text-foreground">

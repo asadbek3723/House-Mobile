@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, Play, Share2, Loader2, ThumbsUp, ThumbsDown, Bookmark, Download, MoreHorizontal } from "lucide-react";
@@ -21,67 +21,101 @@ import {
 } from "@/components/ui/drawer";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Helmet } from "react-helmet-async";
+import { useSidebarStore } from "@/store/sidebarStore";
+import { YoutubeVideoPlayer } from "@/components/posts/YoutubeVideoPlayer";
 
-const RecommendedPosts = ({ otherPosts }: { otherPosts: PublicPost[] }) => {
+const RecommendedVideoItem = ({ p, isSidebar, t }: { p: PublicPost, isSidebar: boolean, t: any }) => {
+    const videoRef = useRef<HTMLVideoElement>(null);
+
+    const handleMouseEnter = () => {
+        if (videoRef.current) {
+            videoRef.current.play().catch(() => { });
+        }
+    };
+
+    const handleMouseLeave = () => {
+        if (videoRef.current) {
+            videoRef.current.pause();
+            videoRef.current.currentTime = 0;
+        }
+    };
+
+    return (
+        <Link
+            key={p.id}
+            to={`/post/${p.id}`}
+            className={cn(
+                "flex gap-3 group cursor-pointer",
+                isSidebar ? "flex-col xl:flex-row" : "flex-col md:flex-row"
+            )}
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            role="article"
+            aria-label={t("view_item", { item: p.content || "Post" })}
+        >
+            {/* Thumbnail - Full width on flex-col, fixed width on flex-row */}
+            <div className={cn(
+                "relative aspect-video bg-zinc-100 dark:bg-zinc-900 rounded-lg overflow-hidden ring-1 ring-border/50 shrink-0",
+                isSidebar ? "w-full xl:w-[168px]" : "w-full md:w-[168px]"
+            )}>
+                {p.mediaUrl ? (
+                    p.mediaType === 'video' ? (
+                        <video
+                            ref={videoRef}
+                            src={p.mediaUrl}
+                            className="w-full h-full object-cover"
+                            preload="metadata"
+                            muted
+                            playsInline
+                            aria-hidden="true"
+                        />
+                    ) : (
+                        <img
+                            src={p.mediaUrl}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            alt={p.content || "Post media"}
+                            loading="lazy"
+                            decoding="async"
+                        />
+                    )
+                ) : (
+                    <div className="w-full h-full flex items-center justify-center" aria-hidden="true">
+                        <Play className="h-6 w-6 text-zinc-300" />
+                    </div>
+                )}
+                {p.mediaType === 'video' && (
+                    <div className="absolute bottom-1 right-1 bg-black/80 text-[10px] text-white px-1 rounded font-bold" aria-label="Video davomiyligi">
+                        0:06
+                    </div>
+                )}
+            </div>
+            {/* Content - Below thumbnail on col, beside on row */}
+            <div className="flex-1 flex flex-col gap-1 min-w-0 pt-0 md:pt-0.5">
+                <h4 className="text-[14px] font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors text-foreground">
+                    {p.content}
+                </h4>
+                <div className="flex flex-col text-[12px] text-muted-foreground mt-0.5">
+                    <span className="flex items-center gap-1 hover:text-foreground transition-colors font-medium">
+                        {p.author?.fullName}
+                        <VerifiedBadge size={10} />
+                    </span>
+                    <div className="flex items-center gap-1 font-medium">
+                        <span>{p.views.toLocaleString()} {t("views_count")}</span>
+                        <span className="text-[8px] opacity-50" aria-hidden="true">•</span>
+                        <span>{new Date(p.created_at).toLocaleDateString()}</span>
+                    </div>
+                </div>
+            </div>
+        </Link>
+    );
+};
+
+const RecommendedPosts = ({ otherPosts, isSidebar = false }: { otherPosts: PublicPost[], isSidebar?: boolean }) => {
     const { t } = useTranslation();
     return (
         <div className="grid grid-cols-1 gap-4">
             {otherPosts.map((p) => (
-                <Link
-                    key={p.id}
-                    to={`/post/${p.id}`}
-                    className="flex flex-col md:flex-row gap-3 group cursor-pointer"
-                    role="article"
-                    aria-label={t("view_item", { item: p.content || "Post" })}
-                >
-                    {/* Thumbnail - Full width on mobile, fixed width on desktop */}
-                    <div className="relative aspect-video w-full md:w-[168px] md:shrink-0 bg-zinc-100 dark:bg-zinc-900 rounded-lg overflow-hidden ring-1 ring-border/50">
-                        {p.mediaUrl ? (
-                            p.mediaType === 'video' ? (
-                                <video
-                                    src={p.mediaUrl}
-                                    className="w-full h-full object-cover"
-                                    preload="metadata"
-                                    aria-hidden="true"
-                                />
-                            ) : (
-                                <img
-                                    src={p.mediaUrl}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                    alt={p.content || "Post media"}
-                                    loading="lazy"
-                                    decoding="async"
-                                />
-                            )
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center" aria-hidden="true">
-                                <Play className="h-6 w-6 text-zinc-300" />
-                            </div>
-                        )}
-                        {p.mediaType === 'video' && (
-                            <div className="absolute bottom-1 right-1 bg-black/80 text-[10px] text-white px-1 rounded font-bold" aria-label="Video davomiyligi">
-                                0:06
-                            </div>
-                        )}
-                    </div>
-                    {/* Content - Below thumbnail on mobile, beside on desktop */}
-                    <div className="flex-1 flex flex-col gap-1 min-w-0 pt-0 md:pt-0.5">
-                        <h4 className="text-[14px] font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors text-foreground">
-                            {p.content}
-                        </h4>
-                        <div className="flex flex-col text-[12px] text-muted-foreground mt-0.5">
-                            <span className="flex items-center gap-1 hover:text-foreground transition-colors font-medium">
-                                {p.author?.fullName}
-                                <VerifiedBadge size={10} />
-                            </span>
-                            <div className="flex items-center gap-1 font-medium">
-                                <span>{p.views.toLocaleString()} {t("views_count")}</span>
-                                <span className="text-[8px] opacity-50" aria-hidden="true">•</span>
-                                <span>{new Date(p.created_at).toLocaleDateString()}</span>
-                            </div>
-                        </div>
-                    </div>
-                </Link>
+                <RecommendedVideoItem key={p.id} p={p} isSidebar={isSidebar} t={t} />
             ))}
         </div>
     );
@@ -366,19 +400,19 @@ export default function PostDetail() {
             </header>
 
             <div className="w-full px-0 md:pl-4 md:pr-4 py-0 md:py-4">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                    {/* Main Content (Video/Post) - 9 slots on wide grid for larger player */}
-                    <div className="md:col-span-8 xl:col-span-9 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+                    {/* Main Content (Video/Post) - 8 slots on wide grid for better proportions */}
+                    <div className="md:col-span-8 xl:col-span-8 space-y-4">
                         {/* Media Section - Cinematic Black Background */}
-                        <div className="relative aspect-video bg-black w-full overflow-hidden md:rounded-xl shadow-2xl ring-1 ring-white/10 md:min-h-[60vh] lg:min-h-[70vh]">
+                        <div className="relative aspect-video bg-black w-full overflow-hidden md:rounded-xl shadow-2xl ring-1 ring-white/10 md:min-h-[50vh] lg:min-h-[60vh]">
                             {post.mediaUrl ? (
                                 post.mediaType === 'video' ? (
-                                    <video
+                                    <YoutubeVideoPlayer
                                         src={post.mediaUrl}
-                                        className="w-full h-full object-contain"
-                                        controls
-                                        autoPlay
                                         poster={post.mediaUrl + "#t=0.1"}
+                                        autoPlay={true}
+                                        className="w-full h-full"
+                                        chapters={post.chapters}
                                     />
                                 ) : (
                                     <img
@@ -520,7 +554,7 @@ export default function PostDetail() {
                             <div className="flex items-center gap-2 font-black mb-1.5 text-[13px] text-foreground">
                                 <span>{post.views.toLocaleString()} {t("views_count")}</span>
                                 <span className="text-muted-foreground">•</span>
-                                <span>{new Date(post.created_at).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                                <span>{new Date(post.created_at).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'long', year: 'numeric' }).replace(' г.', '')}</span>
                             </div>
 
                             <p className={cn(
@@ -583,7 +617,7 @@ export default function PostDetail() {
                     </div>
 
                     {/* Sidebar / Recommended Posts - Desktop (visible on lg and up) */}
-                    <div className="hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4">
+                    <div className="hidden lg:block lg:col-span-4 xl:col-span-4 space-y-4">
                         {/* Categories/Tabs - Desktop */}
                         <div className="flex overflow-x-auto gap-2 no-scrollbar py-2">
                             {[t('all'), t('source_house'), t('related')].map((tag, i) => (
@@ -602,7 +636,7 @@ export default function PostDetail() {
                             ))}
                         </div>
 
-                        <RecommendedPosts otherPosts={otherPosts} />
+                        <RecommendedPosts otherPosts={otherPosts} isSidebar={true} />
                     </div>
                 </div>
             </div>

@@ -204,9 +204,30 @@ export default function UploadProduct() {
     // News / Story state
     const [newsTitle, setNewsTitle] = useState("");
     const [newsContent, setNewsContent] = useState("");
+    const [newsChapters, setNewsChapters] = useState("");
     const [newsMedia, setNewsMedia] = useState<{ file: File; preview: string; type: 'image' | 'video' } | null>(null);
     const newsFileInputRef = useRef<HTMLInputElement>(null);
     const [isNewsSubmitting, setIsNewsSubmitting] = useState(false);
+
+    const parseChapters = (text: string) => {
+        const lines = text.split('\n');
+        const chapters: { title: string, time: number }[] = [];
+        // Support formats like "00:00 Title" or "0:00 Title" or "1:23:45 Title"
+        const timeRegex = /(?:(\d+):)?(\d+):(\d+)\s+(.+)/;
+        lines.forEach(line => {
+            const match = line.trim().match(timeRegex);
+            if (match) {
+                const hours = match[1] ? parseInt(match[1]) : 0;
+                const mins = parseInt(match[2]);
+                const secs = parseInt(match[3]);
+                chapters.push({
+                    time: hours * 3600 + mins * 60 + secs,
+                    title: match[4].trim()
+                });
+            }
+        });
+        return chapters.length > 0 ? chapters : undefined;
+    };
 
     const [storyCaption, setStoryCaption] = useState("");
     const [storyMedia, setStoryMedia] = useState<{ file: File; preview: string; type: 'image' | 'video' } | null>(null);
@@ -334,9 +355,16 @@ export default function UploadProduct() {
         setIsNewsSubmitting(true); setUploadProgress(0);
         try {
             const mediaUrl = await productService.uploadMedia(newsMedia.file, 'product-media', p => setUploadProgress(p), true);
-            await postService.createPost({ title: newsTitle, content: newsContent, mediaUrl, mediaType: newsMedia.type });
+            const chapters = parseChapters(newsChapters);
+            await postService.createPost({
+                title: newsTitle,
+                content: newsContent,
+                mediaUrl,
+                mediaType: newsMedia.type,
+                chapters
+            });
             toast.success("Yangilik joylandi!");
-            setNewsTitle(""); setNewsContent(""); setNewsMedia(null);
+            setNewsTitle(""); setNewsContent(""); setNewsChapters(""); setNewsMedia(null);
             navigate("/");
         } catch (err) { toast.error(handleError(err, 'CreatePost').message); }
         finally { setIsNewsSubmitting(false); }
@@ -912,6 +940,19 @@ export default function UploadProduct() {
                                             <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Tavsif *</Label>
                                             <Textarea placeholder="Nima yangiliklar?" value={newsContent} onChange={e => setNewsContent(e.target.value)}
                                                 className="min-h-[140px] resize-none rounded-xl bg-muted/10 border-border/50" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-center justify-between">
+                                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Video Boblari (ixtiyoriy)</Label>
+                                                <Badge variant="outline" className="text-[10px] font-normal">00:00 Kirish</Badge>
+                                            </div>
+                                            <Textarea
+                                                placeholder="00:00 Kirish&#10;01:30 Loyiha haqida&#10;05:45 Yakun..."
+                                                value={newsChapters}
+                                                onChange={e => setNewsChapters(e.target.value)}
+                                                className="min-h-[100px] resize-none rounded-xl bg-muted/10 border-border/50 font-mono text-xs"
+                                            />
+                                            <p className="text-[10px] text-muted-foreground italic">Har bir qatorni 'MM:SS Sarlavha' formatida kiriting</p>
                                         </div>
                                     </div>
 

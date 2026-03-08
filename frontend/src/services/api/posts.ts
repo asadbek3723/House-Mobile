@@ -22,6 +22,7 @@ export interface PublicPost {
         youtube?: string;
     };
     title?: string;
+    chapters?: { title: string, time: number }[];
 }
 
 export const postService = {
@@ -50,6 +51,7 @@ export const postService = {
             created_at: p.created_at,
             mediaUrl: p.media_url ?? undefined,
             mediaType: p.media_type ?? undefined,
+            chapters: (p as any).chapters ?? undefined,
             author: p.profiles ? {
                 id: p.profiles.id,
                 fullName: p.profiles.full_name ?? '',
@@ -85,6 +87,7 @@ export const postService = {
             created_at: p.created_at,
             mediaUrl: p.media_url ?? undefined,
             mediaType: p.media_type ?? undefined,
+            chapters: (p as any).chapters ?? undefined,
             author: p.profiles ? {
                 id: p.profiles.id,
                 fullName: p.profiles.full_name ?? '',
@@ -104,6 +107,7 @@ export const postService = {
         mediaUrl?: string;
         mediaType?: 'image' | 'video';
         category?: string;
+        chapters?: { title: string, time: number }[];
     }) => {
         const { data: userData } = await supabase.auth.getUser();
         if (!userData.user) throw new Error("Auth required");
@@ -119,7 +123,8 @@ export const postService = {
                 content: post.content,
                 media_url: post.mediaUrl,
                 media_type: post.mediaType,
-                category: post.category || 'general'
+                category: post.category || 'general',
+                chapters: post.chapters
             }])
             .select()
             .single();
@@ -178,6 +183,7 @@ export const postService = {
                     title: p.title ?? undefined,
                     mediaUrl: p.media_url ?? undefined,
                     mediaType: p.media_type ?? undefined,
+                    chapters: (p as any).chapters ?? undefined,
                     author: p.profiles ? {
                         id: p.profiles.id,
                         fullName: p.profiles.full_name ?? '',
@@ -197,7 +203,8 @@ export const postService = {
                 content: updates.content,
                 media_url: updates.mediaUrl,
                 media_type: updates.mediaType,
-                category: updates.category
+                category: updates.category,
+                chapters: updates.chapters
             })
             .eq('id', postId)
             .select()
