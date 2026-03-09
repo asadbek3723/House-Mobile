@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+// ─── Existing Types ───────────────────────────────────────────────────────────
+
 export interface BloggerEarning {
     id: string;
     source_type: string;
@@ -58,13 +60,75 @@ export interface ContentAnalytics {
     total_earnings: number;
 }
 
+// ─── New Types ────────────────────────────────────────────────────────────────
+
+export interface FollowerGrowthPoint {
+    date: string;
+    followers: number;
+    gained: number;
+}
+
+export interface AudienceGeoItem {
+    region: string;
+    percent: number;
+}
+
+export interface AudienceAgeItem {
+    group: string;
+    percent: number;
+    gender_m: number;
+    gender_f: number;
+}
+
+export interface BloggerCampaign {
+    id: string;
+    product_title: string;
+    product_thumbnail: string | null;
+    cpm: number;
+    views_collected: number;
+    earnings: number;
+    status: "active" | "completed";
+    started_at: string;
+}
+
+export interface WeeklyChartPoint {
+    date: string;
+    views: number;
+    likes: number;
+    earnings: number;
+}
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
 interface BloggerState {
-    // Stats
+    // Core stats
     totalViews: number;
     totalLikes: number;
     totalFollowers: number;
     totalEarnings: number;
     monthlyEarnings: number;
+
+    // Today stats (new)
+    todayViews: number;
+    todayFollowers: number;
+    todayEarnings: number;
+
+    // Engagement metrics (new)
+    engagementRate: number;   // percentage
+    avgCPM: number;           // UZS per 1000 views
+
+    // Follower growth (new)
+    followerGrowth: FollowerGrowthPoint[];
+
+    // Audience demographics (new)
+    audienceGeo: AudienceGeoItem[];
+    audienceAge: AudienceAgeItem[];
+
+    // Campaigns (new)
+    activeCampaigns: BloggerCampaign[];
+
+    // Weekly chart data (new)
+    weeklyChart: WeeklyChartPoint[];
 
     // Content
     content: ContentItem[];
@@ -84,7 +148,14 @@ interface BloggerState {
     monetizationLoading: boolean;
 
     // Actions
-    setStats: (stats: Partial<Pick<BloggerState, "totalViews" | "totalLikes" | "totalFollowers" | "totalEarnings" | "monthlyEarnings">>) => void;
+    setStats: (stats: Partial<Pick<BloggerState,
+        "totalViews" | "totalLikes" | "totalFollowers" | "totalEarnings" | "monthlyEarnings" |
+        "todayViews" | "todayFollowers" | "todayEarnings" | "engagementRate" | "avgCPM"
+    >>) => void;
+    setFollowerGrowth: (data: FollowerGrowthPoint[]) => void;
+    setAudienceDemographics: (geo: AudienceGeoItem[], age: AudienceAgeItem[]) => void;
+    setActiveCampaigns: (campaigns: BloggerCampaign[]) => void;
+    setWeeklyChart: (data: WeeklyChartPoint[]) => void;
     setContent: (content: ContentItem[]) => void;
     setContentLoading: (v: boolean) => void;
     setAnalytics: (a: ContentAnalytics | null) => void;
@@ -102,6 +173,16 @@ export const useBloggerStore = create<BloggerState>((set) => ({
     totalFollowers: 0,
     totalEarnings: 0,
     monthlyEarnings: 0,
+    todayViews: 0,
+    todayFollowers: 0,
+    todayEarnings: 0,
+    engagementRate: 0,
+    avgCPM: 0,
+    followerGrowth: [],
+    audienceGeo: [],
+    audienceAge: [],
+    activeCampaigns: [],
+    weeklyChart: [],
     content: [],
     contentLoading: false,
     analytics: null,
@@ -113,6 +194,10 @@ export const useBloggerStore = create<BloggerState>((set) => ({
     monetizationLoading: false,
 
     setStats: (stats) => set((s) => ({ ...s, ...stats })),
+    setFollowerGrowth: (followerGrowth) => set({ followerGrowth }),
+    setAudienceDemographics: (audienceGeo, audienceAge) => set({ audienceGeo, audienceAge }),
+    setActiveCampaigns: (activeCampaigns) => set({ activeCampaigns }),
+    setWeeklyChart: (weeklyChart) => set({ weeklyChart }),
     setContent: (content) => set({ content }),
     setContentLoading: (v) => set({ contentLoading: v }),
     setAnalytics: (analytics) => set({ analytics }),

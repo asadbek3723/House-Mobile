@@ -14,7 +14,7 @@ import {
     ArrowLeft, ArrowRight, Check, Upload, X, Film, ImageIcon,
     DollarSign, Package, FileText, Tag, Hash, Bot, Sparkles,
     Layers, AlertTriangle, Info, Loader2, Eye, Store, Star,
-    CheckCircle2, ChevronRight, Shield, Boxes
+    CheckCircle2, ChevronRight, Shield, Boxes, ChevronDown, ChevronUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +66,8 @@ const formSchema = z.object({
     category: z.string().min(1, "Kategoriya tanlang"),
     currency: z.string(),
     brand: z.string().optional(),
+    sku: z.string().optional(),
+    weight: z.string().optional(),
 });
 type FormData = z.infer<typeof formSchema>;
 
@@ -141,6 +143,7 @@ export default function SellerUpload() {
     const [step, setStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [priceDisplay, setPriceDisplay] = useState("");
+    const [showAdvanced, setShowAdvanced] = useState(false);
 
     // Product fields
     const [condition, setCondition] = useState<Condition>('new');
@@ -167,7 +170,7 @@ export default function SellerUpload() {
             });
             return { values: {}, errors: errs };
         },
-        defaultValues: { title: "", description: "", price: "", category: "", currency: "UZS", brand: "" },
+        defaultValues: { title: "", description: "", price: "", category: "", currency: "UZS", brand: "", sku: "", weight: "" },
     });
 
     const form = watch();
@@ -229,9 +232,15 @@ export default function SellerUpload() {
                 ...images.filter(i => i.file).map(i => ({ file: i.file as File, type: 'image' as const })),
                 ...(video?.file ? [{ file: video.file, type: 'video' as const }] : []),
             ];
+            const fullDescription = [
+                values.description.trim(),
+                values.sku ? `SKU: ${values.sku}` : '',
+                values.weight ? `Og'irligi: ${values.weight}` : ''
+            ].filter(Boolean).join('\n\n');
+
             await productService.createProduct({
                 title: values.title.trim(),
-                description: values.description.trim(),
+                description: fullDescription,
                 price: Number(values.price),
                 category: values.category,
                 currency: values.currency,
@@ -446,6 +455,41 @@ export default function SellerUpload() {
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Advanced Settings Toggle */}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    className="w-full h-12 rounded-xl text-muted-foreground hover:text-foreground flex items-center justify-between border border-dashed border-border/60 hover:border-border hover:bg-muted/10 transition-all font-semibold"
+                                    onClick={() => setShowAdvanced(!showAdvanced)}
+                                >
+                                    <span>Qo'shimcha sozlamalar (ixtiyoriy)</span>
+                                    {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                </Button>
+                                {showAdvanced && (
+                                    <div className="space-y-4 pt-4 border-t border-border animate-in slide-in-from-top-2 duration-300">
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="space-y-1.5">
+                                                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">SKU (Artikul)</Label>
+                                                <Input
+                                                    placeholder="Masalan: AP-IP16PM-256"
+                                                    value={form.sku || ""}
+                                                    onChange={e => setValue("sku", e.target.value)}
+                                                    className="h-11 rounded-xl"
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label className="text-xs font-bold text-muted-foreground uppercase tracking-wide">Og'irligi (kg)</Label>
+                                                <Input
+                                                    placeholder="Masalan: 0.25"
+                                                    value={form.weight || ""}
+                                                    onChange={e => setValue("weight", e.target.value)}
+                                                    className="h-11 rounded-xl"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
 

@@ -22,15 +22,19 @@ import {
     Calendar,
     ShieldCheck,
     RefreshCw,
+    LayoutList,
+    Kanban,
+    GripVertical,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { cn, formatPriceNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
     Select,
     SelectContent,
@@ -131,6 +135,9 @@ export default function SellerOrders() {
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
     const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+    const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
+    const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
+
     useEffect(() => {
         if (!user || (user.role !== 'blogger' && user.role !== 'super_admin' && user.role !== 'seller')) {
             navigate("/");
@@ -157,6 +164,55 @@ export default function SellerOrders() {
         });
         setFilteredOrders(filtered);
     }, [orders, searchQuery, statusFilter, sortOrder]);
+
+    const toggleSelectAll = () => {
+        if (selectedOrderIds.length === filteredOrders.length) {
+            setSelectedOrderIds([]);
+        } else {
+            setSelectedOrderIds(filteredOrders.map(o => o.id));
+        }
+    };
+
+    const toggleSelect = (id: string) => {
+        setSelectedOrderIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+    };
+
+    const bulkUpdateStatus = async (newStatus: OrderStatus) => {
+        if (selectedOrderIds.length === 0) return;
+        try {
+            setLoading(true);
+            const { error } = await supabase
+                .from('orders')
+                .update({ status: newStatus, updated_at: new Date().toISOString() })
+                .in('id', selectedOrderIds);
+            if (error) throw error;
+            toast.success(`${selectedOrderIds.length} ta buyurtma holati yangilandi: ${STATUS_CONFIG[newStatus].label}`);
+            setOrders(prev => prev.map(o => selectedOrderIds.includes(o.id) ? { ...o, status: newStatus } : o));
+            setSelectedOrderIds([]);
+        } catch {
+            toast.error("Ommaviy yangilashda xatolik");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDragStart = (e: React.DragEvent, orderId: string) => {
+        e.dataTransfer.setData("orderId", orderId);
+    };
+
+    const handleDragOver = (e: React.DragEvent) => {
+        e.preventDefault();
+    };
+
+    const handleDrop = (e: React.DragEvent, newStatus: OrderStatus) => {
+        e.preventDefault();
+        const orderId = e.dataTransfer.getData("orderId");
+        if (!orderId) return;
+        const order = orders.find(o => o.id === orderId);
+        if (order && order.status !== newStatus) {
+            updateOrderStatus(orderId, newStatus);
+        }
+    };
 
     const fetchOrders = useCallback(async () => {
         if (!user) return;
@@ -277,6 +333,26 @@ export default function SellerOrders() {
                         <p className="text-muted-foreground mt-1">Mahsulotlaringiz uchun kelgan barcha buyurtmalar</p>
                     </div>
                     <div className="flex items-center gap-3">
+                        <div className="bg-muted p-1 rounded-lg flex items-center mr-2">
+                            <Button
+                                variant={viewMode === 'table' ? 'default' : 'ghost'}
+                                size="sm"
+                                className="h-8 px-3 rounded-md shadow-none"
+                                onClick={() => setViewMode('table')}
+                            >
+                                <LayoutList className="h-4 w-4 mr-1.5" />
+                                Jadvalli
+                            </Button>
+                            <Button
+                                variant={viewMode === 'kanban' ? 'default' : 'ghost'}
+                                size="sm"
+                                className="h-8 px-3 rounded-md shadow-none"
+                                onClick={() => setViewMode('kanban')}
+                            >
+                                <Kanban className="h-4 w-4 mr-1.5" />
+                                Doska
+                            </Button>
+                        </div>
                         <Button variant="outline" size="icon" className="rounded-lg" onClick={fetchOrders} title="Yangilash">
                             <RefreshCw className="h-4 w-4" />
                         </Button>
@@ -349,117 +425,223 @@ export default function SellerOrders() {
                     </CardContent>
                 </Card>
 
-                {/* Table */}
-                <Card className="shadow-sm overflow-hidden">
-                    <CardContent className="p-0">
-                        {filteredOrders.length > 0 ? (
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="bg-muted/30 hover:bg-muted/30">
-                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Buyurtma</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Mijoz</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Mahsulotlar</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Summa</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Holat</TableHead>
-                                            <TableHead className="font-black text-[10px] uppercase tracking-widest">Sana</TableHead>
-                                            <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Amallar</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {filteredOrders.map((order) => {
-                                            const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.CREATED;
-                                            const StatusIcon = cfg.icon;
-                                            const transitions = SELLER_TRANSITIONS[order.status] || [];
+                {/* Bulk Actions Header (Table Mode) */}
+                {viewMode === 'table' && selectedOrderIds.length > 0 && (
+                    <div className="mb-4 p-4 bg-primary/10 border border-primary/20 rounded-xl flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <Badge className="bg-primary text-primary-foreground text-sm py-1">
+                                {selectedOrderIds.length} ta tanlandi
+                            </Badge>
+                            <span className="text-sm font-semibold text-foreground">Ommaviy amal:</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            {['PAID', 'ESCROW_HOLD', 'DELIVERED'].map((status) => (
+                                <Button
+                                    key={status}
+                                    size="sm"
+                                    variant="outline"
+                                    className={cn("text-xs font-bold", STATUS_CONFIG[status as OrderStatus].color)}
+                                    onClick={() => bulkUpdateStatus(status as OrderStatus)}
+                                >
+                                    {STATUS_CONFIG[status as OrderStatus].label}
+                                </Button>
+                            ))}
+                            <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setSelectedOrderIds([])}>
+                                Bekor qilish
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
+                {/* Main View Area */}
+                {viewMode === 'table' ? (
+                    <Card className="shadow-sm overflow-hidden">
+                        <CardContent className="p-0">
+                            {filteredOrders.length > 0 ? (
+                                <div className="overflow-x-auto">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow className="bg-muted/30 hover:bg-muted/30">
+                                                <TableHead className="w-12 text-center">
+                                                    <Checkbox
+                                                        checked={selectedOrderIds.length === filteredOrders.length && filteredOrders.length > 0}
+                                                        onCheckedChange={toggleSelectAll}
+                                                    />
+                                                </TableHead>
+                                                <TableHead className="font-black text-[10px] uppercase tracking-widest">Buyurtma</TableHead>
+                                                <TableHead className="font-black text-[10px] uppercase tracking-widest">Mijoz</TableHead>
+                                                <TableHead className="font-black text-[10px] uppercase tracking-widest">Mahsulotlar</TableHead>
+                                                <TableHead className="font-black text-[10px] uppercase tracking-widest">Summa</TableHead>
+                                                <TableHead className="font-black text-[10px] uppercase tracking-widest">Holat</TableHead>
+                                                <TableHead className="font-black text-[10px] uppercase tracking-widest">Sana</TableHead>
+                                                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Amallar</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {filteredOrders.map((order) => {
+                                                const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG.CREATED;
+                                                const StatusIcon = cfg.icon;
+                                                const transitions = SELLER_TRANSITIONS[order.status] || [];
+                                                return (
+                                                    <TableRow key={order.id} className="hover:bg-muted/30 transition-colors">
+                                                        <TableCell className="text-center">
+                                                            <Checkbox
+                                                                checked={selectedOrderIds.includes(order.id)}
+                                                                onCheckedChange={() => toggleSelect(order.id)}
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell className="font-mono text-sm font-bold text-primary">
+                                                            #{order.order_number}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <p className="font-semibold text-sm">{order.customer_name}</p>
+                                                            <p className="text-xs text-muted-foreground">{order.customer_phone}</p>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <div className="flex items-center gap-2 text-sm">
+                                                                <Package className="h-4 w-4 text-muted-foreground" />
+                                                                <span>{order.items?.length || 0} ta</span>
+                                                            </div>
+                                                        </TableCell>
+                                                        <TableCell className="font-bold">
+                                                            {formatPriceNumber(order.total_amount)}{' '}
+                                                            <span className="text-xs font-normal text-muted-foreground">{order.currency}</span>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Badge variant="outline" className={cn("gap-1.5 text-[11px]", cfg.color)}>
+                                                                <StatusIcon className="h-3 w-3" />
+                                                                {cfg.label}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="text-sm text-muted-foreground">
+                                                            {new Date(order.created_at).toLocaleDateString('uz-UZ')}
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <div className="flex items-center justify-end gap-1">
+                                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"
+                                                                    onClick={() => { setSelectedOrder(order); setDetailsDialogOpen(true); }}>
+                                                                    <Eye className="h-4 w-4" />
+                                                                </Button>
+                                                                {transitions.length > 0 && (
+                                                                    <DropdownMenu>
+                                                                        <DropdownMenuTrigger asChild>
+                                                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"
+                                                                                disabled={updatingId === order.id}>
+                                                                                {updatingId === order.id
+                                                                                    ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                                                    : <MoreVertical className="h-4 w-4" />}
+                                                                            </Button>
+                                                                        </DropdownMenuTrigger>
+                                                                        <DropdownMenuContent align="end" className="w-52">
+                                                                            <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                                                                                Holatni o'zgartirish
+                                                                            </DropdownMenuLabel>
+                                                                            <DropdownMenuSeparator />
+                                                                            {transitions.map((t) => {
+                                                                                const TIcon = t.icon;
+                                                                                return (
+                                                                                    <DropdownMenuItem key={t.next}
+                                                                                        onClick={() => updateOrderStatus(order.id, t.next)}
+                                                                                        className={cn("gap-2", t.color)}>
+                                                                                        <TIcon className="h-4 w-4" />
+                                                                                        {t.label}
+                                                                                    </DropdownMenuItem>
+                                                                                );
+                                                                            })}
+                                                                        </DropdownMenuContent>
+                                                                    </DropdownMenu>
+                                                                )}
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                );
+                                            })}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            ) : (
+                                <div className="text-center py-16">
+                                    <ShoppingBag className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-20" />
+                                    <h3 className="text-lg font-bold mb-2">Buyurtmalar topilmadi</h3>
+                                    <p className="text-sm text-muted-foreground mb-4">
+                                        {searchQuery || statusFilter !== 'all'
+                                            ? "Filtrga mos buyurtmalar yo'q"
+                                            : "Hozircha hech qanday buyurtma yo'q"}
+                                    </p>
+                                    {(searchQuery || statusFilter !== 'all') && (
+                                        <Button variant="outline" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }}>
+                                            Filterni tozalash
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                ) : (
+                    /* Kanban Board */
+                    <div className="flex overflow-x-auto pb-6 gap-4 min-h-[600px] items-start">
+                        {(['CREATED', 'PAID', 'ESCROW_HOLD', 'DELIVERED', 'CONFIRMED'] as OrderStatus[]).map((status) => {
+                            const columnOrders = filteredOrders.filter(o => o.status === status);
+                            const cfg = STATUS_CONFIG[status];
+                            const SIcon = cfg.icon;
+                            return (
+                                <div
+                                    key={status}
+                                    className="flex-shrink-0 w-80 bg-muted/40 rounded-xl border border-border flex flex-col pt-3 pb-2"
+                                    onDragOver={handleDragOver}
+                                    onDrop={(e) => handleDrop(e, status)}
+                                >
+                                    <div className="px-4 pb-3 flex items-center justify-between border-b border-border mb-3">
+                                        <div className="flex items-center gap-2">
+                                            <div className={cn("p-1.5 rounded-lg", cfg.color.split(' ')[0])}>
+                                                <SIcon className={cn("h-4 w-4", cfg.color.split(' ')[1])} />
+                                            </div>
+                                            <span className="font-bold text-sm text-foreground">{cfg.label}</span>
+                                        </div>
+                                        <Badge variant="outline" className="bg-background font-mono">{columnOrders.length}</Badge>
+                                    </div>
+                                    <div className="flex-1 px-3 space-y-3 overflow-y-auto max-h-[70vh]">
+                                        {columnOrders.map((order) => {
+                                            const itemsCount = order.items?.length || 0;
                                             return (
-                                                <TableRow key={order.id} className="hover:bg-muted/30 transition-colors">
-                                                    <TableCell className="font-mono text-sm font-bold text-primary">
-                                                        #{order.order_number}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <p className="font-semibold text-sm">{order.customer_name}</p>
-                                                        <p className="text-xs text-muted-foreground">{order.customer_phone}</p>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <div className="flex items-center gap-2 text-sm">
-                                                            <Package className="h-4 w-4 text-muted-foreground" />
-                                                            <span>{order.items?.length || 0} ta</span>
+                                                <Card
+                                                    key={order.id}
+                                                    draggable
+                                                    onDragStart={(e) => handleDragStart(e, order.id)}
+                                                    className="cursor-grab active:cursor-grabbing border hover:border-primary/50 hover:shadow-md transition-all pt-1 bg-card"
+                                                    onClick={() => { setSelectedOrder(order); setDetailsDialogOpen(true); }}
+                                                >
+                                                    <CardContent className="p-3">
+                                                        <div className="flex items-start justify-between mb-2 gap-2">
+                                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                                <GripVertical className="h-4 w-4 text-muted-foreground/40 shrink-0 cursor-grab" />
+                                                                <span className="font-mono text-xs font-bold text-primary truncate">#{order.order_number}</span>
+                                                            </div>
+                                                            <span className="text-[10px] text-muted-foreground whitespace-nowrap">{new Date(order.created_at).toLocaleDateString('uz-UZ')}</span>
                                                         </div>
-                                                    </TableCell>
-                                                    <TableCell className="font-bold">
-                                                        {formatPriceNumber(order.total_amount)}{' '}
-                                                        <span className="text-xs font-normal text-muted-foreground">{order.currency}</span>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Badge variant="outline" className={cn("gap-1.5 text-[11px]", cfg.color)}>
-                                                            <StatusIcon className="h-3 w-3" />
-                                                            {cfg.label}
-                                                        </Badge>
-                                                    </TableCell>
-                                                    <TableCell className="text-sm text-muted-foreground">
-                                                        {new Date(order.created_at).toLocaleDateString('uz-UZ')}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        <div className="flex items-center justify-end gap-1">
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"
-                                                                onClick={() => { setSelectedOrder(order); setDetailsDialogOpen(true); }}>
-                                                                <Eye className="h-4 w-4" />
-                                                            </Button>
-                                                            {transitions.length > 0 && (
-                                                                <DropdownMenu>
-                                                                    <DropdownMenuTrigger asChild>
-                                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg"
-                                                                            disabled={updatingId === order.id}>
-                                                                            {updatingId === order.id
-                                                                                ? <Loader2 className="h-4 w-4 animate-spin" />
-                                                                                : <MoreVertical className="h-4 w-4" />}
-                                                                        </Button>
-                                                                    </DropdownMenuTrigger>
-                                                                    <DropdownMenuContent align="end" className="w-52">
-                                                                        <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-muted-foreground">
-                                                                            Holatni o'zgartirish
-                                                                        </DropdownMenuLabel>
-                                                                        <DropdownMenuSeparator />
-                                                                        {transitions.map((t) => {
-                                                                            const TIcon = t.icon;
-                                                                            return (
-                                                                                <DropdownMenuItem key={t.next}
-                                                                                    onClick={() => updateOrderStatus(order.id, t.next)}
-                                                                                    className={cn("gap-2", t.color)}>
-                                                                                    <TIcon className="h-4 w-4" />
-                                                                                    {t.label}
-                                                                                </DropdownMenuItem>
-                                                                            );
-                                                                        })}
-                                                                    </DropdownMenuContent>
-                                                                </DropdownMenu>
-                                                            )}
+                                                        <div className="mb-3">
+                                                            <p className="font-semibold text-sm truncate">{order.customer_name}</p>
+                                                            <p className="text-xs text-muted-foreground">{order.customer_phone}</p>
                                                         </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            );
+                                                        <div className="flex items-center justify-between border-t border-border pt-2">
+                                                            <span className="text-xs text-muted-foreground flex items-center gap-1"><Package className="h-3 w-3" /> {itemsCount} ta tovar</span>
+                                                            <span className="text-sm font-bold">{formatPriceNumber(order.total_amount)} <span className="text-[10px] font-normal text-muted-foreground">{order.currency}</span></span>
+                                                        </div>
+                                                    </CardContent>
+                                                </Card>
+                                            )
                                         })}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        ) : (
-                            <div className="text-center py-16">
-                                <ShoppingBag className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-20" />
-                                <h3 className="text-lg font-bold mb-2">Buyurtmalar topilmadi</h3>
-                                <p className="text-sm text-muted-foreground mb-4">
-                                    {searchQuery || statusFilter !== 'all'
-                                        ? "Filtrga mos buyurtmalar yo'q"
-                                        : "Hozircha hech qanday buyurtma yo'q"}
-                                </p>
-                                {(searchQuery || statusFilter !== 'all') && (
-                                    <Button variant="outline" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }}>
-                                        Filterni tozalash
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
+                                        {columnOrders.length === 0 && (
+                                            <div className="h-24 border-2 border-dashed border-border rounded-xl flex items-center justify-center text-muted-foreground/50 text-xs font-semibold p-4 text-center">
+                                                Buyurtmani shu erga olib keling (Drag & Drop)
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+                )}
             </div>
 
             {/* Details Dialog */}

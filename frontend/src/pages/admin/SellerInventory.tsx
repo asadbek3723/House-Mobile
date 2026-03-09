@@ -21,6 +21,8 @@ import {
     PackageCheck,
     TrendingUp,
     TrendingDown,
+    Save,
+    X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -87,6 +89,7 @@ interface Product {
     created_at: string;
     updated_at: string;
     media?: { url: string }[];
+    stock_count?: number | null;
 }
 
 interface ProductWithSales extends Product {
@@ -109,6 +112,10 @@ export default function SellerInventory() {
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [categories, setCategories] = useState<string[]>([]);
+
+    // Inline stock editing state
+    const [editingStockId, setEditingStockId] = useState<string | null>(null);
+    const [editStockValue, setEditStockValue] = useState<string>("");
 
     // Stats
     const [stats, setStats] = useState({
@@ -239,19 +246,53 @@ export default function SellerInventory() {
         setFilteredProducts(filtered);
     };
 
-    const toggleProductStock = async (productId: string, currentStatus: boolean) => {
+    const toggleProductStock = async (productId: string, currentStatus: boolean, newStockCount?: number | null) => {
         try {
+            const updates: any = { in_stock: !currentStatus, updated_at: new Date().toISOString() };
+            if (newStockCount !== undefined) {
+                updates.stock_count = newStockCount;
+            }
+            if (!currentStatus === false) { // toggling to out_of_stock
+                updates.stock_count = 0;
+            }
+
             const { error } = await supabase
                 .from('products')
-                .update({ in_stock: !currentStatus, updated_at: new Date().toISOString() })
+                .update(updates)
                 .eq('id', productId);
 
             if (error) throw error;
 
-            toast.success(currentStatus ? "Mahsulot mavjud emas deb belgilandi" : "Mahsulot mavjud deb belgilandi");
+            toast.success(currentStatus && newStockCount === undefined ? "Mahsulot mavjud emas deb belgilandi" : "Stok saqlandi");
             fetchProducts();
         } catch (error) {
             console.error("Error toggling stock:", error);
+            toast.error("Xatolik yuz berdi");
+        }
+    };
+
+    const saveInlineStock = async (product: ProductWithSales) => {
+        try {
+            const num = parseInt(editStockValue);
+            if (isNaN(num) || num < 0) {
+                toast.error("Noto'g'ri son kiritildi");
+                return;
+            }
+            const { error } = await supabase
+                .from('products')
+                .update({
+                    stock_count: num,
+                    in_stock: num > 0,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', product.id);
+
+            if (error) throw error;
+
+            toast.success("Stok yangilandi");
+            setEditingStockId(null);
+            fetchProducts();
+        } catch (err) {
             toast.error("Xatolik yuz berdi");
         }
     };
@@ -506,22 +547,52 @@ export default function SellerInventory() {
                                                     )}
                                                 </TableCell>
                                                 <TableCell>
-                                                    <div className="flex items-center gap-2">
-                                                        <Switch
-                                                            checked={product.in_stock}
-                                                            onCheckedChange={() => toggleProductStock(product.id, product.in_stock)}
-                                                        />
-                                                        <span className="text-xs font-semibold">
-                                                            {product.in_stock ? (
-                                                                <Badge variant="outline" className="border-emerald-500/50 text-emerald-600 bg-emerald-500/10">
-                                                                    Mavjud
-                                                                </Badge>
+                                                    <div className="flex flex-col gap-2 relative">
+                                                        <div className="flex items-center gap-2">
+                                                            <Switch
+                                                                checked={product.in_stock}
+                                                                onCheckedChange={() => toggleProductStock(product.id, product.in_stock)}
+                                                            />
+                                                            <span className="text-xs font-semibold">
+                                                                {product.in_stock ? (
+                                                                    <Badge variant="outline" className="border-emerald-500/50 text-emerald-600 bg-emerald-500/10">
+                                                                        Mavjud
+                                                                    </Badge>
+                                                                ) : (
+                                                                    <Badge variant="outline" className="border-red-500/50 text-red-600 bg-red-500/10">
+                                                                        Tugagan
+                                                                    </Badge>
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex items-center gap-1 mt-1">
+                                                            {editingStockId === product.id ? (
+                                                                <div className="flex items-center gap-1">
+                                                                    <Input
+                                                                        type="number"
+                                                                        min="0"
+                                                                        value={editStockValue}
+                                                                        onChange={(e) => setEditStockValue(e.target.value)}
+                                                                        className="h-7 w-16 text-xs px-2 py-0 border-primary"
+                                                                        autoFocus
+                                                                    />
+                                                                    <Button size="icon" variant="ghost" className="h-6 w-6 text-emerald-500 hover:text-emerald-600 hover:bg-emerald-500/10" onClick={() => saveInlineStock(product)}>
+                                                                        <Save className="h-3 w-3" />
+                                                                    </Button>
+                                                                    <Button size="icon" variant="ghost" className="h-6 w-6 text-muted-foreground hover:text-red-500" onClick={() => setEditingStockId(null)}>
+                                                                        <X className="h-3 w-3" />
+                                                                    </Button>
+                                                                </div>
                                                             ) : (
-                                                                <Badge variant="outline" className="border-red-500/50 text-red-600 bg-red-500/10">
-                                                                    Tugagan
-                                                                </Badge>
+                                                                <button
+                                                                    onClick={() => { setEditingStockId(product.id); setEditStockValue(product.stock_count?.toString() || "0"); }}
+                                                                    className="text-[10px] text-muted-foreground hover:text-primary flex items-center gap-1 px-1 py-0.5 rounded transition-colors hover:bg-muted font-medium"
+                                                                >
+                                                                    <Edit className="h-2.5 w-2.5" />
+                                                                    {product.stock_count != null ? `${product.stock_count} ta qolgan` : 'Soni kiritilmagan'}
+                                                                </button>
                                                             )}
-                                                        </span>
+                                                        </div>
                                                     </div>
                                                 </TableCell>
                                                 <TableCell className="text-right">

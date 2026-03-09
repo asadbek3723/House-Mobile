@@ -9,6 +9,7 @@ import {
     Sparkles,
     TrendingUp,
     FileText,
+    Users,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -29,6 +30,7 @@ const menuGroups = [
         name: "TAHLIL",
         items: [
             { icon: BarChart3, label: "Analitika", path: "/blogger/analytics" },
+            { icon: Users, label: "Auditoriya", path: "/blogger/audience" },
             { icon: DollarSign, label: "Daromad", path: "/blogger/earnings" },
         ]
     },

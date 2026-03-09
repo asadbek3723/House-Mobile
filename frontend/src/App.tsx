@@ -30,6 +30,7 @@ const BloggerDashboard = lazy(() => import("./pages/blogger/BloggerDashboard"));
 const BloggerContent = lazy(() => import("./pages/blogger/BloggerContent"));
 const BloggerAnalytics = lazy(() => import("./pages/blogger/BloggerAnalytics"));
 const BloggerEarnings = lazy(() => import("./pages/blogger/BloggerEarnings"));
+const BloggerAudience = lazy(() => import("./pages/blogger/BloggerAudience"));
 const BloggerSettings = lazy(() => import("./pages/blogger/BloggerSettings"));
 
 // Lazy load pages for code splitting
@@ -73,6 +74,7 @@ const SellerDashboard = lazy(() => import("./pages/admin/SellerDashboard"));
 const SellerOrders = lazy(() => import("./pages/admin/SellerOrders"));
 const SellerInventory = lazy(() => import("./pages/admin/SellerInventory"));
 const SellerFinancial = lazy(() => import("./pages/admin/SellerFinancial"));
+const SellerCampaigns = lazy(() => import("./pages/admin/SellerCampaigns"));
 const SellerReviews = lazy(() => import("./pages/admin/SellerReviews"));
 const SellerPromotions = lazy(() => import("./pages/admin/SellerPromotions"));
 const SellerSettings = lazy(() => import("./pages/admin/SellerSettings"));
@@ -253,6 +255,7 @@ const AppContent = () => {
             <Route index element={<BloggerDashboard />} />
             <Route path="content" element={<BloggerContent />} />
             <Route path="analytics" element={<BloggerAnalytics />} />
+            <Route path="audience" element={<BloggerAudience />} />
             <Route path="earnings" element={<BloggerEarnings />} />
             <Route path="settings" element={<BloggerSettings />} />
           </Route>
@@ -270,6 +273,7 @@ const AppContent = () => {
             <Route path="financial" element={<SellerFinancial />} />
             <Route path="reviews" element={<SellerReviews />} />
             <Route path="promotions" element={<SellerPromotions />} />
+            <Route path="campaigns" element={<SellerCampaigns />} />
             <Route path="analytics" element={<SellerAnalytics />} />
             <Route path="settings" element={<SellerSettings />} />
             <Route path="upload" element={<SellerUpload />} />

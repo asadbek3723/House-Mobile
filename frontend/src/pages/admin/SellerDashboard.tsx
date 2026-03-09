@@ -25,7 +25,10 @@ import {
     RefreshCw,
     Plus,
     Settings,
-    Bell,
+    Star,
+    BarChart3,
+    Megaphone,
+    Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
@@ -106,6 +109,9 @@ export default function SellerDashboard() {
     const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d'>('7d');
     const [trend, setTrend] = useState({ percentage: 0, isPositive: true });
 
+    // Low stock mock logic (since we only have in_stock boolean currently)
+    const [outOfStockCount, setOutOfStockCount] = useState(0);
+
     useEffect(() => {
         if (!user || (user.role !== 'blogger' && user.role !== 'super_admin' && user.role !== 'seller')) {
             navigate("/");
@@ -134,6 +140,9 @@ export default function SellerDashboard() {
             const productIds = products?.map(p => p.id) || [];
             const totalViews = products?.reduce((a, p) => a + (p.views || 0), 0) || 0;
             const activeProducts = products?.filter(p => p.in_stock).length || 0;
+            const outOfStock = products?.filter(p => !p.in_stock).length || 0;
+
+            setOutOfStockCount(outOfStock);
 
             if (productIds.length === 0) {
                 setStats(s => ({ ...s, totalViews, activeProducts }));
@@ -288,6 +297,101 @@ export default function SellerDashboard() {
                     </TabsList>
                 </Tabs>
 
+                {/* ── Action Center & AI Insights ── */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6">
+                    {/* Action Center */}
+                    <Card className="shadow-sm border-blue-500/20 bg-gradient-to-br from-blue-500/5 to-transparent relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none" />
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base font-bold flex items-center gap-2">
+                                <Zap className="h-5 w-5 text-blue-500" />
+                                Tezkor Vazifalar (Action Center)
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3 relative z-10">
+                            {stats.pendingOrders > 0 ? (
+                                <div className="flex items-center justify-between p-3 rounded-xl bg-background border border-border">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-8 w-8 rounded-full bg-amber-500/10 flex items-center justify-center">
+                                            <Package className="h-4 w-4 text-amber-500" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold text-foreground">{stats.pendingOrders} ta buyurtma jo'natilishi kutmoqda</p>
+                                            <p className="text-xs text-muted-foreground">Mijozlar buyurtmani kutyapti</p>
+                                        </div>
+                                    </div>
+                                    <Button size="sm" onClick={() => navigate('/seller/orders')} className="rounded-lg">
+                                        Bajarish
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="flex items-center gap-3 p-3 rounded-xl bg-background border border-border opacity-70">
+                                    <div className="h-8 w-8 rounded-full bg-emerald-500/10 flex items-center justify-center">
+                                        <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                                    </div>
+                                    <p className="text-sm font-semibold text-foreground">Barcha buyurtmalar jo'natilgan</p>
+                                </div>
+                            )}
+
+                            {outOfStockCount > 0 && (
+                                <div className="flex items-center justify-between p-3 rounded-xl bg-background border border-border">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-8 w-8 rounded-full bg-red-500/10 flex items-center justify-center">
+                                            <AlertCircle className="h-4 w-4 text-red-500" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-bold text-foreground">{outOfStockCount} ta tovar zaxirasi tugagan</p>
+                                            <p className="text-xs text-muted-foreground">Savdo to'xtab qolmasligi uchun yangilang</p>
+                                        </div>
+                                    </div>
+                                    <Button size="sm" variant="outline" onClick={() => navigate('/seller/inventory')} className="rounded-lg">
+                                        Ko'rish
+                                    </Button>
+                                </div>
+                            )}
+
+                            {stats.pendingOrders === 0 && outOfStockCount === 0 && (
+                                <p className="text-xs text-muted-foreground mt-2">Sizda hozircha tezkor vazifalar yo'q. Dam olishingiz mumkin! ☕</p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/* AI Insights */}
+                    <Card className="shadow-sm border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-transparent relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 blur-3xl rounded-full -mr-16 -mt-16 pointer-events-none" />
+                        <CardHeader className="pb-2">
+                            <CardTitle className="text-base font-bold flex items-center gap-2">
+                                <Lightbulb className="h-5 w-5 text-purple-500" />
+                                Sun'iy Intellekt Maslahati
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="relative z-10">
+                            <div className="p-4 rounded-xl bg-background border border-border">
+                                {stats.activeProducts === 0 ? (
+                                    <p className="text-sm">Do'koningizda hali tovar yo'q. Birinchi tovaringizni qo'shing va savdoni boshlang!</p>
+                                ) : stats.totalViews === 0 ? (
+                                    <p className="text-sm">Tovarlaringiz ko'rilmayapti. Sarlavha va rasmlarni jozibali qilib o'zgartirib ko'ring yoki Aksiyada ishtirok eting.</p>
+                                ) : stats.conversionRate < 1 ? (
+                                    <div>
+                                        <p className="text-sm font-semibold mb-1">Tovarlaringiz ko'p ko'rilyapti, lekin savdo past ({stats.conversionRate.toFixed(1)}%).</p>
+                                        <p className="text-xs text-muted-foreground">Maslahat: Raqobatchilar narxlarini tekshiring. Narxlarni 5% tushirib ko'rsangiz, konversiya (buyurtmalar) 3 barobarigacha oshishi mumkin.</p>
+                                    </div>
+                                ) : trend.percentage > 10 && trend.isPositive ? (
+                                    <div>
+                                        <p className="text-sm font-semibold mb-1">Tabriklaymiz! Savdo hajmingiz o'smoqda (+{trend.percentage.toFixed(0)}%).</p>
+                                        <p className="text-xs text-muted-foreground">Maslahat: Hozirgi o'sish sur'atidan foydalanib, Bloggerlar bilan "Affiliate" (Hamkorlik) kampaniyasini ishga tushirsangiz savdoni yanada tezlashtirasiz.</p>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <p className="text-sm font-semibold mb-1">Savdo barqaror ketmoqda.</p>
+                                        <p className="text-xs text-muted-foreground">Kengroq auditoriyani jalb qilish uchun yangi va trenddagi turkumlarga oid tovarlarni ro'yxatdan o'tkazing.</p>
+                                    </div>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
                 {/* ── KPI Cards ── */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
                     {kpiCards.map((card) => {
@@ -410,6 +514,7 @@ export default function SellerDashboard() {
                         { label: 'Buyurtmalar', icon: ShoppingBag, path: '/seller/orders', color: 'blue', badge: stats.pendingOrders > 0 ? stats.pendingOrders : null },
                         { label: 'Inventar', icon: Package, path: '/seller/inventory', color: 'purple', badge: null },
                         { label: 'Moliya', icon: DollarSign, path: '/seller/financial', color: 'emerald', badge: null },
+                        { label: 'Hamkorlik', icon: Megaphone, path: '/seller/campaigns', color: 'orange', badge: "Yangi" },
                         { label: 'Analitika', icon: BarChart3, path: '/seller/analytics', color: 'amber', badge: null },
                         { label: 'Sharhlar', icon: Star, path: '/seller/reviews', color: 'yellow', badge: null },
                         { label: 'Sozlamalar', icon: Settings, path: '/seller/settings', color: 'zinc', badge: null },
@@ -425,6 +530,7 @@ export default function SellerDashboard() {
                                     item.color === 'blue' && "bg-blue-500/10 text-blue-500",
                                     item.color === 'purple' && "bg-purple-500/10 text-purple-500",
                                     item.color === 'emerald' && "bg-emerald-500/10 text-emerald-500",
+                                    item.color === 'orange' && "bg-orange-500/10 text-orange-500",
                                     item.color === 'amber' && "bg-amber-500/10 text-amber-500",
                                     item.color === 'yellow' && "bg-yellow-500/10 text-yellow-500",
                                     item.color === 'zinc' && "bg-zinc-500/10 text-zinc-500",

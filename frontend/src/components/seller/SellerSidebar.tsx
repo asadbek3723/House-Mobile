@@ -12,7 +12,8 @@ import {
     BarChart3,
     Upload,
     TrendingUp,
-    ExternalLink
+    ExternalLink,
+    Megaphone
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ const menuGroups = [
     {
         name: "MARKETING",
         items: [
+            { icon: Megaphone, label: "Hamkorlik", path: "/seller/campaigns", badge: "Yangi" },
             { icon: Gift, label: "Aksiyalar", path: "/seller/promotions" },
             { icon: BarChart3, label: "Analitika", path: "/seller/analytics" },
             { icon: Star, label: "Sharhlar", path: "/seller/reviews" },

@@ -13,6 +13,9 @@ import {
     AlertCircle,
     Info,
     Percent,
+    ArrowUpRight,
+    ArrowDownRight,
+    CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
@@ -54,6 +57,8 @@ import {
     CartesianGrid,
     Tooltip,
     ResponsiveContainer,
+    LineChart,
+    Line,
 } from 'recharts';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -365,106 +370,143 @@ export default function SellerFinancial() {
                 </Alert>
 
                 {/* Main Stats Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-                    <Card className="border-l-4 border-l-emerald-500 shadow-lg col-span-1 sm:col-span-2 lg:col-span-1">
-                        <CardHeader>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    {/* Available Balance */}
+                    <Card className="border-l-4 border-l-emerald-500 shadow-lg relative overflow-hidden group">
+                        <div className="absolute right-0 top-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-emerald-500/10 blur-2xl group-hover:bg-emerald-500/20 transition-all opacity-50" />
+                        <CardHeader className="pb-2">
                             <div className="flex items-center justify-between">
-                                <div className="h-12 w-12 rounded-xl bg-emerald-500/10 flex items-center justify-center">
-                                    <Wallet className="h-6 w-6 text-emerald-500" />
+                                <div className="flex items-center gap-2">
+                                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 flex items-center justify-center">
+                                        <Wallet className="h-5 w-5 text-emerald-500" />
+                                    </div>
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Yechishga tayyor</h3>
                                 </div>
                                 <Button
                                     size="sm"
-                                    className="rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-700"
+                                    className="rounded-lg font-bold bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20 shadow-lg"
                                     onClick={() => setWithdrawDialogOpen(true)}
                                     disabled={stats.availableBalance <= 0}
                                 >
-                                    <DollarSign className="mr-1 h-4 w-4" />
-                                    Chiqarish
+                                    <DollarSign className="mr-1 h-3.5 w-3.5" />
+                                    Pul yechish
                                 </Button>
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <h3 className="text-3xl font-black mb-1">
-                                {formatPriceNumber(stats.availableBalance)} <span className="text-base font-normal text-muted-foreground">UZS</span>
+                            <h3 className="text-3xl font-black mb-2 text-foreground tracking-tight">
+                                {formatPriceNumber(stats.availableBalance)} <span className="text-sm font-semibold text-muted-foreground">UZS</span>
                             </h3>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Mavjud balans</p>
-                            <Progress value={(stats.availableBalance / (stats.totalEarnings || 1)) * 100} className="h-2" />
-                            <p className="text-xs text-muted-foreground mt-2">
-                                {formatPriceNumber(stats.pendingBalance)} UZS kutilmoqda
-                            </p>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <span className="bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                    <Clock className="h-3 w-3" /> {formatPriceNumber(stats.pendingBalance)} UZS
+                                </span>
+                                <span>kutilmoqda</span>
+                            </div>
                         </CardContent>
                     </Card>
 
-                    <Card className="border-l-4 border-l-blue-500 shadow-lg">
-                        <CardHeader className="pb-3">
-                            <div className="flex items-center justify-between">
-                                <div className="h-12 w-12 rounded-xl bg-blue-500/10 flex items-center justify-center">
-                                    <TrendingUp className="h-6 w-6 text-blue-500" />
+                    {/* P&L Breakdown */}
+                    <Card className="shadow-lg relative overflow-hidden group">
+                        <div className="absolute right-0 top-0 -mr-8 -mt-8 w-32 h-32 rounded-full bg-blue-500/10 blur-2xl group-hover:bg-blue-500/20 transition-all opacity-50" />
+                        <CardHeader className="pb-2">
+                            <div className="flex items-center gap-2">
+                                <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                                    <CreditCard className="h-5 w-5 text-blue-500" />
                                 </div>
-                                <Badge variant="outline" className="border-blue-500/50 text-blue-600 bg-blue-500/10">
-                                    Oy
-                                </Badge>
+                                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Foyda va Zarar (P&L)</h3>
                             </div>
                         </CardHeader>
                         <CardContent>
-                            <h3 className="text-3xl font-black mb-1">
-                                {formatPriceNumber(stats.thisMonthEarnings)} <span className="text-base font-normal text-muted-foreground">UZS</span>
-                            </h3>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bu oy daromadi</p>
+                            <div className="space-y-2 mt-1">
+                                <div className="flex justify-between items-center text-sm font-medium">
+                                    <span className="text-muted-foreground flex items-center gap-1.5"><ArrowUpRight className="h-3.5 w-3.5 text-emerald-500" /> Jami savdo:</span>
+                                    <span>{formatPriceNumber(stats.totalEarnings)} UZS</span>
+                                </div>
+                                <div className="flex justify-between items-center text-sm font-medium">
+                                    <span className="text-muted-foreground flex items-center gap-1.5"><ArrowDownRight className="h-3.5 w-3.5 text-red-500" /> Komissiya ({PLATFORM_COMMISSION_RATE * 100}%):</span>
+                                    <span className="text-red-500">-{formatPriceNumber(stats.totalCommission)} UZS</span>
+                                </div>
+                                <div className="h-px w-full bg-border my-1" />
+                                <div className="flex justify-between items-center text-sm font-black">
+                                    <span>Sof daromad:</span>
+                                    <span className="text-primary">{formatPriceNumber(stats.totalEarnings - stats.totalCommission)} UZS</span>
+                                </div>
+                            </div>
                         </CardContent>
                     </Card>
 
-                    <Card className="border-l-4 border-l-purple-500 shadow-lg">
-                        <CardHeader className="pb-3">
+                    {/* Monthly Income Sparkline */}
+                    <Card className="shadow-lg relative overflow-hidden group border-l-4 border-l-purple-500">
+                        <div className="absolute left-0 bottom-0 -ml-8 -mb-8 w-32 h-32 rounded-full bg-purple-500/10 blur-2xl group-hover:bg-purple-500/20 transition-all opacity-50" />
+                        <CardHeader className="pb-0">
                             <div className="flex items-center justify-between">
-                                <div className="h-12 w-12 rounded-xl bg-purple-500/10 flex items-center justify-center">
-                                    <DollarSign className="h-6 w-6 text-purple-500" />
+                                <div className="flex items-center gap-2">
+                                    <div className="h-10 w-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+                                        <TrendingUp className="h-5 w-5 text-purple-500" />
+                                    </div>
+                                    <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">30 kunlik trend</h3>
                                 </div>
                             </div>
                         </CardHeader>
-                        <CardContent>
-                            <h3 className="text-3xl font-black mb-1">
-                                {formatPriceNumber(stats.totalEarnings)} <span className="text-base font-normal text-muted-foreground">UZS</span>
+                        <CardContent className="pt-2 pb-4">
+                            <h3 className="text-2xl font-black mb-1 text-foreground tracking-tight">
+                                {formatPriceNumber(stats.thisMonthEarnings)} <span className="text-xs font-semibold text-muted-foreground">UZS</span>
                             </h3>
-                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Jami daromad</p>
+                            <div className="h-[40px] w-full mt-2 -ml-2">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <LineChart data={earningsData.slice(-30)}>
+                                        <Line type="monotone" dataKey="earnings" stroke="#8b5cf6" strokeWidth={3} dot={false} isAnimationActive={false} />
+                                    </LineChart>
+                                </ResponsiveContainer>
+                            </div>
                         </CardContent>
                     </Card>
                 </div>
 
                 {/* Additional Stats */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                    <Card className="shadow-md">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                    <Card className="shadow-sm border-0 bg-muted/40 hover:bg-muted/60 transition-colors">
                         <CardContent className="pt-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-2xl font-black">{formatPriceNumber(stats.pendingBalance)}</p>
-                                    <p className="text-xs text-muted-foreground font-semibold">Kutilayotgan to'lov</p>
+                                    <p className="text-xl font-black">{formatPriceNumber(stats.pendingBalance)}</p>
+                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-1">Kutilayotgan daromad</p>
                                 </div>
-                                <Clock className="h-8 w-8 text-amber-500" />
+                                <Clock className="h-6 w-6 text-amber-500" />
                             </div>
                         </CardContent>
                     </Card>
-
-                    <Card className="shadow-md">
+                    <Card className="shadow-sm border-0 bg-muted/40 hover:bg-muted/60 transition-colors">
                         <CardContent className="pt-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-2xl font-black">{formatPriceNumber(stats.totalCommission)}</p>
-                                    <p className="text-xs text-muted-foreground font-semibold">Jami komissiya</p>
+                                    <p className="text-xl font-black">{formatPriceNumber(stats.totalCommission)}</p>
+                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-1">Jami ushlamalar</p>
                                 </div>
-                                <Percent className="h-8 w-8 text-red-500" />
+                                <Percent className="h-6 w-6 text-red-500" />
                             </div>
                         </CardContent>
                     </Card>
-
-                    <Card className="shadow-md">
+                    <Card className="shadow-sm border-0 bg-muted/40 hover:bg-muted/60 transition-colors">
                         <CardContent className="pt-6">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <p className="text-2xl font-black">{formatPriceNumber(stats.totalWithdrawn)}</p>
-                                    <p className="text-xs text-muted-foreground font-semibold">Chiqarilgan</p>
+                                    <p className="text-xl font-black">{formatPriceNumber(stats.totalWithdrawn)}</p>
+                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-1">Chiqarib olingan</p>
                                 </div>
-                                <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+                                <CheckCircle2 className="h-6 w-6 text-emerald-500" />
+                            </div>
+                        </CardContent>
+                    </Card>
+                    <Card className="shadow-sm border-0 bg-muted/40 hover:bg-muted/60 transition-colors">
+                        <CardContent className="pt-6">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <p className="text-xl font-black">{formatPriceNumber(stats.totalEarnings - stats.totalCommission - stats.totalWithdrawn - stats.pendingBalance)}</p>
+                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold mt-1">Boshqa amaliyotlar</p>
+                                </div>
+                                <TrendingUp className="h-6 w-6 text-blue-500" />
                             </div>
                         </CardContent>
                     </Card>
