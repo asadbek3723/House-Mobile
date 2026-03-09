@@ -49,11 +49,19 @@ class StreamChunk(BaseModel):
 # ── Product Card ─────────────────────────────────────────────
 
 class ProductCard(BaseModel):
+    # Platform identity (real DB product)
+    product_id: Optional[str] = None      # products.id (UUID)
+    product_url: Optional[str] = None     # /product/{id} path
+
     name: str
     brand: str
     price: float
     currency: str = "UZS"
     image_url: Optional[str] = None
+    condition: Optional[str] = None       # new | used_excellent | used_good | used_fair
+    location: Optional[str] = None        # city
+    in_stock: bool = True
+
     overall_score: float = 0.0
     strengths: List[str] = []
     weaknesses: List[str] = []

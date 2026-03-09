@@ -1,38 +1,35 @@
 """
 House AI — Comparison Engine
-Structured product comparison with per-category winners and LLM summary.
+Structured product comparison from the real products table with LLM summary.
 """
 
 import logging
 from typing import List, Dict, Optional
 
-from app.models.response_models import ComparisonTable, ComparisonRow
+from app.models.response_models import ComparisonTable, ComparisonRow, ProductCard
 from app.services.supabase_service import SupabaseService
 from app.services.llm_service import LLMService
 
 logger = logging.getLogger("house_ai")
 
 
-# ── Comparison Categories ────────────────────────────────────
-
+# Comparison categories mapped to real products table fields
 COMPARISON_CATEGORIES = [
-    ("CPU", "cpu"),
-    ("GPU", "gpu"),
-    ("RAM", "ram"),
-    ("Storage", "storage"),
-    ("Display", "display"),
-    ("Camera", "camera"),
-    ("Battery", "battery"),
-    ("Gaming Score", "gaming_score"),
-    ("Camera Score", "camera_score"),
-    ("Value Score", "value_score"),
-    ("Trend Score", "trend_score"),
-    ("Price", "price"),
+    ("Narx", "price"),
+    ("Brend", "brand"),
+    ("Kategoriya", "category"),
+    ("Holat", "condition"),
+    ("Joylashuv", "location"),
+    ("Reyting", "rating"),
+    ("Ko'rishlar", "views"),
+    ("Mavjudlik", "in_stock"),
+    ("Yetkazib berish", "delivery_available"),
+    ("Kafolat", "warranty"),
 ]
 
 
 class ComparisonEngine:
-    """Product comparison engine."""
+    """Real platform product comparison engine."""
 
     async def compare(
         self,
@@ -43,13 +40,15 @@ class ComparisonEngine:
     ) -> Dict:
         """
         Full comparison pipeline:
-        1. Fetch products by name
+        1. Search real products by name
         2. Build comparison table
         3. Determine winners per category
         4. Generate final recommendation via LLM
         """
-        # 1. Fetch products
-        products = await supabase.get_products_by_names(product_names)
+        # 1. Fetch products from real table
+        products = await supabase.search_platform_products_by_name(
+            product_names, limit_per_name=1
+        )
 
         if len(products) < 2:
             return {
@@ -62,7 +61,9 @@ class ComparisonEngine:
         rows = self._build_comparison_rows(products)
 
         # 3. Build table
-        product_labels = [p.get("name", "Unknown") for p in products]
+        product_labels = [
+            p.get("name") or p.get("title", "Unknown") for p in products
+        ]
         table = ComparisonTable(
             products=product_labels,
             rows=rows,
@@ -78,28 +79,45 @@ class ComparisonEngine:
 
         return {
             "comparison": table,
+            "products": self._build_product_cards(products),
             "message": recommendation,
             "tokens_used": tokens,
         }
 
-    def _build_comparison_rows(
-        self, products: List[Dict]
-    ) -> List[ComparisonRow]:
+    def _build_product_cards(self, products: List[Dict]) -> List[ProductCard]:
+        """Build lightweight ProductCard objects for each compared product."""
+        cards = []
+        for p in products:
+            cards.append(ProductCard(
+                product_id=p.get("product_id") or p.get("id"),
+                product_url=p.get("product_url"),
+                name=p.get("name") or p.get("title", ""),
+                brand=p.get("brand") or "",
+                price=float(p.get("price") or 0),
+                currency=p.get("currency") or "UZS",
+                image_url=p.get("image_url"),
+                condition=p.get("condition"),
+                location=p.get("location"),
+                in_stock=bool(p.get("in_stock", True)),
+            ))
+        return cards
+
+    def _build_comparison_rows(self, products: List[Dict]) -> List[ComparisonRow]:
         """Build comparison rows with per-category winners."""
         rows = []
 
         for label, key in COMPARISON_CATEGORIES:
             values = {}
             for p in products:
-                name = p.get("name", "Unknown")
-                val = p.get(key, "N/A")
+                name = p.get("name") or p.get("title", "Unknown")
+                val = p.get(key)
                 if val is None:
                     val = "N/A"
+                elif isinstance(val, bool):
+                    val = "Ha" if val else "Yo'q"
                 values[name] = str(val)
 
-            # Determine winner
             winner = self._determine_winner(key, products)
-
             rows.append(ComparisonRow(
                 category=label,
                 values=values,
@@ -108,38 +126,40 @@ class ComparisonEngine:
 
         return rows
 
-    def _determine_winner(
-        self, key: str, products: List[Dict]
-    ) -> Optional[str]:
-        """Determine the winner for a specific category."""
-        # Score-based categories (higher is better)
-        score_keys = [
-            "gaming_score", "camera_score", "value_score", "trend_score"
-        ]
-
-        # Price: lower is better
+    def _determine_winner(self, key: str, products: List[Dict]) -> Optional[str]:
+        """Determine winner for a category."""
+        # Lower price is better
         if key == "price":
             valid = [
-                (p.get("name", ""), float(p.get(key, 0)))
+                (p.get("name") or p.get("title", ""), float(p.get(key) or 0))
                 for p in products
                 if p.get(key) is not None
             ]
             if valid:
                 return min(valid, key=lambda x: x[1])[0]
-            return None
 
-        # Numeric scores: higher is better
-        if key in score_keys:
+        # Higher is better
+        if key in ("rating", "views", "review_count"):
             valid = [
-                (p.get("name", ""), float(p.get(key, 0)))
+                (p.get("name") or p.get("title", ""), float(p.get(key) or 0))
                 for p in products
                 if p.get(key) is not None
             ]
             if valid:
                 return max(valid, key=lambda x: x[1])[0]
-            return None
 
-        # Spec-based categories: can't determine a clear winner automatically
+        # Condition quality order
+        if key == "condition":
+            order = {"new": 4, "used_excellent": 3, "used_good": 2, "used_fair": 1}
+            best = None
+            best_val = -1
+            for p in products:
+                v = order.get(p.get("condition", ""), 0)
+                if v > best_val:
+                    best_val = v
+                    best = p.get("name") or p.get("title", "")
+            return best
+
         return None
 
     async def _generate_recommendation(
@@ -153,33 +173,40 @@ class ComparisonEngine:
         comparison_text = "\n".join(
             f"- {row.category}: "
             + ", ".join(f"{k}: {v}" for k, v in row.values.items())
-            + (f" (Winner: {row.winner})" if row.winner else "")
+            + (f" (G'olib: {row.winner})" if row.winner else "")
             for row in rows
+        )
+
+        # Add product links to context
+        links_text = "\n".join(
+            f"- {p.get('name') or p.get('title', '')}: {p.get('product_url', 'link yo\'q')}"
+            for p in products
         )
 
         lang_instruction = {
             "en": "Respond in English.",
             "uz": "O'zbek tilida javob bering.",
             "ru": "Отвечайте на русском языке.",
-        }.get(language, "Respond in English.")
+        }.get(language, "O'zbek tilida javob bering.")
 
         messages = [
             {
                 "role": "system",
                 "content": (
-                    "You are a smartphone expert for House Mobile. "
-                    "Based on the comparison data below, provide a clear "
-                    "final recommendation. Explain which phone is better "
-                    "for different use cases. Be specific and helpful.\n"
+                    "Siz House Mobile platformasining yordamchi AI assistantsiz. "
+                    "Quyidagi taqqoslash ma'lumotlariga asoslanib aniq va foydali tavsiya bering. "
+                    "Qaysi mahsulot qaysi holat uchun yaxshiroq ekanligini tushuntiring. "
+                    "Mahsulot havolalarini ham keltiring.\n"
                     f"{lang_instruction}\n\n"
-                    f"Comparison:\n{comparison_text}"
+                    f"Taqqoslash:\n{comparison_text}\n\n"
+                    f"Mahsulot havolalari:\n{links_text}"
                 ),
             },
             {
                 "role": "user",
                 "content": (
-                    f"Compare these phones and tell me which one to buy: "
-                    f"{', '.join(p.get('name', '') for p in products)}"
+                    f"Quyidagi mahsulotlarni taqqosla va qaysinisini sotib olishni maslahat berasan: "
+                    f"{', '.join(p.get('name') or p.get('title', '') for p in products)}"
                 ),
             },
         ]
@@ -189,16 +216,14 @@ class ComparisonEngine:
             return result["content"], result["tokens"]["total"]
         except Exception as e:
             logger.error(f"Comparison recommendation error: {e}")
-            return "Please review the comparison table above.", 0
+            return "Yuqoridagi taqqoslash jadvalini ko'rib chiqing.", 0
 
     @staticmethod
-    def _not_found_message(
-        product_names: List[str], language: str
-    ) -> str:
+    def _not_found_message(product_names: List[str], language: str) -> str:
         names = ", ".join(product_names)
         msgs = {
             "en": f"Sorry, I couldn't find all the products to compare: {names}. Please check the product names.",
-            "uz": f"Kechirasiz, taqqoslash uchun barcha mahsulotlarni topa olmadim: {names}. Iltimos, mahsulot nomlarini tekshiring.",
+            "uz": f"Kechirasiz, taqqoslash uchun barcha mahsulotlarni topa olmadim: {names}. Mahsulot nomlarini tekshiring.",
             "ru": f"Извините, не удалось найти все продукты для сравнения: {names}. Проверьте названия.",
         }
-        return msgs.get(language, msgs["en"])
+        return msgs.get(language, msgs["uz"])

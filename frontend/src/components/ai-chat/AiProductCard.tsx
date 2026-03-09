@@ -4,6 +4,7 @@
 
 import { motion } from "framer-motion";
 import { Star, Zap, Camera, DollarSign, ExternalLink } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import type { AiProductCard as AiProductCardType } from "@/services/api/aiChat";
 
@@ -49,6 +50,7 @@ const ScoreBar = ({
 );
 
 export const AiProductCard = ({ product, index = 0 }: Props) => {
+    const navigate = useNavigate();
     const specs = product.specs || {};
 
     return (
@@ -122,8 +124,11 @@ export const AiProductCard = ({ product, index = 0 }: Props) => {
                 <button
                     className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-primary hover:text-primary/80 pt-1 transition-colors"
                     onClick={() => {
-                        // Navigate to product detail (opens in same window context)
-                        window.open(`/products`, "_self");
+                        if (product.product_id) {
+                            navigate(`/product/${product.product_id}`);
+                        } else {
+                            navigate(`/products?search=${encodeURIComponent(product.name)}`);
+                        }
                     }}
                 >
                     <ExternalLink className="w-3 h-3" />

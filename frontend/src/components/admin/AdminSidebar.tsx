@@ -3,7 +3,8 @@ import {
     LayoutDashboard, Users, ShoppingBag, Clapperboard, Settings,
     LogOut, BarChart3, Bell, ShieldCheck, Mail, MessageSquare,
     HelpCircle, X, Newspaper, ChevronDown, FileText, Sparkles,
-    Package, Megaphone, BadgeCheck, Shield
+    Package, Megaphone, BadgeCheck, Shield, TrendingDown,
+    Activity, History, FileSpreadsheet, Search, ShieldBan
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -64,22 +65,32 @@ const navStructure: NavGroup[] = [
         label: "Savdo & Moliya",
         children: [
             { icon: ShoppingBag, label: "Buyurtmalar", path: "/admin/orders" },
+            { icon: FileSpreadsheet, label: "Hisobotlar", path: "/admin/financial" },
             { icon: Sparkles, label: "Monetizatsiya", path: "/admin/monetization" },
             { icon: Megaphone, label: "Marketing", path: "/admin/marketing" },
+            { icon: TrendingDown, label: "Harajatlar", path: "/admin/expenses" },
         ],
     },
     {
         key: "analytics",
         icon: BarChart3,
         label: "Analitika",
-        path: "/admin/analytics",
+        children: [
+            { icon: BarChart3, label: "Umumiy Analitika", path: "/admin/analytics" },
+            { icon: Search, label: "Qidiruv (Search)", path: "/admin/search-analytics" },
+            { icon: Users, label: "CRM (User Segment)", path: "/admin/crm" },
+        ],
     },
     {
         key: "system",
         icon: Settings,
         label: "Tizim",
         children: [
+            { icon: ShieldBan, label: "Fraud & Xavfsizlik", path: "/admin/fraud" },
+            { icon: Activity, label: "Sog'liq (Health)", path: "/admin/system-health" },
+            { icon: History, label: "Audit Log", path: "/admin/audit-log" },
             { icon: Bell, label: "Bildirishnomalar", path: "/admin/notifications" },
+            { icon: Megaphone, label: "Push / SMS jo'natish", path: "/admin/push-sms" },
             { icon: MessageSquare, label: "Xabarlar", path: "/admin/messages" },
             { icon: Mail, label: "Email", path: "/admin/email" },
             { icon: HelpCircle, label: "Yordam", path: "/admin/support" },

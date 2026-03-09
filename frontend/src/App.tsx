@@ -88,6 +88,14 @@ const TelegramHub = lazy(() => import("./pages/TelegramHub"));
 const UsernamePage = lazy(() => import("./pages/UsernamePage"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const SupervisorsAdmin = lazy(() => import("./pages/admin/SupervisorsAdmin"));
+const ExpensesAdmin = lazy(() => import("./pages/admin/ExpensesAdmin"));
+const AdminFinancial = lazy(() => import("./pages/admin/AdminFinancial"));
+const AdminAuditLog = lazy(() => import("./pages/admin/AdminAuditLog"));
+const AdminSystemHealth = lazy(() => import("./pages/admin/AdminSystemHealth"));
+const AdminSearchAnalytics = lazy(() => import("./pages/admin/AdminSearchAnalytics"));
+const AdminFraudSecurity = lazy(() => import("./pages/admin/AdminFraudSecurity"));
+const AdminCRM = lazy(() => import("./pages/admin/AdminCRM"));
+const AdminPushSMS = lazy(() => import("./pages/admin/AdminPushSMS"));
 
 // Footer Pages
 const About = lazy(() => import("./pages/footer/About"));
@@ -285,6 +293,7 @@ const AppContent = () => {
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="monetization" element={<MonetizationAdmin />} />
             <Route path="marketing" element={<MarketingDashboard />} />
+            <Route path="expenses" element={<ExpensesAdmin />} />
             <Route path="feature-flags" element={<FeatureFlags />} />
             <Route path="badges" element={<BadgesAdmin />} />
             <Route path="moderation" element={<ContentModeration />} />
@@ -294,11 +303,18 @@ const AppContent = () => {
             <Route path="support" element={<SupportAdmin type="support" />} />
             <Route path="settings" element={<SupportAdmin type="settings" />} />
             <Route path="supervisors" element={<SupervisorsAdmin />} />
+            <Route path="financial" element={<AdminFinancial />} />
+            <Route path="audit-log" element={<AdminAuditLog />} />
+            <Route path="system-health" element={<AdminSystemHealth />} />
+            <Route path="search-analytics" element={<AdminSearchAnalytics />} />
+            <Route path="fraud" element={<AdminFraudSecurity />} />
+            <Route path="crm" element={<AdminCRM />} />
+            <Route path="push-sms" element={<AdminPushSMS />} />
           </Route>
 
           {/* Supervisor Routes */}
           <Route path="/supervisor" element={
-            <ProtectedRoute role={['supervisor']}>
+            <ProtectedRoute role={['supervisor', 'super_admin']}>
               <SupervisorLayout />
             </ProtectedRoute>
           }>

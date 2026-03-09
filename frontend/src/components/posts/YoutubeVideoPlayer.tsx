@@ -275,10 +275,23 @@ export function YoutubeVideoPlayer({
                 ref={videoRef}
                 src={src}
                 poster={poster}
-                className="w-full h-full object-contain"
+                className="w-full h-full object-contain pointer-events-auto"
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
                 onClick={togglePlay}
+                onDoubleClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    if (x < rect.width * 0.4) {
+                        seekTo(currentTime - 10);
+                        showSeekAnimation('left');
+                    } else if (x > rect.width * 0.6) {
+                        seekTo(currentTime + 10);
+                        showSeekAnimation('right');
+                    } else {
+                        toggleFullscreen();
+                    }
+                }}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
             />

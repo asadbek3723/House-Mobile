@@ -144,8 +144,9 @@ export default function PostDetail() {
     const [authorFollowers, setAuthorFollowers] = useState(0);
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
     const { data: recommendations = [] } = useQuery({
-        queryKey: ["post-recommendations"],
-        queryFn: () => postService.getPosts(),
+        queryKey: ["post-recommendations", id, post?.category],
+        queryFn: () => postService.getRelatedPosts(id!, post!.category),
+        enabled: !!id && !!post?.category,
     });
 
     // Stats fetching
@@ -380,10 +381,10 @@ export default function PostDetail() {
         );
     }
 
-    const otherPosts = recommendations?.filter(p => p.id !== id).slice(0, 10) || [];
+    const otherPosts = recommendations?.slice(0, 12) || [];
 
     return (
-        <div className="bg-background">
+        <div className="bg-background overflow-x-hidden">
             <Helmet>
                 <title>{post?.title ? `${post.title} - House Mobile` : post?.content ? `${post.content.substring(0, 30)}... - House Mobile` : "Yangilik - House Mobile"}</title>
                 <meta name="description" content={post?.content?.substring(0, 160) || "House Mobile yangiliklari"} />

@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     RAG_TOP_K: int = 3
     RAG_SIMILARITY_THRESHOLD: float = 0.75
 
+    # ── Platform ─────────────────────────────────────────
+    PLATFORM_URL: str = Field(default="https://housemobile.uz")
+
     # ── Security ─────────────────────────────────────────
     JWT_SECRET: str = ""
     JWT_ALGORITHM: str = "HS256"

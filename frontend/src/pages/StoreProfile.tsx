@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Grid, Play, Share2, Loader2, Instagram, Send as SendIcon, Heart, Newspaper, Film, Eye } from "lucide-react";
+import { MapPin, Grid, Play, Share2, Loader2, Instagram, Send as SendIcon, Heart, Newspaper, Film, Eye, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

@@ -9,7 +9,7 @@ from datetime import datetime
 
 from supabase import create_client, Client
 
-from app.config import Settings
+from app.config import Settings, get_settings
 
 logger = logging.getLogger("house_ai")
 
@@ -24,6 +24,7 @@ class SupabaseService:
         )
         self.url = settings.SUPABASE_URL
         self.key = settings.SUPABASE_SERVICE_KEY or settings.SUPABASE_KEY
+        self.platform_url = settings.PLATFORM_URL
 
     # ── Vector Search ────────────────────────────────────
 
@@ -141,12 +142,37 @@ class SupabaseService:
                 products.append(product)
         return products
 
+    def _build_product_url(self, product_id: str) -> str:
+        """Build a direct product URL from its ID."""
+        return f"{self.platform_url}/product/{product_id}"
+
+    def _normalize_product(self, p: Dict[str, Any]) -> Dict[str, Any]:
+        """Normalize a raw products row: add product_url, handle images."""
+        pid = p.get("id", "")
+        p["product_id"] = pid
+        p["product_url"] = self._build_product_url(pid) if pid else None
+        # Resolve first image
+        images = p.get("images") or []
+        if isinstance(images, list) and images:
+            p["image_url"] = images[0]
+        elif isinstance(images, str):
+            p["image_url"] = images
+        else:
+            p["image_url"] = None
+        # Alias title → name for ProductCard compatibility
+        p.setdefault("name", p.get("title", ""))
+        p.setdefault("brand", p.get("brand") or "")
+        p.setdefault("in_stock", p.get("in_stock", True))
+        p.setdefault("currency", p.get("currency", "UZS"))
+        return p
+
     async def get_platform_products(
         self,
         category: Optional[str] = None,
         min_price: Optional[float] = None,
         max_price: Optional[float] = None,
         search_term: Optional[str] = None,
+        brand: Optional[str] = None,
         limit: int = 10,
     ) -> List[Dict[str, Any]]:
         """
@@ -156,11 +182,17 @@ class SupabaseService:
         try:
             query = (
                 self.client.table("products")
-                .select("id, title, price, images, category, condition, created_at")
-                .eq("is_active", True)
+                .select(
+                    "id, title, price, currency, images, category, brand, "
+                    "condition, location, in_stock, created_at"
+                )
+                .eq("status", "active")
+                .eq("in_stock", True)
             )
             if category:
                 query = query.ilike("category", f"%{category}%")
+            if brand:
+                query = query.ilike("brand", f"%{brand}%")
             if min_price is not None:
                 query = query.gte("price", min_price)
             if max_price is not None:
@@ -168,10 +200,120 @@ class SupabaseService:
             if search_term:
                 query = query.ilike("title", f"%{search_term}%")
             result = query.order("created_at", desc=True).limit(limit).execute()
-            return result.data or []
+            return [self._normalize_product(p) for p in (result.data or [])]
         except Exception as e:
             logger.error(f"Get platform products error: {e}")
             return []
+
+    async def search_platform_products_by_name(
+        self,
+        names: List[str],
+        limit_per_name: int = 2,
+    ) -> List[Dict[str, Any]]:
+        """Search real products table by a list of product names (for compare engine)."""
+        results: List[Dict[str, Any]] = []
+        seen_ids: set = set()
+        for name in names:
+            try:
+                result = (
+                    self.client.table("products")
+                    .select(
+                        "id, title, price, currency, images, category, brand, "
+                        "condition, location, in_stock, created_at"
+                    )
+                    .eq("status", "active")
+                    .ilike("title", f"%{name}%")
+                    .limit(limit_per_name)
+                    .execute()
+                )
+                for p in (result.data or []):
+                    if p["id"] not in seen_ids:
+                        seen_ids.add(p["id"])
+                        results.append(self._normalize_product(p))
+            except Exception as e:
+                logger.error(f"Search products by name '{name}' error: {e}")
+        return results
+
+    async def get_personalized_products(
+        self,
+        user_id: str,
+        limit: int = 5,
+    ) -> List[Dict[str, Any]]:
+        """
+        Return products matching the user's interest categories.
+        Falls back to latest products if no interests found.
+        """
+        try:
+            # Try to get user interests from the user_interests table
+            interests_result = (
+                self.client.table("user_interests")
+                .select("category, brand")
+                .eq("user_id", user_id)
+                .limit(5)
+                .execute()
+            )
+            interests = interests_result.data or []
+            if interests:
+                categories = [i["category"] for i in interests if i.get("category")]
+                brands = [i["brand"] for i in interests if i.get("brand")]
+                # Build OR filter for categories
+                if categories:
+                    query = (
+                        self.client.table("products")
+                        .select(
+                            "id, title, price, currency, images, category, brand, "
+                            "condition, location, in_stock, created_at"
+                        )
+                        .eq("status", "active")
+                        .eq("in_stock", True)
+                        .in_("category", categories)
+                        .order("created_at", desc=True)
+                        .limit(limit)
+                    )
+                    result = query.execute()
+                    if result.data:
+                        return [self._normalize_product(p) for p in result.data]
+            # Fallback: just return latest products
+            result = (
+                self.client.table("products")
+                .select(
+                    "id, title, price, currency, images, category, brand, "
+                    "condition, location, in_stock, created_at"
+                )
+                .eq("status", "active")
+                .eq("in_stock", True)
+                .order("created_at", desc=True)
+                .limit(limit)
+                .execute()
+            )
+            return [self._normalize_product(p) for p in (result.data or [])]
+        except Exception as e:
+            logger.error(f"Get personalized products error: {e}")
+            return []
+
+    async def set_price_alert(
+        self,
+        user_id: str,
+        product_id: str,
+        target_price: float,
+        currency: str = "UZS",
+    ) -> bool:
+        """Save a price alert for a user on a specific product."""
+        try:
+            self.client.table("price_alerts").upsert(
+                {
+                    "user_id": user_id,
+                    "product_id": product_id,
+                    "target_price": target_price,
+                    "currency": currency,
+                    "is_active": True,
+                },
+                on_conflict="user_id,product_id",
+            ).execute()
+            return True
+        except Exception as e:
+            logger.error(f"Set price alert error: {e}")
+            return False
 
     async def get_user_profile(self, user_id: str) -> Optional[Dict[str, Any]]:
         """
@@ -318,3 +460,35 @@ class SupabaseService:
         except Exception as e:
             logger.error(f"Get summary error: {e}")
             return None
+
+    # ── AI Usage Logging ─────────────────────────────────
+
+    async def log_ai_usage(
+        self,
+        model: str,
+        input_tokens: int,
+        output_tokens: int,
+        cost_usd: float,
+        latency_ms: int,
+        intent: Optional[str] = None,
+        user_id: Optional[str] = None,
+        session_id: Optional[str] = None,
+    ) -> None:
+        """
+        Persist AI usage stats to ai_usage_logs table.
+        Silent fail — never blocks the main response.
+        """
+        try:
+            self.client.table("ai_usage_logs").insert({
+                "user_id": user_id,
+                "session_id": session_id,
+                "model": model,
+                "intent": intent,
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": input_tokens + output_tokens,
+                "cost_usd": cost_usd,
+                "latency_ms": latency_ms,
+            }).execute()
+        except Exception as e:
+            logger.error(f"AI usage log error (non-fatal): {e}")

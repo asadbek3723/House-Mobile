@@ -19,10 +19,12 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { searchService } from "@/services/api/searchService";
 import { Helmet } from "react-helmet-async";
 import { useTranslation } from "react-i18next";
+import { useAuthStore } from "@/store/authStore";
 
 export default function Home() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("posts");
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -30,10 +32,33 @@ export default function Home() {
 
   const queryClient = useQueryClient();
 
+  // Fetch all posts (used for anon users and fallback)
   const { data: publicPosts = [], isLoading: postsLoading, error: postsError } = useQuery({
     queryKey: ["public-posts"],
     queryFn: () => postService.getPosts(1, 40),
-    staleTime: 1000 * 60 * 1, // 1 minute cache (aligned with global config)
+    staleTime: 1000 * 60 * 1,
+  });
+
+  // Personalized post ordering for logged-in users
+  const { data: personalizedOrder } = useQuery({
+    queryKey: ["personalized-posts-order", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data } = await supabase.rpc('get_personalized_posts', {
+        p_user_id: user.id,
+        p_limit: 40,
+        p_offset: 0,
+      });
+      if (!data || data.length === 0) return null;
+      // Build id → score map
+      const scoreMap = new Map<string, number>();
+      (data as { id: string; relevance_score: number }[]).forEach(r => {
+        scoreMap.set(r.id, r.relevance_score);
+      });
+      return scoreMap;
+    },
+    enabled: !!user?.id,
+    staleTime: 1000 * 60 * 2,
   });
 
   // Real-time subscription for posts
@@ -77,18 +102,26 @@ export default function Home() {
   const searchProducts = searchProductsResult?.products || [];
 
   const unifiedFeed = useMemo(() => {
-    if (!Array.isArray(publicPosts)) {
-      return [];
+    if (!Array.isArray(publicPosts)) return [];
+
+    const combined = publicPosts.map(post => ({ ...post, type: 'post' as const }));
+
+    if (personalizedOrder && personalizedOrder.size > 0) {
+      // Personalized sort for logged-in users
+      return combined.sort((a, b) => {
+        const scoreA = personalizedOrder.get(a.id) ?? 0;
+        const scoreB = personalizedOrder.get(b.id) ?? 0;
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        // Fallback to recency
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
     }
-    const combined = [
-      ...publicPosts.map(post => ({ ...post, type: 'post' as const })),
-    ];
-    return combined.sort((a, b) => {
-      const timeA = new Date('created_at' in a ? a.created_at : 'createdAt' in a ? (a as { createdAt: string }).createdAt : 0).getTime();
-      const timeB = new Date('created_at' in b ? b.created_at : 'createdAt' in b ? (b as { createdAt: string }).createdAt : 0).getTime();
-      return timeB - timeA;
-    });
-  }, [publicPosts]);
+
+    // Anonymous: sort by recency
+    return combined.sort((a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+  }, [publicPosts, personalizedOrder]);
 
   const filteredFeed = useMemo(() => {
     let feed = unifiedFeed;

@@ -114,18 +114,34 @@ class RAGPipeline:
         return result
 
     def _format_product_context(self, products: List[Dict]) -> str:
-        """Format product results as compact context for LLM."""
-        parts = ["Products:"]
+        """Format product results as compact context for LLM, including direct links."""
+        parts = ["Platformadagi mahsulotlar:"]
         for p in products:
-            parts.append(
-                f"[{p.get('brand', 'Brand')}] {p.get('name', 'Name')} | "
-                f"Price: {p.get('price', 'N/A')} | "
-                f"CPU: {p.get('cpu', 'N/A')} | "
-                f"RAM: {p.get('ram', 'N/A')} | "
-                f"Cam: {p.get('camera', 'N/A')} | "
-                f"Bat: {p.get('battery', 'N/A')} | "
-                f"Scores: Gaming={p.get('gaming_score', 'N/A')}/10, Value={p.get('value_score', 'N/A')}/10"
+            product_id = p.get("product_id") or p.get("id", "")
+            product_url = p.get("product_url") or (
+                f"/product/{product_id}" if product_id else None
             )
+            name = p.get("name") or p.get("title", "Noma'lum")
+            brand = p.get("brand") or ""
+            price = p.get("price", "N/A")
+            currency = p.get("currency") or "UZS"
+            condition = p.get("condition") or ""
+            location = p.get("location") or ""
+            rating = p.get("rating")
+
+            line = (
+                f"[{brand}] {name} | "
+                f"Narx: {price} {currency}"
+            )
+            if condition:
+                line += f" | Holat: {condition}"
+            if location:
+                line += f" | Shahar: {location}"
+            if rating:
+                line += f" | Reyting: {rating}/5"
+            if product_url:
+                line += f" | ID: {product_id} | Link: {product_url}"
+            parts.append(line)
         return "\n".join(parts)
 
     def _format_blog_context(self, posts: List[Dict]) -> str:

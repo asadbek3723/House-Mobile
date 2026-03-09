@@ -25,6 +25,8 @@ class Intent(str, Enum):
     TREND_INQUIRY = "trend_inquiry"
     BUDGET_CONVERSION = "budget_conversion"
     PLATFORM_HELP = "platform_help"
+    GUIDED_SEARCH = "guided_search"     # Multi-turn guided product search
+    PRICE_ALERT = "price_alert"         # "Notify me when price drops"
     GENERAL_CHAT = "general_chat"
     OFF_TOPIC = "off_topic"
 

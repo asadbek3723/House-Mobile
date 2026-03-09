@@ -17,9 +17,13 @@ import { socialService } from "@/services/api/social";
 
 export interface SearchFilters {
     category?: string;
+    brands?: string[];          // ['Apple', 'Samsung']
+    conditions?: string[];      // ['new', 'used_excellent']
+    location?: string;
     minPrice?: number;
     maxPrice?: number;
-    sortBy?: 'price_asc' | 'price_desc' | 'newest' | 'popular';
+    deliveryOnly?: boolean;
+    sortBy?: 'price_asc' | 'price_desc' | 'newest' | 'popular' | 'relevant';
 }
 
 export interface SearchResultItem {
@@ -81,7 +85,8 @@ export const getImageUrl = (path: string | null) => {
 
 export const searchService = {
     /**
-     * Server-side mahsulot qidirish — ILIKE + filterlar + pagination
+     * Server-side mahsulot qidirish — search_products_advanced RPC
+     * brand, condition, location, price_range, delivery filtrlar bilan
      */
     searchProducts: async (
         query: string,
@@ -89,53 +94,95 @@ export const searchService = {
         limit = 20,
         offset = 0
     ): Promise<{ products: Product[]; total: number }> => {
-        if (!query.trim()) return { products: [], total: 0 };
+        try {
+            // Kengaytirilgan RPC ni ishlatamiz
+            const { data, error } = await supabase.rpc('search_products_advanced', {
+                p_query:         query.trim(),
+                p_category:      filters?.category ?? null,
+                p_brands:        filters?.brands && filters.brands.length > 0 ? filters.brands : null,
+                p_conditions:    filters?.conditions && filters.conditions.length > 0 ? filters.conditions : null,
+                p_location:      filters?.location ?? null,
+                p_min_price:     filters?.minPrice ?? null,
+                p_max_price:     filters?.maxPrice ?? null,
+                p_delivery_only: filters?.deliveryOnly ?? false,
+                p_sort:          filters?.sortBy === 'relevant' ? 'relevant'
+                                 : filters?.sortBy ?? 'newest',
+                p_limit:         limit,
+                p_offset:        offset,
+            });
+
+            if (error) throw error;
+
+            const rows = (data ?? []) as Array<Record<string, unknown>>;
+            const total = rows.length > 0 ? Number((rows[0] as any).total_count ?? 0) : 0;
+
+            // Minimal mapping (RPC returns flat row)
+            const products: Product[] = rows.map(row => ({
+                id:               String(row.id),
+                title:            String(row.title ?? ''),
+                description:      String(row.description ?? ''),
+                price:            Number(row.price ?? 0),
+                priceMin:         row.price_min != null ? Number(row.price_min) : undefined,
+                priceMax:         row.price_max != null ? Number(row.price_max) : undefined,
+                currency:         String(row.currency ?? 'UZS'),
+                category:         String(row.category ?? ''),
+                brand:            row.brand ? String(row.brand) : undefined,
+                condition:        row.condition as any,
+                inStock:          Boolean(row.in_stock),
+                stockCount:       row.stock_count != null ? Number(row.stock_count) : null,
+                location:         row.location ? String(row.location) : undefined,
+                warranty:         row.warranty ? String(row.warranty) : undefined,
+                deliveryAvailable: Boolean(row.delivery_available),
+                deliveryPrice:    row.delivery_price != null ? Number(row.delivery_price) : undefined,
+                tags:             Array.isArray(row.tags) ? row.tags as string[] : [],
+                specs:            (row.specs as Record<string, string> | null) ?? undefined,
+                views:            Number(row.views ?? 0),
+                sellerId:         String(row.seller_id ?? ''),
+                createdAt:        String(row.created_at ?? ''),
+                images:           row.thumbnail_url ? [getImageUrl(String(row.thumbnail_url)) ?? ''].filter(Boolean) : [],
+                videoUrl:         row.video_url ? getImageUrl(String(row.video_url)) : undefined,
+            }));
+
+            return { products, total };
+        } catch {
+            // Fallback: ILIKE query
+            return searchService._searchProductsFallback(query, filters, limit, offset);
+        }
+    },
+
+    /** Fallback: simple ILIKE when RPC not yet deployed */
+    _searchProductsFallback: async (
+        query: string,
+        filters?: SearchFilters,
+        limit = 20,
+        offset = 0
+    ): Promise<{ products: Product[]; total: number }> => {
+        if (!query.trim() && !filters?.category) return { products: [], total: 0 };
 
         let dbQuery = supabase
             .from('products')
-            .select(`
-                *,
-                product_media(*),
-                profiles!seller_id(id, full_name, avatar_url, role)
-            `, { count: 'exact' })
-            .or(`title.ilike.*${query}*,description.ilike.*${query}*`)
+            .select(`*, product_media(*), profiles!seller_id(id, full_name, avatar_url, role)`, { count: 'exact' })
             .eq('status', 'active');
 
-        // Category filter
-        if (filters?.category) {
-            dbQuery = dbQuery.eq('category', filters.category);
+        if (query.trim()) {
+            dbQuery = dbQuery.or(`title.ilike.*${query}*,description.ilike.*${query}*,brand.ilike.*${query}*`);
         }
+        if (filters?.category) dbQuery = dbQuery.eq('category', filters.category);
+        if (filters?.location) dbQuery = dbQuery.ilike('location', `%${filters.location}%`);
+        if (filters?.conditions?.length) dbQuery = dbQuery.in('condition', filters.conditions);
+        if (filters?.minPrice !== undefined) dbQuery = dbQuery.gte('price', filters.minPrice);
+        if (filters?.maxPrice !== undefined) dbQuery = dbQuery.lte('price', filters.maxPrice);
+        if (filters?.deliveryOnly) dbQuery = dbQuery.eq('delivery_available', true);
 
-        // Price filters
-        if (filters?.minPrice !== undefined) {
-            dbQuery = dbQuery.gte('price', filters.minPrice);
-        }
-        if (filters?.maxPrice !== undefined) {
-            dbQuery = dbQuery.lte('price', filters.maxPrice);
-        }
-
-        // Sorting
         switch (filters?.sortBy) {
-            case 'price_asc':
-                dbQuery = dbQuery.order('price', { ascending: true });
-                break;
-            case 'price_desc':
-                dbQuery = dbQuery.order('price', { ascending: false });
-                break;
-            case 'popular':
-                dbQuery = dbQuery.order('views', { ascending: false, nullsFirst: false });
-                break;
-            case 'newest':
-            default:
-                dbQuery = dbQuery.order('created_at', { ascending: false });
-                break;
+            case 'price_asc':  dbQuery = dbQuery.order('price', { ascending: true }); break;
+            case 'price_desc': dbQuery = dbQuery.order('price', { ascending: false }); break;
+            case 'popular':    dbQuery = dbQuery.order('views', { ascending: false, nullsFirst: false }); break;
+            default:           dbQuery = dbQuery.order('created_at', { ascending: false }); break;
         }
 
-        // Pagination
         dbQuery = dbQuery.range(offset, offset + limit - 1);
-
         const { data, error, count } = await dbQuery;
-
         if (error) throw error;
 
         return {

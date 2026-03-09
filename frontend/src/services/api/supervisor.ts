@@ -299,9 +299,6 @@ export const supervisorService = {
             .eq('id', applicationId);
         if (error) throw error;
 
-        // Blogger profilini monetizatsiya yoqish
-        await supabase.from('profiles').update({ monetization_enabled: true }).eq('id', bloggerId);
-
         await supervisorService.logAction({
             actionType: 'approve_blogger',
             targetType: 'blogger_application',

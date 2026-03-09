@@ -382,56 +382,77 @@ export const productService = {
     },
 
     /**
-     * Create a new product with media and track overall progress
+     * Create a new product with media.
+     * Accepts a unified options object that includes mediaFiles.
      */
-    createProduct: async (
-        product: Omit<Product, 'id' | 'images' | 'videoUrl'>,
-        media: { file: File, type: 'image' | 'video' }[],
-        onProgress?: (percent: number) => void
-    ) => {
-        // Rate limiting for product creation
+    createProduct: async (options: {
+        title: string;
+        description: string;
+        price: number;
+        priceMin?: number;
+        priceMax?: number;
+        currency: string;
+        category: string;
+        brand?: string;
+        model?: string;
+        condition?: string;
+        inStock?: boolean;
+        stockCount?: number;
+        location?: string;
+        warranty?: string;
+        deliveryAvailable?: boolean;
+        deliveryPrice?: number;
+        tags?: string[];
+        specs?: Record<string, string>;
+        mediaFiles?: { file: File; type: 'image' | 'video' }[];
+        sellerId?: string;
+        onProgress?: (percent: number) => void;
+    }) => {
         const { data: { user } } = await supabase.auth.getUser();
         const userId = user?.id || 'anonymous';
         checkRateLimit(`create-product:${userId}`, RATE_LIMITS.FORM_SUBMIT);
+
+        const media = options.mediaFiles ?? [];
 
         // 1. Insert product
         const { data: productData, error: productError } = await supabase
             .from('products')
             .insert([{
-                seller_id: product.sellerId,
-                title: product.title,
-                description: product.description,
-                price: product.price,
-                category: product.category,
-                currency: product.currency,
-                in_stock: product.inStock ?? true,
-                stock_count: (product as any).stockCount ?? null,
-                condition: (product as any).condition ?? 'new',
-                tags: (product as any).tags ?? [],
-                status: 'active'
+                seller_id:          options.sellerId ?? userId,
+                title:              options.title,
+                description:        options.description,
+                price:              options.price,
+                price_min:          options.priceMin ?? null,
+                price_max:          options.priceMax ?? null,
+                category:           options.category,
+                currency:           options.currency,
+                brand:              options.brand ?? null,
+                in_stock:           options.inStock ?? true,
+                stock_count:        options.stockCount ?? null,
+                condition:          options.condition ?? 'new',
+                tags:               options.tags ?? [],
+                location:           options.location ?? null,
+                warranty:           options.warranty ?? null,
+                delivery_available: options.deliveryAvailable ?? false,
+                delivery_price:     options.deliveryPrice ?? 0,
+                specs:              options.specs ?? {},
+                status:             'active',
             }])
             .select()
             .single();
 
         if (productError) throw productError;
 
-        // 2. Upload media and get URLs
-        const totalFiles = media.length;
-        let uploadedFiles = 0;
+        if (media.length === 0) return productData;
 
+        // 2. Upload media
+        let done = 0;
         const mediaInserts = await Promise.all(
             media.map(async (m, index) => {
                 const url = await productService.uploadMedia(m.file);
-                uploadedFiles++;
-                if (onProgress) {
-                    onProgress(Math.round((uploadedFiles / totalFiles) * 100));
-                }
-                return {
-                    product_id: productData.id,
-                    type: m.type,
-                    url,
-                    order_index: index,
-                };
+                done++;
+                options.onProgress?.(Math.round((done / media.length) * 100));
+                return { product_id: productData.id, type: m.type, url, order_index: index };
             })
         );
 

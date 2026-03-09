@@ -80,10 +80,32 @@ export default function Reels() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeIndex, setActiveIndex] = useState(0);
   const isInitialLoad = useRef(true);
-  const reelId = searchParams.get("id") || searchParams.get("productId");
   const containerRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
-  const currentReel = reels[activeIndex];
+
+  const [currentReels, setCurrentReels] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (reels.length > 0 && currentReels.length === 0) {
+      let list = [...reels];
+      // Shuffle slightly for variety
+      list.sort(() => Math.random() - 0.5);
+      // Sort to prioritize unseen
+      list.sort((a, b) => (a.isViewed ? 1 : 0) - (b.isViewed ? 1 : 0));
+
+      const initialUrlId = searchParams.get("id") || searchParams.get("productId");
+      if (initialUrlId) {
+        const targetIndex = list.findIndex(r => r.product.id === initialUrlId || r.id === initialUrlId);
+        if (targetIndex > 0) {
+          const [target] = list.splice(targetIndex, 1);
+          list.unshift(target);
+        }
+      }
+      setCurrentReels(list);
+    }
+  }, [reels, currentReels.length]);
+
+  const currentReel = currentReels[activeIndex];
 
   const scrollToIndex = (index: number) => {
     if (containerRef.current) {
@@ -108,31 +130,8 @@ export default function Reels() {
     }
   };
 
-  // Handle deep linking and initial load
-  useEffect(() => {
-    if (!isLoading && reels.length > 0 && containerRef.current) {
-      const urlId = searchParams.get("id") || searchParams.get("productId");
-
-      if (urlId) {
-        const index = reels.findIndex(r => r.product.id === urlId || r.id === urlId);
-        if (index !== -1 && (index !== activeIndex || isInitialLoad.current)) {
-          isInitialLoad.current = false;
-          setActiveIndex(index);
-          const itemHeight = containerRef.current.clientHeight;
-          if (itemHeight > 0) {
-            containerRef.current.scrollTo({
-              top: index * itemHeight,
-              behavior: "instant"
-            });
-          }
-        }
-      } else if (isInitialLoad.current) {
-        isInitialLoad.current = false;
-        // If no ID in URL, default to first reel
-        setActiveIndex(0);
-      }
-    }
-  }, [isLoading, reels.length, searchParams]); // Watch searchParams instead of specific reelId
+  // Disable the old deep linking approach since we now move the requested reel to index 0.
+  // We only need to sync the URL when activeIndex changes.
 
   useEffect(() => {
     const container = containerRef.current;
@@ -146,18 +145,25 @@ export default function Reels() {
       // Calculate active index with 50% threshold
       const newIndex = Math.round(scrollTop / itemHeight);
 
-      if (newIndex !== activeIndex && newIndex >= 0 && newIndex < reels.length) {
+      if (newIndex !== activeIndex && newIndex >= 0 && newIndex < currentReels.length) {
         setActiveIndex(newIndex);
+
+        // Infinite scroll: append more reels when near the end
+        if (newIndex >= currentReels.length - 3 && reels.length > 0) {
+          const randomReels = [...reels].sort(() => Math.random() - 0.5);
+          const moreReels = randomReels.map(r => ({ ...r, id: r.id + '-' + Math.random() }));
+          setCurrentReels(prev => [...prev, ...moreReels]);
+        }
       }
     };
 
     container.addEventListener("scroll", handleScroll, { passive: true });
     return () => container.removeEventListener("scroll", handleScroll);
-  }, [activeIndex, reels.length]);
+  }, [activeIndex, currentReels.length, reels.length]);
 
   // Increment views for the active reel with a delay (Debounce)
   useEffect(() => {
-    const activeReelId = reels[activeIndex]?.id;
+    const activeReelId = currentReels[activeIndex]?.id;
     if (activeReelId) {
       const timer = setTimeout(() => {
         productService.incrementViews(activeReelId).catch(() => {
@@ -166,15 +172,15 @@ export default function Reels() {
       }, 2500); // Only count view if user watches for 2.5 seconds
       return () => clearTimeout(timer);
     }
-  }, [activeIndex, reels]);
+  }, [activeIndex, currentReels]);
 
   // Update URL search params when active video changes (Sync activeIndex -> URL)
   useEffect(() => {
-    if (reels.length > 0 && !isLoading && !isInitialLoad.current) {
-      const currentReel = reels[activeIndex];
-      if (currentReel) {
+    if (currentReels.length > 0 && !isLoading) {
+      const current = currentReels[activeIndex];
+      if (current) {
         const urlId = searchParams.get("id") || searchParams.get("productId");
-        const targetId = currentReel.product.id;
+        const targetId = current.product.id;
 
         if (urlId !== targetId) {
           setSearchParams(prev => {
@@ -185,7 +191,7 @@ export default function Reels() {
         }
       }
     }
-  }, [activeIndex, reels.length, isLoading]);
+  }, [activeIndex, currentReels.length, isLoading]);
 
 
 
@@ -201,7 +207,7 @@ export default function Reels() {
     );
   }
 
-  if (reels.length === 0) {
+  if (currentReels.length === 0 && !isLoading) {
     return (
       <div className={cn(
         "bg-background flex flex-col items-center justify-center text-center px-6 transition-colors duration-300",
@@ -216,11 +222,12 @@ export default function Reels() {
     );
   }
 
+  const reelId = searchParams.get("id") || searchParams.get("productId");
   const searchQuery = searchParams.get("search") || "";
 
   // Show search results ONLY if there is a query AND no specific reel is selected
   if (searchQuery && !reelId) {
-    const filteredReels = reels.filter(reel =>
+    const filteredReels = currentReels.filter((reel) =>
       reel.product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       reel.product.description?.toLowerCase().includes(searchQuery.toLowerCase())
     );
@@ -387,7 +394,6 @@ export default function Reels() {
           </button>
           <button
             onClick={scrollNext}
-            disabled={activeIndex === reels.length - 1}
             className="p-2 rounded-full bg-zinc-900/40 hover:bg-zinc-800 text-white/50 hover:text-white transition-all active:scale-90 shadow-[0_4px_12px_rgba(0,0,0,0.5)] disabled:opacity-0"
           >
             <ChevronDown className="h-6 w-6" strokeWidth={2.5} />
@@ -408,7 +414,7 @@ export default function Reels() {
           ...((!isMobile) && { width: 'fit-content' })
         }}
       >
-        {reels.map((reel, index) => {
+        {currentReels.map((reel, index) => {
           // Windowed rendering: faqat aktiv ± 2 ta reel render qilinadi
           const isInWindow = Math.abs(index - activeIndex) <= 2;
           return (

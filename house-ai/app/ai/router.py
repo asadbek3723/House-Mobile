@@ -4,11 +4,12 @@ REST + WebSocket streaming endpoints. Central chat orchestrator.
 """
 
 import json
+import time
 import uuid
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
+from fastapi import APIRouter, BackgroundTasks, WebSocket, WebSocketDisconnect, Depends
 
 from app.config import get_settings, Settings
 from app.models.schemas import (
@@ -76,6 +77,29 @@ BASE_SYSTEM_PROMPT = (
 # ── Product Analyzer Endpoint ────────────────────────────────
 
 from pydantic import BaseModel
+import json as _json_module
+
+
+# ── Shared JSON extractor ────────────────────────────────────
+
+def _extract_json(text: str) -> dict:
+    """LLM javobidan JSON blokni ajratib olish."""
+    text = text.strip()
+    if "```" in text:
+        parts = text.split("```")
+        for part in parts:
+            cleaned = part.replace("json", "").strip()
+            if cleaned.startswith("{"):
+                text = cleaned
+                break
+    start = text.find("{")
+    end = text.rfind("}") + 1
+    if start != -1 and end > start:
+        text = text[start:end]
+    return _json_module.loads(text)
+
+
+# ── Text Analysis ────────────────────────────────────────────
 
 class ProductAnalyzeRequest(BaseModel):
     title: str
@@ -112,19 +136,9 @@ JSON formatida qaytargin:
 Faqat JSON qaytargin, boshqa hech narsa yo'q."""
 
     try:
-        import json as json_module
         messages = [{"role": "user", "content": prompt}]
         response = await llm.complete(messages=messages, max_tokens=300, temperature=0.3)
-        text = (response.get("content") or "").strip()
-        # JSON ni response dan ajratib olish
-        if "```" in text:
-            text = text.split("```")[1].replace("json", "").strip()
-        # { ... } blokni topish
-        start = text.find("{")
-        end = text.rfind("}") + 1
-        if start != -1 and end > start:
-            text = text[start:end]
-        data = json_module.loads(text)
+        data = _extract_json(response.get("content") or "")
         return ProductAnalyzeResponse(
             suggested_categories=data.get("suggested_categories", [])[:3],
             suggested_tags=data.get("suggested_tags", [])[:5],
@@ -140,11 +154,95 @@ Faqat JSON qaytargin, boshqa hech narsa yo'q."""
         )
 
 
+# ── Image Analysis ───────────────────────────────────────────
+
+class ProductImageAnalyzeRequest(BaseModel):
+    image_base64: str
+    mime_type: str = "image/jpeg"   # image/jpeg | image/png | image/webp
+    existing_title: str = ""
+
+class ProductImageAnalyzeResponse(BaseModel):
+    suggested_title: str = ""
+    suggested_category: str = ""
+    suggested_brand: str = ""
+    suggested_model: str = ""
+    suggested_tags: list[str] = []
+    condition_hint: str = ""
+    confidence: float = 0.0
+
+@router.post("/analyze-product-image", response_model=ProductImageAnalyzeResponse, tags=["AI Tools"])
+async def analyze_product_image(
+    request: ProductImageAnalyzeRequest,
+    llm: LLMService = Depends(get_llm),
+):
+    """
+    Mahsulot rasmini AI bilan tahlil qilish.
+    Rasm asosida sarlavha, kategoriya, brand, model taklif qiladi.
+    Vision model (gpt-4o-mini) ishlatiladi.
+    """
+    # Base64 hajmini tekshirish (maks ~5MB rasm)
+    if len(request.image_base64) > 7 * 1024 * 1024:
+        return ProductImageAnalyzeResponse(confidence=0.0)
+
+    context_hint = f"\nMavjud sarlavha: {request.existing_title}" if request.existing_title else ""
+    prompt = f"""Bu elektronika mahsuloti rasmi.{context_hint}
+Rasmga qarab quyidagilarni aniqlang va JSON formatida qaytaring (O'zbek tilida):
+
+{{
+  "suggested_title": "aniq sarlavha, masalan: Apple iPhone 15 Pro 256GB Titan",
+  "suggested_category": "smartphones | laptops | audio | watches | accessories | tablets | other",
+  "suggested_brand": "brand nomi yoki bo'sh satr",
+  "suggested_model": "model nomi yoki bo'sh satr",
+  "suggested_tags": ["tag1", "tag2", "tag3"],
+  "condition_hint": "Yangi ko'rinadi | Ishlatilgan belgilari bor | Aniqlab bo'lmadi",
+  "confidence": 0.0-1.0
+}}
+
+Faqat JSON qaytaring."""
+
+    try:
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": f"data:{request.mime_type};base64,{request.image_base64}",
+                            "detail": "low",
+                        }
+                    },
+                    {"type": "text", "text": prompt}
+                ]
+            }
+        ]
+        response = await llm.complete(
+            messages=messages,
+            model="gpt-4o-mini",
+            max_tokens=400,
+            temperature=0.2,
+        )
+        data = _extract_json(response.get("content") or "")
+        return ProductImageAnalyzeResponse(
+            suggested_title=str(data.get("suggested_title", ""))[:200],
+            suggested_category=str(data.get("suggested_category", "")),
+            suggested_brand=str(data.get("suggested_brand", ""))[:100],
+            suggested_model=str(data.get("suggested_model", ""))[:100],
+            suggested_tags=[str(t) for t in data.get("suggested_tags", [])][:5],
+            condition_hint=str(data.get("condition_hint", "")),
+            confidence=float(data.get("confidence", 0.5)),
+        )
+    except Exception as e:
+        logger.warning(f"Product image analyze error: {e}")
+        return ProductImageAnalyzeResponse(confidence=0.0)
+
+
 # ── Chat Endpoint (REST) ────────────────────────────────────
 
 @router.post("/chat", response_model=ChatResponse)
 async def chat(
     request: ChatRequest,
+    background_tasks: BackgroundTasks,
     llm: LLMService = Depends(get_llm),
     orchestrator: AIOrchestrator = Depends(get_orchestrator),
     supabase: SupabaseService = Depends(get_supabase),
@@ -162,6 +260,8 @@ async def chat(
             message="I'm sorry, I can only help with smartphone-related questions. How can I assist you today?",
             session_id=request.session_id or str(uuid.uuid4()),
         )
+
+    _request_start = time.time()
 
     try:
         # 1. Session setup
@@ -267,7 +367,12 @@ async def chat(
                             platform_note = "\n\n**Available on House Mobile platform:**\n"
                         for p in platform_prods[:3]:
                             price = p.get("price", 0)
-                            platform_note += f"- {p.get('title', '')}: {price:,.0f} so'm\n"
+                            title = p.get("title") or p.get("name", "")
+                            product_url = p.get("product_url", "")
+                            if product_url:
+                                platform_note += f"- [{title}]({product_url}): {price:,.0f} so'm\n"
+                            else:
+                                platform_note += f"- {title}: {price:,.0f} so'm\n"
                         response_text = response_text + platform_note
                 except Exception:
                     pass  # Supplement is optional — never block main response
@@ -306,6 +411,7 @@ async def chat(
                 )
                 response_text = comp_result["message"]
                 comparison = comp_result.get("comparison")
+                products = comp_result.get("products") or products
                 tokens_used = comp_result.get("tokens_used", 0)
             else:
                 # Not enough product names detected — use RAG
@@ -341,6 +447,22 @@ async def chat(
                     result = await llm.complete(messages, model=model)
                     response_text = result["content"]
                     tokens_used = result["tokens"]["total"]
+
+        elif intent == Intent.GUIDED_SEARCH:
+            # Multi-turn guided search — ask clarifying questions step by step
+            guided_result = await _handle_guided_search(
+                corrected_text, language.value, context, memory, llm, supabase, settings, system_prompt
+            )
+            response_text = guided_result["message"]
+            products = guided_result.get("products")
+            tokens_used = guided_result.get("tokens_used", 0)
+
+        elif intent == Intent.PRICE_ALERT:
+            # Price alert — find product, save alert if user is logged in
+            response_text = await _handle_price_alert(
+                corrected_text, language.value, user_id, supabase, llm, settings
+            )
+            tokens_used = 0
 
         elif intent == Intent.BUDGET_CONVERSION:
             # Handle currency conversion
@@ -414,8 +536,27 @@ async def chat(
 
         # 11. Track token usage
         total_tokens = tokens_used + tokens_used_analysis
+        # model variable is set by select_model() calls in branches above
+        _model_used: str = locals().get("model", settings.LLM_MODEL_DEFAULT) or settings.LLM_MODEL_DEFAULT
         if user_id and total_tokens > 0:
-            await cost_ctrl.track_usage(user_id, total_tokens, settings.LLM_MODEL_DEFAULT)
+            await cost_ctrl.track_usage(user_id, total_tokens, _model_used)
+
+        # 12. Log AI usage to DB (background, non-blocking)
+        latency_ms = int((time.time() - _request_start) * 1000)
+        cost_usd = CostController._estimate_cost(total_tokens, _model_used)
+        input_t = total_tokens * 6 // 10   # ~60% input estimate
+        output_t = total_tokens - input_t
+        background_tasks.add_task(
+            supabase.log_ai_usage,
+            model=_model_used,
+            input_tokens=input_t,
+            output_tokens=output_t,
+            cost_usd=cost_usd,
+            latency_ms=latency_ms,
+            intent=intent.value if intent else None,
+            user_id=user_id,
+            session_id=session_id,
+        )
 
         return ChatResponse(
             message=response_text,
@@ -427,7 +568,7 @@ async def chat(
             comparison=comparison,
             sources=sources,
             tokens_used=total_tokens,
-            model_used=settings.LLM_MODEL_DEFAULT,
+            model_used=_model_used,
         )
 
     except Exception as e:
@@ -565,9 +706,76 @@ async def chat_stream(
                             StreamChunk(type="text", content=chunk).model_dump()
                         )
 
+            elif intent == Intent.RECOMMENDATION:
+                # Recommendation — fetch real products, send cards then stream text
+                try:
+                    focus = _extract_focus(corrected_text)
+                    rec_engine = RecommendationEngine(settings)
+                    rec_result = await rec_engine.recommend(
+                        supabase, llm, corrected_text,
+                        focus=focus, language=language.value,
+                    )
+                    rec_products = rec_result.get("products", [])
+                    # First send structured product cards
+                    if rec_products:
+                        await websocket.send_json({
+                            "type": "products",
+                            "data": [p.model_dump() for p in rec_products],
+                        })
+                    # Then send the explanation text
+                    full_response = rec_result.get("message", "")
+                    if full_response:
+                        await websocket.send_json(
+                            StreamChunk(type="text", content=full_response).model_dump()
+                        )
+                except Exception as rec_ws_err:
+                    logger.warning(f"WebSocket recommendation failed: {rec_ws_err}")
+                    ws_messages = memory.build_messages(system_prompt, context, corrected_text)
+                    async for chunk in llm.stream(ws_messages):
+                        full_response += chunk
+                        await websocket.send_json(
+                            StreamChunk(type="text", content=chunk).model_dump()
+                        )
+
+            elif intent == Intent.COMPARISON:
+                # Comparison — extract names, build table, send cards then text
+                product_names = _extract_product_names(corrected_text)
+                if len(product_names) >= 2:
+                    try:
+                        comp_engine = ComparisonEngine()
+                        comp_result = await comp_engine.compare(
+                            supabase, llm, product_names, language=language.value,
+                        )
+                        comp_products = comp_result.get("products", [])
+                        if comp_products:
+                            await websocket.send_json({
+                                "type": "products",
+                                "data": [p.model_dump() for p in comp_products],
+                            })
+                        full_response = comp_result.get("message", "")
+                        if full_response:
+                            await websocket.send_json(
+                                StreamChunk(type="text", content=full_response).model_dump()
+                            )
+                    except Exception as comp_ws_err:
+                        logger.warning(f"WebSocket comparison failed: {comp_ws_err}")
+                        ws_messages = memory.build_messages(system_prompt, context, corrected_text)
+                        async for chunk in llm.stream(ws_messages):
+                            full_response += chunk
+                            await websocket.send_json(
+                                StreamChunk(type="text", content=chunk).model_dump()
+                            )
+                else:
+                    ws_messages = memory.build_messages(system_prompt, context, corrected_text)
+                    async for chunk in llm.stream(ws_messages):
+                        full_response += chunk
+                        await websocket.send_json(
+                            StreamChunk(type="text", content=chunk).model_dump()
+                        )
+
             else:
-                # General chat (and RECOMMENDATION/COMPARISON — keep as general LLM stream)
-                model = cost_ctrl.select_model(intent, 0.9) # High confidence from orchestrator
+                # General chat
+                model = cost_ctrl.select_model(intent, 0.9)
                 ws_messages = memory.build_messages(system_prompt, context, corrected_text)
                 async for chunk in llm.stream(ws_messages, model=model):
                     full_response += chunk
@@ -797,3 +1005,176 @@ async def _handle_currency(
     to_formatted = await currency.format_price(converted, to_cur)
 
     return f"💱 {from_formatted} = **{to_formatted}**"
+
+
+async def _handle_guided_search(
+    text: str,
+    language: str,
+    context: dict,
+    memory,
+    llm,
+    supabase,
+    settings,
+    system_prompt: str,
+) -> dict:
+    """
+    Multi-turn guided product search.
+    Analyzes conversation state and either asks clarifying questions
+    or returns real products if enough info is collected.
+    """
+    # Check how many turns are in context to determine step
+    recent = context.get("recent_messages", []) if context else []
+    guided_turns = sum(1 for m in recent if m.get("role") == "assistant")
+
+    if guided_turns >= 2:
+        # Enough context gathered — search real products
+        rec_engine = RecommendationEngine(settings)
+        rec_result = await rec_engine.recommend(
+            supabase, llm, text,
+            language=language,
+            top_k=5,
+        )
+        return {
+            "message": rec_result["message"],
+            "products": rec_result.get("products"),
+            "tokens_used": rec_result.get("tokens_used", 0),
+        }
+
+    # Ask next clarifying question
+    lang_map = {
+        "uz": (
+            "Siz yaxshi telefon tanlashga yordam beruvchi AI assistantsiz. "
+            "Foydalanuvchiga mos telefon topish uchun 1-2 ta aniq savol bering. "
+            "Byudjet, maqsad (o'yin, kamera, ish), va brend afzalligi haqida so'rang. "
+            "O'zbek tilida qisqa javob bering."
+        ),
+        "ru": (
+            "Вы AI-ассистент, помогающий выбрать телефон. "
+            "Задайте 1-2 уточняющих вопроса о бюджете, цели использования "
+            "(игры, камера, работа) и предпочитаемом бренде. "
+            "Отвечайте на русском языке кратко."
+        ),
+        "en": (
+            "You are an AI assistant helping choose a phone. "
+            "Ask 1-2 clarifying questions about budget, use case "
+            "(gaming, camera, work), and brand preference. "
+            "Be concise and friendly."
+        ),
+    }
+    guided_system = lang_map.get(language, lang_map["uz"])
+
+    messages = memory.build_messages(guided_system, context, text)
+    try:
+        result = await llm.complete(messages, temperature=0.7)
+        return {"message": result["content"], "tokens_used": result["tokens"]["total"]}
+    except Exception as e:
+        logger.error(f"Guided search error: {e}")
+        fallback = {
+            "uz": "Qaysi telefon haqida ma'lumot kerak? Byudjetingiz qancha?",
+            "ru": "Какой телефон вас интересует? Какой у вас бюджет?",
+            "en": "What kind of phone are you looking for? What's your budget?",
+        }
+        return {"message": fallback.get(language, fallback["uz"]), "tokens_used": 0}
+
+
+async def _handle_price_alert(
+    text: str,
+    language: str,
+    user_id: Optional[str],
+    supabase,
+    llm,
+    settings,
+) -> str:
+    """
+    Price alert handler.
+    Extracts product name and target price from text,
+    saves alert to DB if user is logged in.
+    """
+    if not user_id:
+        msgs = {
+            "uz": "Narx ogohlantirishini o'rnatish uchun tizimga kirishingiz kerak.",
+            "ru": "Для настройки оповещения о цене необходимо войти в систему.",
+            "en": "You need to be logged in to set a price alert.",
+        }
+        return msgs.get(language, msgs["uz"])
+
+    # Use LLM to extract product name and target price
+    extract_prompt = f"""Extract product name and target price from this message.
+Message: "{text}"
+Return JSON only: {{"product_name": "...", "target_price": 0}}
+If target price not mentioned, use 0."""
+
+    try:
+        result = await llm.complete(
+            [{"role": "user", "content": extract_prompt}],
+            max_tokens=100, temperature=0.1
+        )
+        data = _extract_json(result["content"])
+        product_name = data.get("product_name", "")
+        target_price = float(data.get("target_price") or 0)
+    except Exception:
+        product_name = ""
+        target_price = 0.0
+
+    if not product_name:
+        msgs = {
+            "uz": "Qaysi mahsulot uchun narx ogohlantirishini o'rnatmoqchisiz? Mahsulot nomini aniq aytib bering.",
+            "ru": "Для какого товара настроить оповещение? Уточните название товара.",
+            "en": "Which product would you like a price alert for? Please specify the product name.",
+        }
+        return msgs.get(language, msgs["uz"])
+
+    # Find product in real products table
+    products = await supabase.get_platform_products(search_term=product_name, limit=1)
+    if not products:
+        msgs = {
+            "uz": f"'{product_name}' mahsuloti platformamizda topilmadi. Boshqa nom bilan qidirib ko'ring.",
+            "ru": f"Товар '{product_name}' не найден на платформе. Попробуйте другое название.",
+            "en": f"'{product_name}' was not found on our platform. Try a different name.",
+        }
+        return msgs.get(language, msgs["uz"])
+
+    product = products[0]
+    current_price = float(product.get("price") or 0)
+    product_title = product.get("title") or product.get("name", product_name)
+    product_id = product.get("product_id") or product.get("id", "")
+
+    if target_price <= 0:
+        # Default target: 10% below current price
+        target_price = round(current_price * 0.9)
+
+    # Save alert
+    saved = await supabase.set_price_alert(user_id, product_id, target_price)
+
+    if saved:
+        msgs = {
+            "uz": (
+                f"✅ Narx ogohlantirishisi o'rnatildi!\n\n"
+                f"**{product_title}**\n"
+                f"Hozirgi narx: {current_price:,.0f} so'm\n"
+                f"Ogohlantirish narxi: {target_price:,.0f} so'm\n\n"
+                f"Narx shu darajaga tushganda sizga xabar beramiz."
+            ),
+            "ru": (
+                f"✅ Оповещение о цене установлено!\n\n"
+                f"**{product_title}**\n"
+                f"Текущая цена: {current_price:,.0f} сум\n"
+                f"Цена оповещения: {target_price:,.0f} сум\n\n"
+                f"Уведомим вас, когда цена опустится до этого уровня."
+            ),
+            "en": (
+                f"✅ Price alert set!\n\n"
+                f"**{product_title}**\n"
+                f"Current price: {current_price:,.0f} UZS\n"
+                f"Alert price: {target_price:,.0f} UZS\n\n"
+                f"We'll notify you when the price drops to this level."
+            ),
+        }
+        return msgs.get(language, msgs["uz"])
+    else:
+        msgs = {
+            "uz": "Narx ogohlantirishini saqlashda xatolik yuz berdi. Qayta urinib ko'ring.",
+            "ru": "Ошибка при сохранении оповещения. Попробуйте ещё раз.",
+            "en": "Failed to save the price alert. Please try again.",
+        }
+        return msgs.get(language, msgs["uz"])

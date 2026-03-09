@@ -143,6 +143,30 @@ INTENT_PATTERNS = {
         r"корзина",
         r"избранное",
     ],
+    Intent.GUIDED_SEARCH: [
+        r"yordam\s+ber.*tanlash",
+        r"qanday\s+telefon\s+kerak",
+        r"menga\s+yordam\s+ber",
+        r"nega\s+olsam",
+        r"help\s+me\s+(choose|pick|select|find)",
+        r"not\s+sure\s+what\s+to\s+buy",
+        r"помоги\s+выбрать",
+        r"не\s+знаю\s+что\s+купить",
+        r"какой\s+телефон\s+мне",
+    ],
+    Intent.PRICE_ALERT: [
+        r"narx.*tushsa.*xabar",
+        r"arzonlashsa.*bil",
+        r"ogohlantir",
+        r"price\s+alert",
+        r"notify\s+(me\s+)?when",
+        r"when\s+price\s+(drops?|falls?|goes?\s+down)",
+        r"alert\s+(me\s+)?if",
+        r"уведоми\s+когда",
+        r"alert\s+price",
+        r"narx\s+tushsa",
+        r"chegirma\s+bo'lsa",
+    ],
     Intent.OFF_TOPIC: [
         r"politics", r"war\b", r"religion", r"history", r"science", r"math", r"cooking",
         r"urush", r"siyosat", r"din\b", r"tarix", r"fan\b", r"matematika", r"pazandachilik",
@@ -200,6 +224,8 @@ async def classify_intent_llm(text: str, llm_service) -> Tuple[Intent, float]:
                 "- trend_inquiry (user asks about trending phones)\n"
                 "- budget_conversion (user asks about currency/price conversion)\n"
                 "- platform_help (user asks how to use the app, navigation, how to apply for blogger/seller, change language, find orders, settings, etc.)\n"
+                "- guided_search (user wants help picking a phone but isn't sure what they need — offer to guide them step by step)\n"
+                "- price_alert (user wants to be notified when a product's price drops)\n"
                 "- off_topic (politics, war, history, science, unrelated personal questions, or anything NOT about smartphones/tech/House Mobile)\n"
                 "- general_chat (polite greetings, 'who are you', 'how are you', but ONLY if it stays professional and technology-oriented)"
             ),

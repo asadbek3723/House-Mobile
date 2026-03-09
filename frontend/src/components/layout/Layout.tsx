@@ -24,19 +24,6 @@ export const Layout = () => {
     const isAiChatOpen = useAiChatStore((s) => s.isOpen);
     const prevPathname = useRef(location.pathname);
 
-    // Bottom Nav Routes Order for swiping
-    const navRoutes = ["/", "/products", "/upload", "/reels", "/profile"];
-    const currentIndex = navRoutes.indexOf(location.pathname);
-
-    const handleSwipe = (direction: "left" | "right") => {
-        if (!isMobile || currentIndex === -1) return;
-
-        if (direction === "left" && currentIndex < navRoutes.length - 1) {
-            navigate(navRoutes[currentIndex + 1]);
-        } else if (direction === "right" && currentIndex > 0) {
-            navigate(navRoutes[currentIndex - 1]);
-        }
-    };
 
     // YouTube-style Adaptive Sidebar
     useEffect(() => {
@@ -114,14 +101,6 @@ export const Layout = () => {
                             mass: 0.8
                         }}
                         className="h-full w-full"
-                        drag={isMobile ? "x" : false}
-                        dragConstraints={{ left: 0, right: 0 }}
-                        dragElastic={0.2}
-                        onDragEnd={(_, info) => {
-                            const threshold = 80;
-                            if (info.offset.x < -threshold) handleSwipe("left");
-                            else if (info.offset.x > threshold) handleSwipe("right");
-                        }}
                     >
                         <Outlet />
                     </motion.div>

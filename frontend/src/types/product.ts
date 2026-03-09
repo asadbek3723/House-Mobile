@@ -20,12 +20,15 @@ export interface Product {
   title: string;
   description: string;
   price: number;
+  priceMin?: number;
+  priceMax?: number;
   originalPrice?: number;
   currency: string;
   images: string[];
   videoUrl?: string;
   category: string;
   brand?: string;
+  model?: string;
   inStock: boolean;
   stockCount?: number | null;
   rating?: number;
@@ -36,6 +39,11 @@ export interface Product {
   createdAt?: string;
   condition?: ProductCondition;
   tags?: string[];
+  location?: string;
+  warranty?: string;
+  deliveryAvailable?: boolean;
+  deliveryPrice?: number;
+  specs?: Record<string, string>;
 }
 
 export interface ReelItem {

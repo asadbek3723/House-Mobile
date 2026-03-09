@@ -16,14 +16,23 @@ export type AiIntent =
     | "blog_search"
     | "trend_inquiry"
     | "budget_conversion"
-    | "general_chat";
+    | "platform_help"
+    | "guided_search"
+    | "price_alert"
+    | "general_chat"
+    | "off_topic";
 
 export interface AiProductCard {
+    product_id?: string;
+    product_url?: string;
     name: string;
     brand: string;
     price: number;
     currency: string;
     image_url?: string;
+    condition?: string;
+    location?: string;
+    in_stock?: boolean;
     overall_score: number;
     strengths: string[];
     weaknesses: string[];
@@ -58,9 +67,9 @@ export interface AiChatResponse {
 }
 
 export interface AiStreamChunk {
-    type: "text" | "product" | "comparison" | "done" | "error";
+    type: "text" | "products" | "product" | "comparison" | "done" | "error";
     content: string;
-    data?: Record<string, unknown>;
+    data?: AiProductCard[] | Record<string, unknown>;
 }
 
 export interface AiSessionResponse {

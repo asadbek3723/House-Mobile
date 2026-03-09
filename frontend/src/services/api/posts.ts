@@ -442,5 +442,59 @@ export const postService = {
             await supabase.from('public_post_saved').insert([{ user_id: user.id, post_id: postId }]);
             return true;
         }
-    }
+    },
+
+    getRelatedPosts: async (currentPostId: string, category: string): Promise<PublicPost[]> => {
+        const mapRow = (p: SupabasePublicPostWithAuthor): PublicPost => ({
+            id: p.id,
+            author_id: p.author_id,
+            content: p.content,
+            title: p.title ?? undefined,
+            category: p.category,
+            views: p.views,
+            created_at: p.created_at,
+            mediaUrl: p.media_url ?? undefined,
+            mediaType: p.media_type ?? undefined,
+            chapters: (p as any).chapters ?? undefined,
+            author: p.profiles ? {
+                id: p.profiles.id,
+                fullName: p.profiles.full_name ?? '',
+                avatarUrl: p.profiles.avatar_url ?? undefined,
+                role: p.profiles.role,
+                telegram: p.profiles.telegram ?? undefined,
+                instagram: p.profiles.instagram ?? undefined,
+                facebook: p.profiles.facebook ?? undefined,
+                youtube: p.profiles.youtube ?? undefined,
+            } : undefined,
+        });
+
+        // 1. Same category posts first
+        const { data: sameCat } = await supabase
+            .from('public_posts')
+            .select('*, profiles!author_id(id, full_name, avatar_url, role, telegram, instagram, facebook, youtube)')
+            .neq('id', currentPostId)
+            .eq('category', category)
+            .order('views', { ascending: false })
+            .limit(15);
+
+        if (sameCat && sameCat.length >= 5) {
+            return (sameCat as SupabasePublicPostWithAuthor[]).map(mapRow);
+        }
+
+        // 2. Fallback: mix same-category + others sorted by views
+        const { data: others } = await supabase
+            .from('public_posts')
+            .select('*, profiles!author_id(id, full_name, avatar_url, role, telegram, instagram, facebook, youtube)')
+            .neq('id', currentPostId)
+            .order('views', { ascending: false })
+            .limit(15);
+
+        const sameCatIds = new Set((sameCat || []).map((p: any) => p.id));
+        const merged = [
+            ...(sameCat || []),
+            ...(others || []).filter((p: any) => !sameCatIds.has(p.id)),
+        ].slice(0, 15);
+
+        return (merged as SupabasePublicPostWithAuthor[]).map(mapRow);
+    },
 };
