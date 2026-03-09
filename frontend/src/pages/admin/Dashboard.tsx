@@ -81,19 +81,19 @@ function KpiCard({
 }) {
     return (
         <Card className={cn(
-            "bg-slate-900/50 backdrop-blur-xl border shadow-2xl relative overflow-hidden group hover:bg-slate-900/70 transition-all duration-300",
+            "bg-white dark:bg-slate-900/50 backdrop-blur-xl border shadow-2xl relative overflow-hidden group hover:bg-white dark:bg-slate-900/70 transition-all duration-300",
             border,
             alert && "animate-pulse border-red-700/60",
         )}>
             <div className={cn("absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-16 -mt-16 opacity-20 transition-opacity group-hover:opacity-40", bg)} />
             <CardContent className="p-5 relative z-10">
                 <div className="flex justify-between items-start mb-3">
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest leading-tight">{title}</span>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-tight">{title}</span>
                     <div className={cn("p-2 rounded-lg backdrop-blur-md border border-white/5 shadow-inner", bg)}>
                         <Icon className={cn("w-4 h-4", color)} />
                     </div>
                 </div>
-                <h3 className={cn("text-2xl xl:text-3xl font-black font-mono tracking-tight", alert ? "text-red-400" : "text-white")}>
+                <h3 className={cn("text-2xl xl:text-3xl font-black font-mono tracking-tight", alert ? "text-red-400" : "text-slate-900 dark:text-white")}>
                     {value}
                 </h3>
                 {(sub || trend !== undefined) && (
@@ -122,7 +122,7 @@ function AlertCard({
             onClick={onClick}
             className={cn(
                 "flex items-center gap-3 p-4 rounded-xl border backdrop-blur-xl transition-all duration-200 hover:scale-[1.02] w-full text-left",
-                "bg-slate-900/50 shadow-xl hover:bg-slate-900/80",
+                "bg-white dark:bg-slate-900/50 shadow-xl hover:bg-white dark:bg-slate-900/80",
                 border,
                 urgent && count > 0 && "animate-pulse",
             )}
@@ -131,7 +131,7 @@ function AlertCard({
                 <Icon className={cn("w-5 h-5", color)} />
             </div>
             <div className="flex-1 min-w-0">
-                <div className={cn("text-2xl font-black font-mono", urgent && count > 0 ? "text-red-400" : "text-white")}>
+                <div className={cn("text-2xl font-black font-mono", urgent && count > 0 ? "text-red-400" : "text-slate-900 dark:text-white")}>
                     {count}
                 </div>
                 <div className="text-xs text-slate-500 truncate">{label}</div>
@@ -233,7 +233,7 @@ export default function Dashboard() {
     // ── Loading screen ──────────────────────────────────────────────────────
     if (loading && !stats) {
         return (
-            <div className="h-screen flex flex-col items-center justify-center bg-[#070c18] text-slate-200">
+            <div className="h-screen flex flex-col items-center justify-center bg-zinc-50 dark:bg-[#070c18] text-slate-800 dark:text-slate-200">
                 <div className="relative flex items-center justify-center">
                     <Activity className="h-10 w-10 text-blue-500 animate-pulse" />
                     <div className="absolute h-16 w-16 rounded-full border-t-2 border-b-2 border-blue-500 animate-spin" />
@@ -263,7 +263,7 @@ export default function Dashboard() {
 
     // ── Render ──────────────────────────────────────────────────────────────
     return (
-        <div className="min-h-screen bg-[#070c18] text-slate-200 p-3 sm:p-4 md:p-6 space-y-5">
+        <div className="min-h-screen bg-zinc-50 dark:bg-[#070c18] text-slate-800 dark:text-slate-200 p-3 sm:p-4 md:p-6 space-y-5">
             <Helmet><title>Command Center — Super App</title></Helmet>
 
             {/* ── Error Notice ── */}
@@ -280,7 +280,7 @@ export default function Dashboard() {
             {/* ════════════════════════════════════════════════════════════════
                 1. HUD HEADER — Status bar + title
             ════════════════════════════════════════════════════════════════ */}
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800/80 pb-4">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/80 pb-4">
                 <div>
                     <div className="flex items-center gap-3 mb-2">
                         <div className={cn(
@@ -335,7 +335,7 @@ export default function Dashboard() {
                         size="sm" variant="outline"
                         disabled={refreshing}
                         onClick={() => fetchAll(true)}
-                        className="bg-slate-900/50 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white gap-2"
+                        className="bg-white dark:bg-slate-900/50 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 hover:text-slate-900 dark:text-white gap-2"
                     >
                         <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
                         Yangilash
@@ -343,7 +343,7 @@ export default function Dashboard() {
                     <Button
                         size="sm" variant="outline"
                         onClick={() => navigate('/admin/financial')}
-                        className="bg-slate-900/50 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white gap-2"
+                        className="bg-white dark:bg-slate-900/50 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 hover:text-slate-900 dark:text-white gap-2"
                     >
                         <Download className="w-3.5 h-3.5" />
                         Moliya Hisobot
@@ -434,11 +434,11 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
                 {/* GMV / Revenue 7-day chart */}
-                <Card className="lg:col-span-2 bg-slate-900/40 backdrop-blur-xl border-slate-800/80 shadow-2xl">
-                    <CardHeader className="border-b border-slate-800/50 pb-3">
+                <Card className="lg:col-span-2 bg-white dark:bg-slate-900/40 backdrop-blur-xl border-slate-200 dark:border-slate-200 dark:border-slate-800/80 shadow-2xl">
+                    <CardHeader className="border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/50 pb-3">
                         <div className="flex items-center justify-between">
                             <div>
-                                <CardTitle className="text-base font-bold text-slate-200">Sotuvlar Dinamikasi</CardTitle>
+                                <CardTitle className="text-base font-bold text-slate-800 dark:text-slate-200">Sotuvlar Dinamikasi</CardTitle>
                                 <CardDescription className="text-slate-500 text-xs mt-0.5">Oxirgi 7 kun — GMV va Sof Foyda</CardDescription>
                             </div>
                             <div className="flex items-center gap-4 text-xs text-slate-500">
@@ -475,9 +475,9 @@ export default function Dashboard() {
                 </Card>
 
                 {/* Conversion Funnel */}
-                <Card className="bg-slate-900/40 backdrop-blur-xl border-slate-800/80 shadow-2xl flex flex-col">
-                    <CardHeader className="border-b border-slate-800/50 pb-3">
-                        <CardTitle className="text-base font-bold text-slate-200">Conversion Funnel</CardTitle>
+                <Card className="bg-white dark:bg-slate-900/40 backdrop-blur-xl border-slate-200 dark:border-slate-200 dark:border-slate-800/80 shadow-2xl flex flex-col">
+                    <CardHeader className="border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/50 pb-3">
+                        <CardTitle className="text-base font-bold text-slate-800 dark:text-slate-200">Conversion Funnel</CardTitle>
                         <CardDescription className="text-slate-500 text-xs mt-0.5">Foydalanuvchi qadami (Bugun)</CardDescription>
                     </CardHeader>
                     <CardContent className="pt-5 flex-grow flex flex-col justify-center gap-3">
@@ -488,15 +488,15 @@ export default function Dashboard() {
                             return (
                                 <div key={idx}>
                                     <div className="flex justify-between items-end mb-1 text-sm">
-                                        <span className="text-slate-300 font-medium text-xs">{step.name}</span>
+                                        <span className="text-slate-700 dark:text-slate-300 font-medium text-xs">{step.name}</span>
                                         <div className="flex items-center gap-2">
-                                            <span className="font-mono text-white text-xs">{step.value.toLocaleString()}</span>
+                                            <span className="font-mono text-slate-900 dark:text-white text-xs">{step.value.toLocaleString()}</span>
                                             {dropoff !== null && (
                                                 <span className="text-red-400 text-xs">-{dropoff}%</span>
                                             )}
                                         </div>
                                     </div>
-                                    <div className="h-3 w-full bg-slate-800/60 rounded-full overflow-hidden border border-slate-700/30">
+                                    <div className="h-3 w-full bg-slate-200 dark:bg-slate-100 dark:bg-slate-800/60 rounded-full overflow-hidden border border-slate-200 dark:border-slate-300 dark:border-slate-700/30">
                                         <div
                                             className="h-full rounded-full transition-all duration-1000"
                                             style={{
@@ -520,10 +520,10 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
 
                 {/* System Health */}
-                <Card className="bg-slate-900/40 backdrop-blur-xl border-slate-800/80 shadow-2xl">
-                    <CardHeader className="border-b border-slate-800/50 pb-3">
+                <Card className="bg-white dark:bg-slate-900/40 backdrop-blur-xl border-slate-200 dark:border-slate-200 dark:border-slate-800/80 shadow-2xl">
+                    <CardHeader className="border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/50 pb-3">
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <CardTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                                 <Server className="w-4 h-4 text-blue-400" />
                                 Platforma Sog'lig'i
                             </CardTitle>
@@ -541,10 +541,10 @@ export default function Dashboard() {
                                 <StatusDot status={svc.status} />
                                 <div className="flex-1 min-w-0">
                                     <div className="flex justify-between items-center">
-                                        <span className="text-xs font-medium text-slate-300 truncate">{svc.name}</span>
+                                        <span className="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">{svc.name}</span>
                                         <span className="text-xs font-mono text-slate-500">{svc.latency}ms</span>
                                     </div>
-                                    <div className="h-1.5 w-full bg-slate-800 rounded-full mt-1 overflow-hidden">
+                                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full mt-1 overflow-hidden">
                                         <div
                                             className={cn(
                                                 "h-full rounded-full transition-all",
@@ -559,15 +559,15 @@ export default function Dashboard() {
                                 </div>
                             </div>
                         ))}
-                        <div className="pt-2 border-t border-slate-800/50">
+                        <div className="pt-2 border-t border-slate-200 dark:border-slate-200 dark:border-slate-800/50">
                             <div className="grid grid-cols-3 gap-2 text-center">
                                 {[
                                     { label: 'API', val: '24ms', ok: true },
                                     { label: 'Error rate', val: '0.02%', ok: true },
                                     { label: 'RPS', val: '142', ok: true },
                                 ].map(m => (
-                                    <div key={m.label} className="bg-slate-800/40 rounded-lg p-2">
-                                        <div className="text-xs font-mono font-bold text-white">{m.val}</div>
+                                    <div key={m.label} className="bg-slate-100 dark:bg-slate-100 dark:bg-slate-800/40 rounded-lg p-2">
+                                        <div className="text-xs font-mono font-bold text-slate-900 dark:text-white">{m.val}</div>
                                         <div className="text-[10px] text-slate-500">{m.label}</div>
                                     </div>
                                 ))}
@@ -577,10 +577,10 @@ export default function Dashboard() {
                 </Card>
 
                 {/* Top Sellers */}
-                <Card className="bg-slate-900/40 backdrop-blur-xl border-slate-800/80 shadow-2xl">
-                    <CardHeader className="border-b border-slate-800/50 pb-3">
+                <Card className="bg-white dark:bg-slate-900/40 backdrop-blur-xl border-slate-200 dark:border-slate-200 dark:border-slate-800/80 shadow-2xl">
+                    <CardHeader className="border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/50 pb-3">
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <CardTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                                 <Star className="w-4 h-4 text-amber-400" />
                                 Top Sellerlar (Bugun)
                             </CardTitle>
@@ -598,14 +598,14 @@ export default function Dashboard() {
                                 <div className={cn(
                                     "w-6 h-6 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0",
                                     i === 0 && "bg-amber-500/20 text-amber-400",
-                                    i === 1 && "bg-slate-400/15 text-slate-300",
+                                    i === 1 && "bg-slate-400/15 text-slate-700 dark:text-slate-300",
                                     i === 2 && "bg-orange-500/15 text-orange-400",
                                     i > 2 && "bg-slate-700/50 text-slate-500",
                                 )}>
                                     {i + 1}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="text-xs font-semibold text-slate-200 truncate">{seller.full_name}</div>
+                                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">{seller.full_name}</div>
                                     <div className="text-[10px] text-slate-500">{seller.orders_today} buyurtma</div>
                                 </div>
                                 <div className="text-xs font-mono font-bold text-emerald-400">
@@ -617,9 +617,9 @@ export default function Dashboard() {
                 </Card>
 
                 {/* Hourly Activity Chart */}
-                <Card className="bg-slate-900/40 backdrop-blur-xl border-slate-800/80 shadow-2xl">
-                    <CardHeader className="border-b border-slate-800/50 pb-3">
-                        <CardTitle className="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <Card className="bg-white dark:bg-slate-900/40 backdrop-blur-xl border-slate-200 dark:border-slate-200 dark:border-slate-800/80 shadow-2xl">
+                    <CardHeader className="border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/50 pb-3">
+                        <CardTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                             <Activity className="w-4 h-4 text-blue-400" />
                             Soatlik Faollik (Bugun)
                         </CardTitle>
@@ -651,16 +651,16 @@ export default function Dashboard() {
             {/* ════════════════════════════════════════════════════════════════
                 6. RECENT AUDIT LOG
             ════════════════════════════════════════════════════════════════ */}
-            <Card className="bg-slate-900/40 backdrop-blur-xl border-slate-800/80 shadow-2xl">
-                <CardHeader className="border-b border-slate-800/50 pb-3">
+            <Card className="bg-white dark:bg-slate-900/40 backdrop-blur-xl border-slate-200 dark:border-slate-200 dark:border-slate-800/80 shadow-2xl">
+                <CardHeader className="border-b border-slate-200 dark:border-slate-200 dark:border-slate-800/50 pb-3">
                     <div className="flex items-center justify-between">
-                        <CardTitle className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-slate-400" />
+                        <CardTitle className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                             So'nggi Admin Harakatlari
                         </CardTitle>
                         <button
                             onClick={() => navigate('/admin/audit-log')}
-                            className="text-xs text-slate-500 hover:text-white transition-colors flex items-center gap-1"
+                            className="text-xs text-slate-500 hover:text-slate-900 dark:text-white transition-colors flex items-center gap-1"
                         >
                             To'liq jurnal <ArrowRight className="w-3 h-3" />
                         </button>
@@ -671,15 +671,15 @@ export default function Dashboard() {
                         <div className="space-y-0 divide-y divide-slate-800/50">
                             {auditLogs.map((log) => (
                                 <div key={log.id} className="flex items-start gap-3 py-2.5">
-                                    <div className="p-1.5 rounded-md bg-slate-800/60 mt-0.5">
+                                    <div className="p-1.5 rounded-md bg-slate-200 dark:bg-slate-100 dark:bg-slate-800/60 mt-0.5">
                                         <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-xs font-semibold text-slate-200">
+                                            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                                                 {(log.profiles as any)?.full_name ?? 'Admin'}
                                             </span>
-                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-700 text-slate-400">
+                                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400">
                                                 {log.action}
                                             </Badge>
                                             <span className="text-xs text-slate-500">{log.entity_type}</span>
@@ -713,7 +713,7 @@ export default function Dashboard() {
                         { label: 'Arizalar', sub: 'Seller/Blogger', icon: FileText, color: 'text-blue-400', bg: 'bg-blue-500/10 hover:bg-blue-500/20 border-blue-500/20', path: '/admin/applications' },
                         { label: 'Bloklash', sub: 'Qoidabuzarlar', icon: UserMinus, color: 'text-red-400', bg: 'bg-red-500/10 hover:bg-red-500/20 border-red-500/20', path: '/admin/users' },
                         { label: 'Push/SMS', sub: 'Bildirishnomalar', icon: BellRing, color: 'text-amber-400', bg: 'bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/20', path: '/admin/push-sms' },
-                        { label: 'Audit Log', sub: 'Admin tarixi', icon: Clock, color: 'text-slate-300', bg: 'bg-slate-500/10 hover:bg-slate-500/20 border-slate-500/20', path: '/admin/audit-log' },
+                        { label: 'Audit Log', sub: 'Admin tarixi', icon: Clock, color: 'text-slate-700 dark:text-slate-300', bg: 'bg-slate-500/10 hover:bg-slate-500/20 border-slate-500/20', path: '/admin/audit-log' },
                         { label: 'Moliya', sub: 'GMV & daromad', icon: CreditCard, color: 'text-emerald-400', bg: 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/20', path: '/admin/financial' },
                         { label: 'Tizim', sub: 'System Health', icon: Server, color: 'text-cyan-400', bg: 'bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/20', path: '/admin/system-health' },
                         { label: 'Fraud', sub: 'Xavfsizlik', icon: Shield, color: 'text-rose-400', bg: 'bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/20', path: '/admin/fraud' },
@@ -724,14 +724,14 @@ export default function Dashboard() {
                             onClick={() => navigate(action.path)}
                             className={cn(
                                 "flex flex-col items-center justify-center gap-2 p-3 rounded-xl border backdrop-blur-xl transition-all duration-200 hover:scale-[1.03] hover:shadow-lg text-center",
-                                "bg-slate-900/50", action.bg,
+                                "bg-white dark:bg-slate-900/50", action.bg,
                             )}
                         >
                             <div className={cn("p-2 rounded-lg bg-white/5")}>
                                 <action.icon className={cn("w-5 h-5", action.color)} />
                             </div>
                             <div>
-                                <div className="text-xs font-bold text-slate-200">{action.label}</div>
+                                <div className="text-xs font-bold text-slate-800 dark:text-slate-200">{action.label}</div>
                                 <div className="text-[10px] text-slate-500 leading-tight">{action.sub}</div>
                             </div>
                         </button>
@@ -751,13 +751,13 @@ export default function Dashboard() {
                 ].map((m) => (
                     <div
                         key={m.label}
-                        className="flex items-center gap-3 bg-slate-900/30 border border-slate-800/60 rounded-xl p-3 backdrop-blur-xl"
+                        className="flex items-center gap-3 bg-white dark:bg-slate-900/30 border border-slate-200 dark:border-slate-200 dark:border-slate-800/60 rounded-xl p-3 backdrop-blur-xl"
                     >
-                        <div className="p-2 rounded-lg bg-slate-800/60">
+                        <div className="p-2 rounded-lg bg-slate-200 dark:bg-slate-100 dark:bg-slate-800/60">
                             <m.icon className={cn("w-4 h-4", m.color)} />
                         </div>
                         <div className="min-w-0">
-                            <div className="text-sm font-black font-mono text-white">{m.value}</div>
+                            <div className="text-sm font-black font-mono text-slate-900 dark:text-white">{m.value}</div>
                             <div className="text-[10px] text-slate-500 truncate">{m.label}</div>
                             <div className="text-[10px] text-slate-600">{m.sub}</div>
                         </div>

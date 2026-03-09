@@ -175,7 +175,7 @@ export default function SellerPromotions() {
             setDiscountPercent("");
         } catch (error) {
             console.error("Error creating promotion:", error);
-            toast.error("Chegirma yaratishda xatolik");
+            toast.error(`Xatolik: ${error instanceof Error ? error.message : (error as any)?.message || "Noma'lum xatolik"}`);
         } finally {
             setSaving(false);
         }

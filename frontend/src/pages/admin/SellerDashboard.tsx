@@ -29,6 +29,7 @@ import {
     BarChart3,
     Megaphone,
     Upload,
+    Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
