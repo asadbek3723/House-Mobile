@@ -9,21 +9,32 @@ import { Helmet } from "react-helmet-async";
 export default function AdminFraudSecurity() {
     const [alerts, setAlerts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [vpnCount, setVpnCount] = useState(0);
+    const [blockedSellers, setBlockedSellers] = useState(0);
 
     useEffect(() => {
         const fetchAlerts = async () => {
             setLoading(true);
-            const { data, error } = await supabase
-                .from('fraud_alerts')
-                .select(`
-          *,
-          profiles!fraud_alerts_user_id_fkey(full_name, phone)
-        `)
-                .order('created_at', { ascending: false })
-                .limit(50);
+            const [alertsRes, sellersRes] = await Promise.allSettled([
+                supabase
+                    .from('fraud_alerts')
+                    .select(`*, profiles!fraud_alerts_user_id_fkey(full_name, phone)`)
+                    .order('created_at', { ascending: false })
+                    .limit(50),
+                supabase
+                    .from('profiles')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('is_blocked', true)
+                    .eq('role', 'seller'),
+            ]);
 
-            if (data) {
+            if (alertsRes.status === 'fulfilled' && alertsRes.value.data) {
+                const data = alertsRes.value.data;
                 setAlerts(data);
+                setVpnCount(data.filter((a: any) => a.alert_type === 'vpn_proxy' || a.alert_type === 'vpn_login' || a.alert_type === 'suspicious_ip').length);
+            }
+            if (sellersRes.status === 'fulfilled') {
+                setBlockedSellers(sellersRes.value.count ?? 0);
             }
             setLoading(false);
         };
@@ -67,7 +78,7 @@ export default function AdminFraudSecurity() {
                             <div className="p-3 bg-amber-500/20 rounded-lg text-amber-500"><Fingerprint className="w-6 h-6" /></div>
                             <div>
                                 <p className="text-sm text-amber-400/80 uppercase tracking-widest font-semibold">VPN/Proxy Login</p>
-                                <h3 className="text-3xl font-black mt-1 text-white">12</h3>
+                                <h3 className="text-3xl font-black mt-1 text-white">{vpnCount}</h3>
                             </div>
                         </div>
                     </CardContent>
@@ -79,7 +90,7 @@ export default function AdminFraudSecurity() {
                             <div className="p-3 bg-slate-800 rounded-lg text-slate-400"><UserX className="w-6 h-6" /></div>
                             <div>
                                 <p className="text-sm text-slate-500 uppercase tracking-widest font-semibold">Sotuvchi Bloklari</p>
-                                <h3 className="text-3xl font-black mt-1 text-white">4</h3>
+                                <h3 className="text-3xl font-black mt-1 text-white">{blockedSellers}</h3>
                             </div>
                         </div>
                     </CardContent>

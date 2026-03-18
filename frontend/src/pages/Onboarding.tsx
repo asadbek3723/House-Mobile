@@ -138,6 +138,8 @@ export default function Onboarding() {
         location_coords: formData.locationCoords,
       });
 
+      localStorage.setItem("onboarding_complete", "true");
+
       setUser({
         ...user!,
         ...formData,

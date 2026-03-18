@@ -28,8 +28,8 @@ export default function Analytics() {
         totalViews: 0,
         totalUsers: 0,
         totalProducts: 0,
-        conversionRate: 85.4, // Keep some as defaults if not trackable
-        avgSession: 12450
+        conversionRate: 0,
+        avgSession: 0
     });
 
     useEffect(() => {
@@ -41,20 +41,24 @@ export default function Analytics() {
         try {
             const [
                 { data: products },
-                { count: usersCount }
+                { count: usersCount },
+                { count: ordersCount }
             ] = await Promise.all([
                 supabase.from('products').select('views, category, created_at'),
-                supabase.from('profiles').select('*', { count: 'exact', head: true })
+                supabase.from('profiles').select('*', { count: 'exact', head: true }),
+                supabase.from('orders').select('*', { count: 'exact', head: true })
             ]);
 
             if (products) {
                 // 1. Metrics
                 const views = products.reduce((acc, p) => acc + (p.views || 0), 0);
+                const convRate = views > 0 ? parseFloat(((ordersCount || 0) / views * 100).toFixed(1)) : 0;
                 setMetrics(prev => ({
                     ...prev,
                     totalViews: views,
                     totalUsers: usersCount || 0,
-                    totalProducts: products.length
+                    totalProducts: products.length,
+                    conversionRate: convRate,
                 }));
 
                 // 2. Category Distribution

@@ -3,7 +3,6 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
 import {
     ShoppingBag,
-    TrendingUp,
     Eye,
     Package,
     Loader2,
@@ -11,25 +10,17 @@ import {
     ArrowDownRight,
     Clock,
     CheckCircle2,
-    XCircle,
     DollarSign,
     AlertCircle,
-    Users,
     BarChart3,
-    Percent,
-    Gift,
     Star,
     ChevronRight,
-    PackageCheck,
-    Truck,
     RefreshCw,
     Plus,
     Settings,
-    Star,
-    BarChart3,
     Megaphone,
-    Upload,
     Zap,
+    Lightbulb,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";

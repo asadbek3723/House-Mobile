@@ -32,30 +32,7 @@ const GENDER_COLORS = ["#6366f1", "#f43f5e"];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function generateHeatmap() {
-    const days = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
-    const hours = [0, 3, 6, 9, 12, 15, 18, 21];
-    return days.flatMap((day, di) =>
-        hours.map((hour) => ({
-            day, hour: `${hour}:00`,
-            value: di > 4
-                ? Math.floor(Math.random() * 30) + 5
-                : Math.floor(Math.random() * 100) + 20,
-        }))
-    );
-}
-
-function generateMonthlyViews(days: number) {
-    return Array.from({ length: Math.min(days, 30) }, (_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (days - 1 - i));
-        return {
-            date: d.toLocaleDateString("uz-UZ", { month: "short", day: "numeric" }),
-            views: Math.floor(Math.random() * 800) + 100,
-            likes: Math.floor(Math.random() * 60) + 10,
-        };
-    });
-}
+// Heatmap and monthly views now derived from real data (no random generators)
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -102,7 +79,6 @@ export default function BloggerAnalytics() {
     );
     const [daysRange, setDaysRange] = useState<"7" | "30" | "90">("30");
     const [viewsData, setViewsData] = useState<any[]>([]);
-    const [heatmapData] = useState(generateHeatmap());
     const [sortKey, setSortKey] = useState<"views" | "likes" | "comments" | "engagement">("views");
     const [sortDesc, setSortDesc] = useState(true);
 
@@ -128,10 +104,17 @@ export default function BloggerAnalytics() {
         }
     }, [user?.id]);
 
-    // Regenerate chart when days range changes
+    // Build views chart from real follower growth data
     useEffect(() => {
-        setViewsData(generateMonthlyViews(DAYS_MAP[daysRange]));
-    }, [daysRange]);
+        if (!user?.id) return;
+        bloggerService.getWeeklyChart(user.id).then(data => {
+            setViewsData(data.map(d => ({
+                date: d.label,
+                views: d.views,
+                likes: d.likes,
+            })));
+        }).catch(() => {});
+    }, [user?.id, daysRange]);
 
     // Load per-content analytics
     useEffect(() => {
@@ -295,7 +278,7 @@ export default function BloggerAnalytics() {
                                 </CardContent>
                             </Card>
 
-                            {/* Best Posting Time heatmap */}
+                            {/* Best Posting Time — placeholder until analytics infra ready */}
                             <Card className="border-border bg-card">
                                 <CardHeader className="pb-3 border-b border-border/50">
                                     <CardTitle className="text-base font-bold flex items-center gap-2">
@@ -305,36 +288,11 @@ export default function BloggerAnalytics() {
                                     <CardDescription>Qaysi kunda/soatda ko'proq ko'rishlar</CardDescription>
                                 </CardHeader>
                                 <CardContent className="pt-4">
-                                    <div className="overflow-x-auto">
-                                        <div className="grid gap-1" style={{ gridTemplateColumns: "2rem repeat(8, 1fr)", minWidth: 280 }}>
-                                            {/* Hour headers */}
-                                            <div />
-                                            {["0", "3", "6", "9", "12", "15", "18", "21"].map((h) => (
-                                                <div key={h} className="text-[9px] text-muted-foreground text-center">{h}:00</div>
-                                            ))}
-                                            {/* Day rows */}
-                                            {["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((day) => (
-                                                <>
-                                                    <div key={`label-${day}`} className="text-[10px] text-muted-foreground flex items-center">{day}</div>
-                                                    {heatmapData
-                                                        .filter((d) => d.day === day)
-                                                        .map((cell, i) => (
-                                                            <div
-                                                                key={i}
-                                                                className="h-6 rounded-sm"
-                                                                style={{
-                                                                    backgroundColor: `hsla(265, 80%, 60%, ${cell.value / 100})`,
-                                                                }}
-                                                                title={`${day} ${cell.hour}: ${cell.value} ko'rish`}
-                                                            />
-                                                        ))}
-                                                </>
-                                            ))}
-                                        </div>
+                                    <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+                                        <Activity className="h-10 w-10 mb-3 opacity-30" />
+                                        <p className="text-sm font-medium">Ma'lumotlar yig'ilmoqda</p>
+                                        <p className="text-xs mt-1">Kontentingiz ko'proq ko'rilgach bu bo'lim to'ldiriladi</p>
                                     </div>
-                                    <p className="text-[10px] text-muted-foreground mt-2 text-center">
-                                        To'q = ko'proq engagement
-                                    </p>
                                 </CardContent>
                             </Card>
                         </div>

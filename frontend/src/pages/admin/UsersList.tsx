@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { authApi } from "@/services/api/auth";
+import { useAuthStore } from "@/store/authStore";
 import { Link, useSearchParams } from "react-router-dom";
 import { Search, MoreVertical, Ban, CheckCircle, Shield, ShieldCheck, Mail, Calendar, UserPlus, ArrowRight, Users, Trash2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function UsersList() {
+    const { user: currentUser } = useAuthStore();
     const [users, setUsers] = useState<SupabaseProfile[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
@@ -85,6 +87,11 @@ export default function UsersList() {
     };
 
     const handleUpdateRole = async (userId: string, newRole: string) => {
+        // Prevent admin from removing their own super_admin role
+        if (userId === currentUser?.id && currentUser?.role === 'super_admin' && newRole !== 'super_admin') {
+            toast.error("O'z super_admin rolingizni o'zgartira olmaysiz. Bu sizni admin paneldan chiqarib yuboradi.");
+            return;
+        }
         try {
             await authApi.updateUserRole(userId, newRole);
             toast.success("Foydalanuvchi roli muvaffaqiyatli yangilandi");

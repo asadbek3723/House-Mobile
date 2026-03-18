@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
     Camera, X, Image as ImageIcon, Check, Loader2, ArrowLeft,
-    Type, Paintbrush, Sparkles, Undo2, RotateCcw
+    Type, Paintbrush, Sparkles, Undo2
 } from "lucide-react";
 import { productService } from "@/services/api/products";
 import { marketingService } from "@/services/api/marketing";
@@ -118,14 +118,14 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
     const recordedChunksRef = useRef<Blob[]>([]);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-    // Initialize Camera
+    // Initialize Camera — 720p video only (audio requested separately when recording starts)
     useEffect(() => {
         if (isOpen && step === 'capture') {
             const startCamera = async () => {
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1920 } },
-                        audio: true
+                        video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } },
+                        audio: false
                     });
                     if (videoRef.current) {
                         videoRef.current.srcObject = stream;
@@ -135,7 +135,6 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
                 } catch (err) {
                     console.error("Camera access denied:", err);
                     setHasCameraAccess(false);
-                    // Fallback to gallery if camera fails
                     toast.error("Kameraga ruxsat berilmadi");
                 }
             };
@@ -151,8 +150,20 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
     }, [isOpen, step]);
 
     // Video Recording Logic
-    const startRecording = useCallback(() => {
+    const startRecording = useCallback(async () => {
         if (!streamRef.current || isRecording) return;
+
+        // Add audio track when user starts recording (deferred for faster camera open)
+        if (!streamRef.current.getAudioTracks().length) {
+            try {
+                const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioStream.getAudioTracks().forEach(track => {
+                    streamRef.current!.addTrack(track);
+                });
+            } catch {
+                // Proceed without audio if permission denied
+            }
+        }
 
         recordedChunksRef.current = [];
         const recorder = new MediaRecorder(streamRef.current, { mimeType: 'video/webm' });
@@ -514,10 +525,10 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 28, stiffness: 300 }}
-                className="fixed inset-0 z-[200] bg-black flex flex-col overflow-hidden"
+                className="fixed inset-0 z-[200] bg-black flex flex-col overflow-hidden md:items-center md:justify-center md:bg-black/80"
             >
                 {step === 'capture' ? (
-                    <div className="relative flex-1 flex flex-col items-center bg-black">
+                    <div className="relative flex-1 flex flex-col items-center bg-black w-full md:max-w-sm md:h-[90vh] md:rounded-2xl md:overflow-hidden md:shadow-2xl">
                         {/* Camera Preview */}
                         <div className="absolute inset-0 md:m-4 md:rounded-3xl overflow-hidden bg-zinc-900">
                             {hasCameraAccess ? (
@@ -617,7 +628,7 @@ export default function StoryCreator({ isOpen, onClose, onSuccess }: StoryCreato
                         />
                     </div>
                 ) : (
-                    <div ref={previewRef} className="relative flex-1 bg-black overflow-hidden select-none">
+                    <div ref={previewRef} className="relative flex-1 bg-black overflow-hidden select-none w-full md:max-w-sm md:h-[90vh] md:rounded-2xl md:shadow-2xl">
                         {/* Main Toolbar - Not in text/drawing mode */}
                         {!isAddingText && !isDrawingMode && (
                             <div className="absolute top-0 left-0 right-0 z-50 p-5 flex justify-between items-center">

@@ -16,26 +16,7 @@ const GEO_COLORS = ["#8b5cf6", "#6366f1", "#3b82f6", "#10b981", "#f59e0b", "#ef4
 const GENDER_COLORS = ["#6366f1", "#f43f5e"];
 const DAYS_MAP = { "7": 7, "30": 30, "90": 90 } as const;
 
-function generateHeatmap() {
-    const days = ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"];
-    const hours = [0, 3, 6, 9, 12, 15, 18, 21];
-    return days.flatMap((day, di) =>
-        hours.map((hour) => ({
-            day, hour: `${hour}:00`,
-            value: di > 4 ? Math.floor(Math.random() * 30) + 5 : Math.floor(Math.random() * 100) + 20,
-        }))
-    );
-}
-
-// Generate gained vs lost data (stacked bar mock based on follower growth)
-function generateGainedVsLost(growthData: any[]) {
-    return growthData.map(d => ({
-        date: d.date,
-        gained: d.gained,
-        // Lost is generally a fraction of gained or randomized small negative
-        lost: Math.floor(Math.random() * (d.gained * 0.5 + 2)),
-    }));
-}
+// No mock generators — real data only
 
 export default function BloggerAudience() {
     const { user } = useAuthStore();
@@ -45,14 +26,13 @@ export default function BloggerAudience() {
 
     const [daysRange, setDaysRange] = useState<"7" | "30" | "90">("30");
     const [followerData, setFollowerData] = useState<any[]>([]);
-    const [gainedLostData, setGainedLostData] = useState<any[]>([]);
-    const [heatmapData] = useState(generateHeatmap());
     const [loading, setLoading] = useState(true);
 
-    const genderData = [
-        { name: "Erkak", value: Math.round(audienceAge.reduce((s, a) => s + a.gender_m, 0) / audienceAge.length || 52) },
-        { name: "Ayol", value: Math.round(audienceAge.reduce((s, a) => s + a.gender_f, 0) / audienceAge.length || 48) },
-    ];
+    const hasAudienceData = audienceAge.length > 0;
+    const genderData = hasAudienceData ? [
+        { name: "Erkak", value: Math.round(audienceAge.reduce((s, a) => s + a.gender_m, 0) / audienceAge.length) },
+        { name: "Ayol", value: Math.round(audienceAge.reduce((s, a) => s + a.gender_f, 0) / audienceAge.length) },
+    ] : [];
 
     useEffect(() => {
         if (!user?.id) return;
@@ -61,7 +41,6 @@ export default function BloggerAudience() {
             audienceGeo.length === 0 ? bloggerService.getAudienceDemographics().then(d => setAudienceDemographics(d.geo, d.age)) : Promise.resolve(),
             bloggerService.getFollowerGrowth(user.id, DAYS_MAP[daysRange]).then(data => {
                 setFollowerData(data);
-                setGainedLostData(generateGainedVsLost(data));
             })
         ]).finally(() => setLoading(false));
     }, [user?.id, daysRange, audienceGeo.length, setAudienceDemographics]);
@@ -130,26 +109,31 @@ export default function BloggerAudience() {
                         </CardContent>
                     </Card>
 
-                    {/* Gained vs Lost */}
+                    {/* Follower Growth (real data only) */}
                     <Card className="border-border bg-card">
                         <CardHeader className="pb-3 border-b border-border/50">
                             <CardTitle className="text-base font-bold flex items-center gap-2">
-                                <Users className="h-4 w-4 text-blue-500" />
-                                Qo'shilgan va Chiqib ketganlar
+                                <UserPlus className="h-4 w-4 text-emerald-500" />
+                                Yangi Obunachilar
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="pt-4">
-                            <ResponsiveContainer width="100%" height={220}>
-                                <BarChart data={gainedLostData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                                    <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" interval={Math.floor(gainedLostData.length / 5)} />
-                                    <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                                    <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
-                                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                                    <Bar dataKey="gained" name="Qo'shilganlar" fill="#10b981" radius={[4, 4, 0, 0]} />
-                                    <Bar dataKey="lost" name="Ketganlar" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                                </BarChart>
-                            </ResponsiveContainer>
+                            {followerData.length > 0 ? (
+                                <ResponsiveContainer width="100%" height={220}>
+                                    <BarChart data={followerData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                        <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" interval={Math.floor(followerData.length / 5)} />
+                                        <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                                        <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }} />
+                                        <Bar dataKey="gained" name="Yangi obunachilar" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                    </BarChart>
+                                </ResponsiveContainer>
+                            ) : (
+                                <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+                                    <Users className="h-8 w-8 mb-2 opacity-30" />
+                                    <p className="text-sm">Ma'lumotlar yig'ilmoqda</p>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -179,7 +163,7 @@ export default function BloggerAudience() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="pt-6 space-y-4">
-                            {audienceGeo.map((geo, i) => (
+                            {audienceGeo.length > 0 ? audienceGeo.map((geo, i) => (
                                 <div key={geo.region}>
                                     <div className="flex items-center justify-between mb-1.5">
                                         <span className="text-sm font-semibold">{geo.region}</span>
@@ -192,7 +176,13 @@ export default function BloggerAudience() {
                                         />
                                     </div>
                                 </div>
-                            ))}
+                            )) : (
+                                <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                                    <MapPin className="h-8 w-8 mb-2 opacity-30" />
+                                    <p className="text-sm">Ma'lumotlar yig'ilmoqda</p>
+                                    <p className="text-xs mt-1">Auditoriya geografiyasi tez kunda ko'rsatiladi</p>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
@@ -212,31 +202,15 @@ export default function BloggerAudience() {
                                 </ResponsiveContainer>
                             </div>
 
-                            {/* Heatmap */}
+                            {/* Heatmap — placeholder */}
                             <div>
                                 <h3 className="text-base font-bold flex items-center gap-2 mb-4">
                                     <Clock className="h-4 w-4 text-amber-500" /> Eng Faol Oqim
                                 </h3>
-                                <div className="overflow-x-auto">
-                                    <div className="grid gap-[2px]" style={{ gridTemplateColumns: "1.5rem repeat(8, 1fr)", minWidth: 280 }}>
-                                        <div />
-                                        {["0", "3", "6", "9", "12", "15", "18", "21"].map((h) => (
-                                            <div key={h} className="text-[9px] text-muted-foreground text-center">{h}:00</div>
-                                        ))}
-                                        {["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"].map((day) => (
-                                            <>
-                                                <div key={`l-${day}`} className="text-[10px] text-muted-foreground flex items-center pr-1">{day}</div>
-                                                {heatmapData.filter(d => d.day === day).map((cell, i) => (
-                                                    <div
-                                                        key={i}
-                                                        className="h-6 rounded-sm transition-all hover:ring-1 hover:ring-primary"
-                                                        style={{ backgroundColor: `hsla(150, 80%, 45%, ${cell.value / 100})` }}
-                                                        title={`${day} ${cell.hour}: faollik ${cell.value}%`}
-                                                    />
-                                                ))}
-                                            </>
-                                        ))}
-                                    </div>
+                                <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                                    <Clock className="h-8 w-8 mb-2 opacity-30" />
+                                    <p className="text-sm">Tez kunda</p>
+                                    <p className="text-xs mt-1">Faollik heatmap ma'lumotlari yig'ilmoqda</p>
                                 </div>
                             </div>
                         </CardContent>

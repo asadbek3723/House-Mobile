@@ -12,48 +12,6 @@ import type {
     WeeklyChartPoint,
 } from "@/store/bloggerStore";
 
-// ─── Mock helpers ─────────────────────────────────────────────────────────────
-
-function generateFollowerGrowth(totalFollowers: number, days: number): FollowerGrowthPoint[] {
-    const result: FollowerGrowthPoint[] = [];
-    let current = Math.max(0, totalFollowers - days * 8);
-    for (let i = days - 1; i >= 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const gained = Math.floor(Math.random() * 15) + 2;
-        current += gained;
-        result.push({
-            date: d.toLocaleDateString("uz-UZ", { month: "short", day: "numeric" }),
-            followers: current,
-            gained,
-        });
-    }
-    return result;
-}
-
-function mockAudienceGeo(): AudienceGeoItem[] {
-    return [
-        { region: "Toshkent", percent: 34 },
-        { region: "Samarqand", percent: 16 },
-        { region: "Farg'ona", percent: 13 },
-        { region: "Andijon", percent: 10 },
-        { region: "Namangan", percent: 8 },
-        { region: "Buxoro", percent: 6 },
-        { region: "Qashqadaryo", percent: 5 },
-        { region: "Boshqalar", percent: 8 },
-    ];
-}
-
-function mockAudienceAge(): AudienceAgeItem[] {
-    return [
-        { group: "13–17", percent: 8, gender_m: 55, gender_f: 45 },
-        { group: "18–24", percent: 35, gender_m: 48, gender_f: 52 },
-        { group: "25–34", percent: 30, gender_m: 52, gender_f: 48 },
-        { group: "35–44", percent: 18, gender_m: 58, gender_f: 42 },
-        { group: "45+", percent: 9, gender_m: 62, gender_f: 38 },
-    ];
-}
-
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 export const bloggerService = {
@@ -72,7 +30,7 @@ export const bloggerService = {
                 totalFollowers: data.totalFollowers || 0,
                 totalEarnings: data.totalEarnings || 0,
                 monthlyEarnings: data.monthlyEarnings || 0,
-                todayViews: data.todayViews || Math.floor(Math.random() * 200) + 50,
+                todayViews: data.todayViews || 0,
                 todayFollowers: data.todayFollowers || 0,
                 todayEarnings: data.todayEarnings || 0,
                 engagementRate: data.engagementRate || 0,
@@ -136,18 +94,7 @@ export const bloggerService = {
             });
         }
 
-        // If no real views data, generate mock
-        const result = Object.values(buckets);
-        if (result.every((p) => p.views === 0)) {
-            return result.map((p) => ({
-                ...p,
-                views: Math.floor(Math.random() * 800) + 200,
-                likes: Math.floor(Math.random() * 60) + 10,
-                earnings: Math.floor(Math.random() * 25000) + 5000,
-            }));
-        }
-
-        return result;
+        return Object.values(buckets);
     },
 
     // ─── Follower Growth ─────────────────────────────────────────────────
@@ -193,23 +140,14 @@ export const bloggerService = {
                 };
             });
         } catch {
-            // Fallback mock
-            const { count } = await supabase
-                .from("follows")
-                .select("id", { count: "exact", head: true })
-                .eq("following_id", userId);
-            return generateFollowerGrowth(count || 150, days);
+            return [];
         }
     },
 
     // ─── Audience Demographics ───────────────────────────────────────────
     async getAudienceDemographics(): Promise<{ geo: AudienceGeoItem[]; age: AudienceAgeItem[] }> {
-        // In production this would come from analytics events table
-        // For now: realistic mock for Uzbekistan
-        return {
-            geo: mockAudienceGeo(),
-            age: mockAudienceAge(),
-        };
+        // Returns empty arrays until real analytics tracking is implemented
+        return { geo: [], age: [] };
     },
 
     // ─── Active Campaigns ────────────────────────────────────────────────

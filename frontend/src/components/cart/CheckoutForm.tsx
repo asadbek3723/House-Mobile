@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuthStore } from "@/store/authStore";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -37,6 +38,7 @@ interface CheckoutFormProps {
 export function CheckoutForm({ onBack }: CheckoutFormProps) {
   const navigate = useNavigate();
   const { items, getTotal, clearCart } = useCartStore();
+  const { user } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [step, setStep] = useState(1); // 1: Info, 2: Address, 3: Payment, 4: Summary
@@ -51,9 +53,9 @@ export function CheckoutForm({ onBack }: CheckoutFormProps) {
   } = useForm<CheckoutInput>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      name: "",
-      phone: "",
-      address: "",
+      name: user?.name || "",
+      phone: user?.phone || "",
+      address: user?.address || "",
       notes: "",
     },
   });

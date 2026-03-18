@@ -32,13 +32,14 @@ export const ProtectedRoute = ({ children, role }: ProtectedRouteProps) => {
         }
     }
 
-    // Check for mandatory fields (Name, Bio, Address)
-    // We check localStorage flag too to allow bypass if they just completed it
-    const onboardingComplete = localStorage.getItem("onboarding_complete") === "true";
-    const isProfileComplete = (user?.name && user?.bio && user?.address) || onboardingComplete;
+    // Check onboarding completion — prefer DB flag, fallback to localStorage
+    const onboardingComplete =
+        localStorage.getItem("onboarding_complete") === "true" ||
+        user?.onboardingCompleted === true;
+    const isProfileComplete = onboardingComplete || !!(user?.name && user?.bio && user?.address);
 
-    // Supervisor va admin rollari uchun onboarding majburiy emas
-    const isPanelUser = user?.role === 'supervisor' || user?.role === 'super_admin';
+    // Panel users (verified roles) are exempt from onboarding
+    const isPanelUser = ['supervisor', 'super_admin', 'seller', 'blogger'].includes(user?.role || '');
     if (!isProfileComplete && !isPanelUser && location.pathname !== '/onboarding') {
         return <Navigate to="/onboarding" replace />;
     }

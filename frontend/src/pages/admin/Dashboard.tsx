@@ -33,31 +33,7 @@ type SystemService = { name: string; status: 'ok' | 'warn' | 'down'; latency: nu
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const WEEK_DAYS = ['Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan', 'Yak'];
-
-function generateWeeklyRevenue() {
-    return WEEK_DAYS.map((day) => ({
-        day,
-        gmv: Math.floor(Math.random() * 5000) + 2000,
-        revenue: Math.floor(Math.random() * 250) + 100,
-    }));
-}
-
-function generateFunnelData() {
-    return [
-        { name: "Ko'rdi", value: 15400, color: "#3B82F6" },
-        { name: "Mahsulotga kirdi", value: 8200, color: "#6366F1" },
-        { name: "Savatga qo'shdi", value: 3100, color: "#8B5CF6" },
-        { name: "Xarid qildi", value: 1250, color: "#10B981" },
-    ];
-}
-
-function generateHourlyActivity() {
-    return Array.from({ length: 24 }, (_, i) => ({
-        hour: `${i.toString().padStart(2, '0')}:00`,
-        users: Math.floor(Math.random() * 300) + 50,
-    }));
-}
+// Real data fetched from dashboardService — no mock generators
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -171,7 +147,7 @@ export default function Dashboard() {
 
     // Live pulse
     const [pulseUsers, setPulseUsers] = useState(0);
-    const [aiCostToday] = useState((Math.random() * 1.5 + 0.4).toFixed(2));
+    const [aiCostToday] = useState("—");
 
     // System health
     const [systemServices] = useState<SystemService[]>([
@@ -197,16 +173,22 @@ export default function Dashboard() {
             if (r.data) setStats(r.data);
             if (r.error) setErrorMsg(r.error);
             setFromCache(r.fromCache);
-            setPulseUsers(Math.floor(Math.random() * 50) + 120);
+            setPulseUsers(r.data?.today_orders ?? 0);
         }
 
         if (alertsRes.status === 'fulfilled') setAlerts(alertsRes.value);
         if (logsRes.status === 'fulfilled') setAuditLogs(logsRes.value);
         if (sellersRes.status === 'fulfilled') setTopSellers(sellersRes.value);
 
-        setRevenueData(generateWeeklyRevenue());
-        setFunnelData(generateFunnelData());
-        setHourlyData(generateHourlyActivity());
+        // Fetch real chart data from Supabase
+        const [revRes, funnelRes, hourlyRes] = await Promise.allSettled([
+            dashboardService.getWeeklyRevenue(),
+            dashboardService.getFunnelData(),
+            dashboardService.getHourlyActivity(),
+        ]);
+        if (revRes.status === 'fulfilled') setRevenueData(revRes.value);
+        if (funnelRes.status === 'fulfilled') setFunnelData(funnelRes.value);
+        if (hourlyRes.status === 'fulfilled') setHourlyData(hourlyRes.value);
         setLastRefresh(new Date());
 
         setLoading(false);
@@ -216,16 +198,10 @@ export default function Dashboard() {
     useEffect(() => {
         fetchAll();
 
-        // Live pulse jitter
-        const pulseInterval = setInterval(() => {
-            setPulseUsers(p => Math.max(80, p + (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 4)));
-        }, 3000);
-
         // Auto-refresh every 2 minutes
         const refreshInterval = setInterval(() => fetchAll(true), 120_000);
 
         return () => {
-            clearInterval(pulseInterval);
             clearInterval(refreshInterval);
         };
     }, [fetchAll]);

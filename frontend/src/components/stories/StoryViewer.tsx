@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Story } from "@/types/marketing";
 import { storiesService } from "@/services/api/stories";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { X, Eye, Pause, Play, MoreHorizontal, Heart, Send, Trash2 } from "lucide-react";
+import { X, Eye, Pause, Play, Heart, Send, Trash2 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { useStoryStore } from "@/store/storyStore";
 import { toast } from "sonner";
@@ -292,7 +292,7 @@ export default function StoryViewer({
     if (!currentStory) return null;
 
     return (
-        <div className="fixed inset-0 z-[9999] bg-black">
+        <div className="fixed inset-0 z-[9999] bg-black md:flex md:items-center md:justify-center md:bg-black/90">
             {/* INSIGHTS MODE */}
             <AnimatePresence>
                 {insightsMode && (
@@ -449,7 +449,7 @@ export default function StoryViewer({
             {/* NORMAL MODE with swipe */}
             {!insightsMode && (
                 <motion.div
-                    className="relative w-full h-full max-w-[420px] mx-auto overflow-hidden bg-black"
+                    className="relative w-full h-full max-w-[420px] mx-auto overflow-hidden bg-black md:h-[90vh] md:rounded-2xl md:shadow-2xl"
                     drag="y"
                     dragConstraints={{ top: 0, bottom: 0 }}
                     dragElastic={0.4}
@@ -606,19 +606,23 @@ export default function StoryViewer({
                 </motion.div>
             )}
 
-            {/* Desktop arrows */}
+            {/* Desktop navigation arrows */}
             {!insightsMode && (
-                <div className="hidden md:block pointer-events-none">
-                    {hasPrevGroup && (
-                        <button onClick={onPrevGroup} className="absolute left-8 top-1/2 -translate-y-1/2 z-50 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-white/20 active:scale-90 transition-all pointer-events-auto">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" /></svg>
-                        </button>
-                    )}
-                    {hasNextGroup && (
-                        <button onClick={onNextGroup} className="absolute right-8 top-1/2 -translate-y-1/2 z-50 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-white/20 active:scale-90 transition-all pointer-events-auto">
-                            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" /></svg>
-                        </button>
-                    )}
+                <div className="hidden md:flex items-center justify-between absolute inset-0 pointer-events-none z-50 px-4">
+                    <div className="w-16 flex justify-start">
+                        {hasPrevGroup && (
+                            <button onClick={onPrevGroup} className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-white/25 active:scale-90 transition-all pointer-events-auto shadow-lg">
+                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" /></svg>
+                            </button>
+                        )}
+                    </div>
+                    <div className="w-16 flex justify-end">
+                        {hasNextGroup && (
+                            <button onClick={onNextGroup} className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md border border-white/10 flex items-center justify-center text-white hover:bg-white/25 active:scale-90 transition-all pointer-events-auto shadow-lg">
+                                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" /></svg>
+                            </button>
+                        )}
+                    </div>
                 </div>
             )}
         </div>

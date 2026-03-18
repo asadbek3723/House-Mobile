@@ -298,6 +298,7 @@ export const authApi = {
           email: parsed.email || '',
           isProfessional: parsed.isProfessional || false,
           isBlocked: parsed.isBlocked || false,
+          onboardingCompleted: parsed.onboardingCompleted || false,
         };
       }
 

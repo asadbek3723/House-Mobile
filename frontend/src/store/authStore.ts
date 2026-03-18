@@ -107,8 +107,12 @@ export const useAuthStore = create<AuthState>((set) => ({
 
           // Save minimal user data for next time
           try {
-            const minimalUser = { id: freshUser.id, role: freshUser.role };
+            const minimalUser = { id: freshUser.id, role: freshUser.role, onboardingCompleted: freshUser.onboardingCompleted };
             localStorage.setItem("user", JSON.stringify(minimalUser));
+            // Sync onboarding flag
+            if (freshUser.onboardingCompleted) {
+              localStorage.setItem("onboarding_complete", "true");
+            }
             // Also save to sessionStorage
             sessionStorageUtil.saveUser(freshUser.id, freshUser.role);
           } catch (error) {

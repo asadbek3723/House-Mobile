@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Store, Bell, Lock, CreditCard, FileText, Shield, Loader2, Check } from "lucide-react";
+import { Store, Bell, CreditCard, FileText, Loader2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Helmet } from "react-helmet-async";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
-
-const SETTINGS_STORAGE_KEY = "seller_settings";
 
 interface SellerLocalSettings {
     notifications: boolean;
@@ -35,18 +33,6 @@ const defaultLocalSettings: SellerLocalSettings = {
     deliveryTerms: "",
 };
 
-function loadLocalSettings(): SellerLocalSettings {
-    try {
-        const stored = localStorage.getItem(SETTINGS_STORAGE_KEY);
-        if (stored) return { ...defaultLocalSettings, ...JSON.parse(stored) };
-    } catch { }
-    return defaultLocalSettings;
-}
-
-function saveLocalSettings(settings: SellerLocalSettings) {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-}
-
 export default function SellerSettings() {
     const { user } = useAuthStore();
     const [loading, setLoading] = useState(true);
@@ -58,10 +44,10 @@ export default function SellerSettings() {
     const [storePhone, setStorePhone] = useState("");
     const [storeAddress, setStoreAddress] = useState("");
 
-    // Local settings
+    // Seller settings (from Supabase)
     const [localSettings, setLocalSettings] = useState<SellerLocalSettings>(defaultLocalSettings);
 
-    // Load profile data on mount
+    // Load profile + seller settings from Supabase on mount
     useEffect(() => {
         if (!user) return;
 
@@ -70,7 +56,7 @@ export default function SellerSettings() {
             try {
                 const { data, error } = await supabase
                     .from('profiles')
-                    .select('full_name, bio, address, telegram')
+                    .select('full_name, bio, address, telegram, seller_settings')
                     .eq('id', user.id)
                     .single();
 
@@ -81,15 +67,17 @@ export default function SellerSettings() {
                     setStoreDescription(data.bio || "");
                     setStoreAddress(data.address || "");
                     setStorePhone(data.telegram || "");
+
+                    // Load seller settings from Supabase JSONB column
+                    if (data.seller_settings && typeof data.seller_settings === 'object') {
+                        setLocalSettings({ ...defaultLocalSettings, ...data.seller_settings });
+                    }
                 }
             } catch (error) {
                 console.error("Error loading profile:", error);
             } finally {
                 setLoading(false);
             }
-
-            // Load local settings
-            setLocalSettings(loadLocalSettings());
         };
 
         loadProfile();
@@ -121,30 +109,40 @@ export default function SellerSettings() {
         }
     };
 
-    // Save notification settings to localStorage
+    // Save seller settings to Supabase
+    const saveSellerSettings = async (settings: SellerLocalSettings, successMsg: string) => {
+        if (!user) return;
+        setSaving(true);
+        try {
+            const { error } = await supabase
+                .from('profiles')
+                .update({ seller_settings: settings })
+                .eq('id', user.id);
+
+            if (error) throw error;
+            toast.success(successMsg);
+        } catch (error) {
+            console.error("Error saving seller settings:", error);
+            toast.error("Saqlashda xatolik yuz berdi");
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const handleSaveNotifications = () => {
-        const updated = { ...localSettings };
-        saveLocalSettings(updated);
-        toast.success("Bildirishnoma sozlamalari saqlandi");
+        saveSellerSettings(localSettings, "Bildirishnoma sozlamalari saqlandi");
     };
 
-    // Save payment settings to localStorage
     const handleSavePayment = () => {
-        saveLocalSettings(localSettings);
-        toast.success("To'lov ma'lumotlari saqlandi");
+        saveSellerSettings(localSettings, "To'lov ma'lumotlari saqlandi");
     };
 
-    // Save policies to localStorage
     const handleSavePolicies = () => {
-        saveLocalSettings(localSettings);
-        toast.success("Siyosat saqlandi");
+        saveSellerSettings(localSettings, "Siyosat saqlandi");
     };
 
     const updateLocal = (key: keyof SellerLocalSettings, value: any) => {
-        setLocalSettings(prev => {
-            const updated = { ...prev, [key]: value };
-            return updated;
-        });
+        setLocalSettings(prev => ({ ...prev, [key]: value }));
     };
 
     if (loading) {
@@ -248,7 +246,7 @@ export default function SellerSettings() {
                     </Card>
                 </TabsContent>
 
-                {/* Notifications Settings — localStorage */}
+                {/* Notifications Settings — Supabase */}
                 <TabsContent value="notifications" className="space-y-4">
                     <Card className="shadow-lg">
                         <CardHeader>
@@ -285,14 +283,15 @@ export default function SellerSettings() {
                             <Button
                                 className="bg-gradient-to-r from-primary to-blue-600"
                                 onClick={handleSaveNotifications}
+                                disabled={saving}
                             >
-                                <Check className="mr-2 h-4 w-4" /> Saqlash
+                                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Saqlash
                             </Button>
                         </CardContent>
                     </Card>
                 </TabsContent>
 
-                {/* Payment Settings — localStorage */}
+                {/* Payment Settings — Supabase */}
                 <TabsContent value="payments" className="space-y-4">
                     <Card className="shadow-lg">
                         <CardHeader>
@@ -330,14 +329,15 @@ export default function SellerSettings() {
                             <Button
                                 className="bg-gradient-to-r from-primary to-blue-600"
                                 onClick={handleSavePayment}
+                                disabled={saving}
                             >
-                                <Check className="mr-2 h-4 w-4" /> Saqlash
+                                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Saqlash
                             </Button>
                         </CardContent>
                     </Card>
                 </TabsContent>
 
-                {/* Policies — localStorage */}
+                {/* Policies — Supabase */}
                 <TabsContent value="policies" className="space-y-4">
                     <Card className="shadow-lg">
                         <CardHeader>
@@ -372,8 +372,9 @@ export default function SellerSettings() {
                     <Button
                         className="bg-gradient-to-r from-primary to-blue-600"
                         onClick={handleSavePolicies}
+                        disabled={saving}
                     >
-                        <Check className="mr-2 h-4 w-4" /> Barchasini saqlash
+                        {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />} Barchasini saqlash
                     </Button>
                 </TabsContent>
             </Tabs>

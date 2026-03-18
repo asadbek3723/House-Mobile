@@ -152,6 +152,91 @@ export const dashboardService = {
         }
     },
 
+    /** Weekly revenue from real orders (last 7 days) */
+    getWeeklyRevenue: async (): Promise<{ day: string; gmv: number; revenue: number }[]> => {
+        try {
+            const WEEK_DAYS_UZ = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
+            const result: { day: string; gmv: number; revenue: number }[] = [];
+            const now = new Date();
+
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date(now);
+                date.setDate(date.getDate() - i);
+                const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
+                const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).toISOString();
+
+                const { data } = await supabase
+                    .from('orders')
+                    .select('total_price')
+                    .gte('created_at', dayStart)
+                    .lt('created_at', dayEnd)
+                    .not('status', 'eq', 'cancelled');
+
+                const gmv = (data || []).reduce((sum, o) => sum + (o.total_price || 0), 0);
+                result.push({
+                    day: WEEK_DAYS_UZ[date.getDay()],
+                    gmv,
+                    revenue: Math.round(gmv * 0.1), // 10% platform commission
+                });
+            }
+            return result;
+        } catch {
+            return [];
+        }
+    },
+
+    /** Funnel data from real counts */
+    getFunnelData: async (): Promise<{ name: string; value: number; color: string }[]> => {
+        try {
+            const [viewsRes, cartRes, ordersRes] = await Promise.allSettled([
+                supabase.from('products').select('views'),
+                supabase.from('cart_items').select('id', { count: 'exact', head: true }),
+                supabase.from('orders').select('id', { count: 'exact', head: true }),
+            ]);
+
+            const totalViews = viewsRes.status === 'fulfilled'
+                ? (viewsRes.value.data || []).reduce((s, p) => s + (p.views || 0), 0)
+                : 0;
+            const cartCount = cartRes.status === 'fulfilled' ? (cartRes.value.count ?? 0) : 0;
+            const ordersCount = ordersRes.status === 'fulfilled' ? (ordersRes.value.count ?? 0) : 0;
+            const detailViews = Math.round(totalViews * 0.5); // estimate ~50% of views go to detail
+
+            return [
+                { name: "Ko'rdi", value: totalViews, color: "#3B82F6" },
+                { name: "Mahsulotga kirdi", value: detailViews, color: "#6366F1" },
+                { name: "Savatga qo'shdi", value: cartCount, color: "#8B5CF6" },
+                { name: "Xarid qildi", value: ordersCount, color: "#10B981" },
+            ];
+        } catch {
+            return [];
+        }
+    },
+
+    /** Hourly order activity for today */
+    getHourlyActivity: async (): Promise<{ hour: string; users: number }[]> => {
+        try {
+            const today = new Date().toISOString().split('T')[0];
+            const { data } = await supabase
+                .from('orders')
+                .select('created_at')
+                .gte('created_at', today);
+
+            const hourMap: Record<number, number> = {};
+            for (let h = 0; h < 24; h++) hourMap[h] = 0;
+            for (const order of data || []) {
+                const hour = new Date(order.created_at).getHours();
+                hourMap[hour]++;
+            }
+
+            return Object.entries(hourMap).map(([h, count]) => ({
+                hour: `${h.padStart(2, '0')}:00`,
+                users: count,
+            }));
+        } catch {
+            return [];
+        }
+    },
+
     /** Top sellers by orders today (mock if view not available) */
     getTopSellers: async (): Promise<TopSeller[]> => {
         try {
@@ -185,14 +270,7 @@ export const dashboardService = {
                 .sort((a, b) => b.gmv_today - a.gmv_today)
                 .slice(0, 5);
         } catch {
-            // Fallback mock data
-            return [
-                { id: '1', full_name: 'Alisher Nazarov', orders_today: 24, gmv_today: 1840 },
-                { id: '2', full_name: 'Dilnoza Yusupova', orders_today: 18, gmv_today: 1320 },
-                { id: '3', full_name: 'Bobur Karimov', orders_today: 15, gmv_today: 980 },
-                { id: '4', full_name: 'Zulfiya Rahimova', orders_today: 11, gmv_today: 760 },
-                { id: '5', full_name: 'Sardor Toshmatov', orders_today: 8, gmv_today: 510 },
-            ];
+            return [];
         }
     },
 };

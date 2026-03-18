@@ -107,9 +107,12 @@ export default function CompleteInformation() {
                 location_coords: formData.locationCoords,
             });
 
+            localStorage.setItem("onboarding_complete", "true");
+
             setUser({
                 ...user!,
                 ...formData,
+                onboardingCompleted: true,
             });
 
             toast.success("Ma'lumotlar saqlandi!");
