@@ -55,6 +55,7 @@ const MyVideos = lazy(() => import("./pages/MyVideos"));
 const WatchLater = lazy(() => import("./pages/WatchLater"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Blocked = lazy(() => import("./pages/Blocked"));
+const Messages = lazy(() => import("./pages/Messages"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const ApplySeller = lazy(() => import("./pages/ApplySeller"));
 const ApplyBlogger = lazy(() => import("./pages/ApplyBlogger"));
@@ -334,6 +335,11 @@ const AppContent = () => {
           <Route path="/auth" element={<Auth />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/blocked" element={<Blocked />} />
+
+          {/* Chat Routes - Must be above dynamic username route */}
+          <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+          <Route path="/messages/:conversationId" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+
           {/* Username shortcut: housemobile.uz/johndoe → /profile/:id */}
           <Route path="/:username" element={<UsernamePage />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

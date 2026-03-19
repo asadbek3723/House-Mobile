@@ -32,8 +32,8 @@ interface ChatState {
   sendMessage: (conversationId: string, data: Omit<SendMessageData, 'conversationId'>) => Promise<Message | null>;
   markAsRead: (conversationId: string) => Promise<void>;
   setTyping: (conversationId: string, isTyping: boolean) => Promise<void>;
-  subscribeToConversation: (conversationId: string) => () => void;
-  unsubscribeFromConversation: (conversationId: string) => void;
+  subscribeToInbox: () => () => void;
+  unsubscribeFromInbox: () => void;
   addMessage: (conversationId: string, message: Message) => void;
   updateMessage: (conversationId: string, messageId: string, updates: Partial<Message>) => void;
   deleteMessage: (conversationId: string, messageId: string) => void;
@@ -70,8 +70,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       if (!currentMessages || currentMessages.length === 0) {
         get().fetchMessages(conversation.id);
       }
-      // Subscribe to real-time updates
-      get().subscribeToConversation(conversation.id);
+
       // Mark as read
       get().markAsRead(conversation.id);
     }
@@ -225,170 +224,127 @@ export const useChatStore = create<ChatState>((set, get) => ({
     }
   },
 
-  subscribeToConversation: (conversationId) => {
-    // Unsubscribe from existing subscription if any
-    get().unsubscribeFromConversation(conversationId);
-
-    // Only subscribe if conversation is current or in recent list
-    const { currentConversation, conversations } = get();
-    const isCurrent = currentConversation?.id === conversationId;
-    const isRecent = conversations.some((c) => c.id === conversationId);
-
-    if (!isCurrent && !isRecent) {
-      // Don't subscribe to conversations that are not active
-      return () => { };
+  subscribeToInbox: () => {
+    // We only need one global inbox channel per user
+    const subscriptions = get().subscriptions;
+    const existing = subscriptions.get('inbox');
+    if (existing) {
+      return () => get().unsubscribeFromInbox();
     }
 
-    const channel = supabase
-      .channel(`conversation:${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        async (payload) => {
-          const newMessage = payload.new as SupabaseMessage;
-          // Fetch full message with sender info
-          const { data: messageData } = await supabase
-            .from("messages")
-            .select(
-              `
-              *,
-              profiles!messages_sender_id_fkey(id, full_name, username, avatar_url)
-            `
-            )
-            .eq("id", newMessage.id)
-            .single();
+    let channel: RealtimeChannel | null = null;
 
-          if (messageData && !messageData.deleted_at) {
-            const message: Message = {
-              id: messageData.id,
-              conversationId: messageData.conversation_id,
-              senderId: messageData.sender_id,
-              content: messageData.content,
-              messageType: messageData.message_type,
-              mediaUrl: messageData.media_url,
-              mediaThumbnailUrl: messageData.media_thumbnail_url,
-              fileName: messageData.file_name,
-              fileSize: messageData.file_size,
-              duration: messageData.duration,
-              replyToId: messageData.reply_to_id,
-              createdAt: messageData.created_at,
-              updatedAt: messageData.updated_at,
-              deletedAt: messageData.deleted_at,
-              sender: messageData.profiles
-                ? {
-                  id: messageData.profiles.id,
-                  fullName: messageData.profiles.full_name,
-                  username: messageData.profiles.username,
-                  avatarUrl: messageData.profiles.avatar_url,
-                }
-                : undefined,
-            };
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return;
 
-            // Batch message updates (process every 100ms)
-            const queue = get().messageBatchQueue;
-            const currentQueue = queue.get(conversationId) || [];
-            const updatedQueue = new Map(queue);
-            updatedQueue.set(conversationId, [...currentQueue, message]);
-            set({ messageBatchQueue: updatedQueue });
+      channel = supabase
+        .channel(`user_inbox:${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages"
+            // Filter is omitted here as RLS should limit what the user gets, 
+            // or we use server-side broadcast.
+          },
+          async (payload) => {
+            const newMessage = payload.new as SupabaseMessage;
+            const conversationId = newMessage.conversation_id;
 
-            // Process batch after short delay
-            setTimeout(() => {
-              const batch = get().messageBatchQueue.get(conversationId) || [];
-              if (batch.length === 0) return;
+            const { data: messageData } = await supabase
+              .from("messages")
+              .select(`*, profiles!messages_sender_id_fkey(id, full_name, username, avatar_url)`)
+              .eq("id", newMessage.id)
+              .single();
 
-              // Add all batched messages at once
-              batch.forEach((msg: Message) => {
-                get().addMessage(conversationId, msg);
-              });
-
-              // Clear queue
-              const clearedQueue = new Map(get().messageBatchQueue);
-              clearedQueue.delete(conversationId);
-              set({ messageBatchQueue: clearedQueue });
-
-              // Update conversation's last message (use most recent)
-              const lastMessage = batch[batch.length - 1];
-              const conversations = get().conversations;
-              const updatedConversations = conversations.map((conv) =>
-                conv.id === conversationId
+            if (messageData && !messageData.deleted_at) {
+              const message: Message = {
+                id: messageData.id,
+                conversationId: messageData.conversation_id,
+                senderId: messageData.sender_id,
+                content: messageData.content,
+                messageType: messageData.message_type,
+                mediaUrl: messageData.media_url,
+                mediaThumbnailUrl: messageData.media_thumbnail_url,
+                fileName: messageData.file_name,
+                fileSize: messageData.file_size,
+                duration: messageData.duration,
+                replyToId: messageData.reply_to_id,
+                createdAt: messageData.created_at,
+                updatedAt: messageData.updated_at,
+                deletedAt: messageData.deleted_at,
+                sender: messageData.profiles
                   ? {
-                    ...conv,
-                    lastMessage,
-                    lastMessageAt: lastMessage.createdAt,
-                    unreadCount: (conv.unreadCount || 0) + batch.length,
+                    id: messageData.profiles.id,
+                    fullName: messageData.profiles.full_name,
+                    username: messageData.profiles.username,
+                    avatarUrl: messageData.profiles.avatar_url,
                   }
-                  : conv
-              );
-              set({ conversations: updatedConversations });
+                  : undefined,
+              };
 
-              // Mark as read if it's the current conversation
-              if (get().currentConversation?.id === conversationId) {
-                get().markAsRead(conversationId);
-              }
-            }, 100);
+              const queue = get().messageBatchQueue;
+              const currentQueue = queue.get(conversationId) || [];
+              const updatedQueue = new Map(queue);
+              updatedQueue.set(conversationId, [...currentQueue, message]);
+              set({ messageBatchQueue: updatedQueue });
+
+              setTimeout(() => {
+                const batch = get().messageBatchQueue.get(conversationId) || [];
+                if (batch.length === 0) return;
+
+                batch.forEach((msg: Message) => get().addMessage(conversationId, msg));
+
+                const clearedQueue = new Map(get().messageBatchQueue);
+                clearedQueue.delete(conversationId);
+                set({ messageBatchQueue: clearedQueue });
+
+                const lastMessage = batch[batch.length - 1];
+                const conversations = get().conversations;
+
+                const convExists = conversations.some(c => c.id === conversationId);
+                if (!convExists) {
+                  get().fetchConversations();
+                  return;
+                }
+
+                const updatedConversations = conversations.map((conv) =>
+                  conv.id === conversationId
+                    ? {
+                      ...conv,
+                      lastMessage,
+                      lastMessageAt: lastMessage.createdAt,
+                      unreadCount: (conv.unreadCount || 0) + batch.length,
+                    }
+                    : conv
+                );
+                set({ conversations: updatedConversations });
+
+                if (get().currentConversation?.id === conversationId) {
+                  get().markAsRead(conversationId);
+                }
+              }, 100);
+            }
           }
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        (payload) => {
-          const updatedMessage = payload.new as SupabaseMessage;
-          get().updateMessage(
-            conversationId,
-            updatedMessage.id,
-            updatedMessage.deleted_at
-              ? { deletedAt: updatedMessage.deleted_at }
-              : { content: updatedMessage.content }
-          );
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "typing_indicators",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        async () => {
-          // Refresh typing users
-          const typingUsers = await chatMessageService.getTypingUsers(
-            conversationId
-          );
-          get().updateTypingUsers(conversationId, typingUsers);
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
 
-    const subscriptions = new Map(get().subscriptions);
-    subscriptions.set(conversationId, channel);
+      const newSubs = new Map(get().subscriptions);
+      newSubs.set('inbox', channel);
+      set({ subscriptions: newSubs });
+    });
 
-    set({ subscriptions });
-
-    // Return unsubscribe function
-    return () => {
-      get().unsubscribeFromConversation(conversationId);
-    };
+    return () => get().unsubscribeFromInbox();
   },
 
-  unsubscribeFromConversation: (conversationId) => {
+  unsubscribeFromInbox: () => {
     const subscriptions = get().subscriptions;
-    const channel = subscriptions.get(conversationId);
+    const channel = subscriptions.get('inbox');
     if (channel) {
       supabase.removeChannel(channel);
       const updated = new Map(subscriptions);
-      updated.delete(conversationId);
+      updated.delete('inbox');
       set({ subscriptions: updated });
     }
   },

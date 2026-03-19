@@ -112,6 +112,14 @@ CREATE TABLE IF NOT EXISTS referral_settings (
 
 ALTER TABLE referral_settings ENABLE ROW LEVEL SECURITY;
 
+-- Schema Reconciliation: Ensure columns exist
+ALTER TABLE referral_settings 
+    ADD COLUMN IF NOT EXISTS reward_type TEXT DEFAULT 'fixed',
+    ADD COLUMN IF NOT EXISTS reward_value DECIMAL(12,2) DEFAULT 10000,
+    ADD COLUMN IF NOT EXISTS min_purchase_amount DECIMAL(12,2) DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS max_rewards_per_user INTEGER DEFAULT 100,
+    ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT true;
+
 DROP POLICY IF EXISTS "Anyone can view referral settings" ON referral_settings;
 CREATE POLICY "Anyone can view referral settings" ON referral_settings
     FOR SELECT USING (true);
@@ -125,10 +133,10 @@ CREATE POLICY "Admins can manage referral settings" ON referral_settings
         )
     );
 
--- Insert default settings
+-- Insert default settings if empty
 INSERT INTO referral_settings (reward_type, reward_value, min_purchase_amount, is_active)
-VALUES ('fixed', 10000, 50000, true)
-ON CONFLICT DO NOTHING;
+SELECT 'fixed', 10000, 50000, true
+WHERE NOT EXISTS (SELECT 1 FROM referral_settings);
 
 -- ============================================
 -- 4. BADGES TABLE

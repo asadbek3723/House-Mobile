@@ -12,10 +12,8 @@ import { supabase } from '@/lib/supabase';
 import { logger } from '@/lib/logger';
 
 // OTP konfiguratsiyasi
-const OTP_EXPIRE_MS = 5 * 60 * 1000; // 5 daqiqa
 const OTP_LENGTH = 6;
 const MAX_ATTEMPTS = 5; // Maksimal urinish soni
-const RESEND_COOLDOWN_MS = 60 * 1000; // 1 daqiqa kutish (qayta yuborish uchun)
 
 export interface SendOtpResult {
     success: boolean;
@@ -53,89 +51,12 @@ export function isValidPhone(phone: string): boolean {
 }
 
 /**
- * OTP kodi generatsiya qilish (faqat test uchun — production'da server tomonida bo'ladi)
- */
-function generateOtp(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-}
-
-/**
- * Supabase orqali OTP saqlash
- * sms_otps jadvalida saqlanadi
- */
-async function saveOtpToDb(phone: string, otp: string): Promise<boolean> {
-    const expiresAt = new Date(Date.now() + OTP_EXPIRE_MS).toISOString();
-
-    const { error } = await supabase
-        .from('sms_otps')
-        .upsert({
-            phone,
-            otp_hash: otp, // Production'da hash ishlatiladi
-            expires_at: expiresAt,
-            attempts: 0,
-            created_at: new Date().toISOString(),
-        }, { onConflict: 'phone' });
-
-    if (error) {
-        logger.error('OTP saqlashda xato:', error);
-        return false;
-    }
-    return true;
-}
-
-/**
- * SMS yuborish — DevSMS.uz API
- */
-async function sendViaSms(phone: string, otp: string): Promise<boolean> {
-    const apiKey = import.meta.env.VITE_DEVSMS_API_KEY;
-    const login = import.meta.env.VITE_DEVSMS_LOGIN;
-
-    if (!apiKey || !login) {
-        logger.warn('DevSMS sozlanmagan. Test rejimida OTP:', otp);
-        // Development rejimida — SMS yubormasdan muvaffaqiyat qaytaramiz
-        if (import.meta.env.DEV) {
-            logger.log(`[DEV MODE] OTP kod: ${otp} → telefon: ${phone}`);
-            return true;
-        }
-        return false;
-    }
-
-    const message = `House Mobile: Tasdiqlash kodingiz: ${otp}. Kod ${OTP_EXPIRE_MS / 60000} daqiqa amal qiladi.`;
-
-    try {
-        const response = await fetch('https://notify.eskiz.uz/api/message/sms/send', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${apiKey}`,
-            },
-            body: JSON.stringify({
-                mobile_phone: phone,
-                message,
-                from: '4546',
-            }),
-        });
-
-        if (!response.ok) {
-            const err = await response.text();
-            logger.error('SMS yuborishda xato:', err);
-            return false;
-        }
-
-        return true;
-    } catch (error) {
-        logger.error('SMS xizmati murojaatida xato:', error);
-        return false;
-    }
-}
-
-/**
  * OTP YUBORISH
  * Asosiy funksiya — foydalanuvchi telefon raqamini kiritganda chaqiriladi
  */
 export const smsOtpService = {
     /**
-     * OTP kodi yuborish
+     * OTP kodi yuborish (Edge Function orqali)
      */
     async sendOtp(rawPhone: string): Promise<SendOtpResult> {
         const phone = normalizePhone(rawPhone);
@@ -144,52 +65,39 @@ export const smsOtpService = {
             return { success: false, error: "Noto'g'ri telefon raqam formati. +998XXXXXXXXX shaklida kiriting." };
         }
 
-        // Qayta yuborish limiti tekshiruvi
-        const { data: existing } = await supabase
-            .from('sms_otps')
-            .select('created_at, attempts')
-            .eq('phone', phone)
-            .maybeSingle();
+        try {
+            const { data, error } = await supabase.functions.invoke('send-sms', {
+                body: { phone }
+            });
 
-        if (existing) {
-            const timeSinceLast = Date.now() - new Date(existing.created_at).getTime();
-            if (timeSinceLast < RESEND_COOLDOWN_MS) {
-                const retryAfter = Math.ceil((RESEND_COOLDOWN_MS - timeSinceLast) / 1000);
-                return {
-                    success: false,
-                    error: `Kod allaqachon yuborilgan. ${retryAfter} soniyadan keyin qayta urinib ko'ring.`,
-                    retryAfter,
-                };
+            if (error) {
+                logger.error('Edge function xatosi:', error);
+
+                let errMsg = 'Xatolik yuz berdi';
+                try {
+                    const errBody = JSON.parse(error.message);
+                    if (errBody.error) errMsg = errBody.error;
+                } catch (e) {
+                    if (error.message) errMsg = error.message;
+                }
+
+                if (errMsg.includes('Kutish kerak') || errMsg.includes('soniya kuting')) {
+                    return { success: false, error: errMsg, retryAfter: 60 };
+                }
+
+                return { success: false, error: errMsg };
             }
 
-            if (existing.attempts >= MAX_ATTEMPTS) {
-                return {
-                    success: false,
-                    error: 'Juda ko\'p urinish. Iltimos, 10 daqiqadan keyin qayta urinib ko\'ring.',
-                };
+            if (!data?.success) {
+                return { success: false, error: data?.error || 'Sms yuborib bo\'lmadi' };
             }
+
+            logger.log('OTP muvaffaqiyatli yuborildi:', phone);
+            return { success: true };
+        } catch (e: any) {
+            logger.error('Kutilmagan xato:', e);
+            return { success: false, error: 'Tarmoq xatosi' };
         }
-
-        const otp = generateOtp();
-
-        // 1. DB ga saqlash
-        const saved = await saveOtpToDb(phone, otp);
-        if (!saved) {
-            return { success: false, error: 'Tizim xatoligi. Iltimos qayta urinib ko\'ring.' };
-        }
-
-        // 2. SMS yuborish
-        const sent = await sendViaSms(phone, otp);
-        if (!sent) {
-            if (import.meta.env.DEV) {
-                // Dev rejimida muvaffaqiyat qaytaramiz (console'da ko'rinadi)
-                return { success: true };
-            }
-            return { success: false, error: 'SMS yuborishda xatolik. Iltimos keyinroq urinib ko\'ring.' };
-        }
-
-        logger.log('OTP muvaffaqiyatli yuborildi:', phone);
-        return { success: true };
     },
 
     /**
@@ -240,11 +148,13 @@ export const smsOtpService = {
             const formattedPhone = `+${phone}`;
 
             // Avval mavjud foydalanuvchini telefondan qidirish
-            const { data: profile } = await supabase
+            const { data } = await supabase
                 .from('profiles')
                 .select('id, full_name')
                 .eq('phone', formattedPhone)
                 .maybeSingle();
+
+            const profile = data as { id: string, full_name?: string } | null;
 
             let userId: string;
             let isNewUser = false;

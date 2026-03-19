@@ -96,45 +96,32 @@ export const useNotificationStore = create<NotificationState>()(
             },
 
             subscribe: () => {
-                const channel = supabase
-                    .channel('notifications_realtime')
-                    .on(
-                        'postgres_changes',
-                        { event: 'INSERT', schema: 'public', table: 'notifications' },
-                        async (payload) => {
-                            const notification = payload.new as Notification;
-                            const { data: { user } } = await supabase.auth.getUser();
-                            const { data: profile } = await supabase
-                                .from('profiles')
-                                .select('role')
-                                .eq('id', user?.id)
-                                .maybeSingle();
+                let channel: ReturnType<typeof supabase.channel> | null = null;
 
-                            const userRole = profile?.role;
-                            const shouldShow =
-                                notification.user_id === user?.id ||
-                                notification.target === 'all' ||
-                                (notification.target === 'admin' && userRole === 'super_admin') ||
-                                (notification.target === 'seller' && userRole === 'seller');
+                supabase.auth.getUser().then(({ data: { user } }) => {
+                    if (!user) return;
 
-                            if (shouldShow) {
+                    channel = supabase
+                        .channel(`user_notifications:${user.id}`)
+                        .on(
+                            'postgres_changes',
+                            { event: 'INSERT', schema: 'public', table: 'notifications' },
+                            (payload) => {
+                                const notification = payload.new as Notification;
+                                // Rely on RLS server-side filtering instead of insecure client filtering
                                 get().addNotification(notification);
                             }
-                        }
-                    )
-                    .subscribe();
+                        )
+                        .subscribe();
+                });
 
                 return () => {
                     const removeChannel = async () => {
                         try {
-                            // Check if the channel is even initialized
                             if (channel) {
                                 await supabase.removeChannel(channel);
                             }
-                        } catch (err) {
-                            // Silently ignore websocket/channel removal errors
-                            // which often happen if removing a channel that hasn't finished connecting
-                        }
+                        } catch (err) { }
                     };
                     removeChannel();
                 };

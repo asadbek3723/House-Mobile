@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { logger } from "@/lib/logger";
 
 export interface EscrowAccount {
     id: string;
@@ -184,7 +185,7 @@ export const escrowService = {
                     .eq('order_id', params.orderId);
 
                 // Payout to Buyer Wallet or original method (mocked for MVP)
-                console.log("Initiating refund for order:", params.orderId);
+                logger.log("Initiating refund for order:", params.orderId);
             }
 
             return { success: true };

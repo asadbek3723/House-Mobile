@@ -3,14 +3,13 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { UserPlus, UserMinus, Settings, Image as ImageIcon, X } from "lucide-react";
+import { UserMinus, Settings, Image as ImageIcon, X } from "lucide-react";
 import { useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { conversationService } from "@/services/api/conversations";
 import { toast } from "sonner";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { cn } from "@/lib/utils";
-import { UserPickerDialog } from "./UserPickerDialog";
 
 interface ConversationInfoProps {
   conversation: Conversation;
@@ -22,7 +21,6 @@ export function ConversationInfo({ conversation, onUpdate }: ConversationInfoPro
   const [isOpen, setIsOpen] = useState(false);
   const [groupName, setGroupName] = useState(conversation.name || "");
   const [isUpdating, setIsUpdating] = useState(false);
-  const [showUserPicker, setShowUserPicker] = useState(false);
 
   const isAdmin = conversation.participants?.some(
     (p) => p.userId === user?.id && p.role === "admin"
@@ -46,21 +44,6 @@ export function ConversationInfo({ conversation, onUpdate }: ConversationInfoPro
       toast.error("Xatolik yuz berdi");
     } finally {
       setIsUpdating(false);
-    }
-  };
-
-  const handleAddParticipant = async (userId: string) => {
-    if (!isAdmin) {
-      toast.error("Sizda ruxsat yo'q");
-      return;
-    }
-
-    try {
-      await conversationService.addParticipant(conversation.id, userId);
-      toast.success("Foydalanuvchi qo'shildi");
-      onUpdate?.();
-    } catch (error) {
-      toast.error("Xatolik yuz berdi");
     }
   };
 
@@ -102,11 +85,11 @@ export function ConversationInfo({ conversation, onUpdate }: ConversationInfoPro
                 {conversation.type === "group"
                   ? (conversation.name || "G").charAt(0).toUpperCase()
                   : (conversation.otherParticipant?.fullName || "U")
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .toUpperCase()
-                      .slice(0, 2)}
+                    .split(" ")
+                    .map((n) => n[0])
+                    .join("")
+                    .toUpperCase()
+                    .slice(0, 2)}
               </AvatarFallback>
             </Avatar>
 
@@ -176,25 +159,6 @@ export function ConversationInfo({ conversation, onUpdate }: ConversationInfoPro
                   </div>
                 ))}
               </div>
-              {isAdmin && (
-                <>
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    onClick={() => setShowUserPicker(true)}
-                  >
-                    <UserPlus className="h-4 w-4 mr-2" />
-                    Foydalanuvchi qo'shish
-                  </Button>
-                  <UserPickerDialog
-                    open={showUserPicker}
-                    onOpenChange={setShowUserPicker}
-                    onSelect={handleAddParticipant}
-                    excludeUserIds={conversation.participants?.map((p) => p.userId) || []}
-                    title="Guruhga foydalanuvchi qo'shish"
-                  />
-                </>
-              )}
             </div>
           )}
 

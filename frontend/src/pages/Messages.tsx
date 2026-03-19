@@ -4,8 +4,7 @@ import { useChatStore } from "@/store/chatStore";
 import { conversationService } from "@/services/api/conversations";
 import { ConversationList } from "@/components/chat/ConversationList";
 import { ChatHeader } from "@/components/chat/ChatHeader";
-import { Button } from "@/components/ui/button";
-import { MessageSquare, Plus, Loader2 } from "lucide-react";
+import { MessageSquare, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -74,10 +73,6 @@ export default function Messages() {
     }
   }, [navigate, setCurrentConversation, isMobile]);
 
-  const handleNewConversation = useCallback(() => {
-    navigate("/messages/new");
-  }, [navigate]);
-
   return (
     <div className="flex h-full bg-[#FFFFFF] dark:bg-[#0E1621] overflow-hidden">
       {/* Sidebar - Conversation List */}
@@ -90,15 +85,7 @@ export default function Messages() {
         )}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#E4EDFD] dark:border-[#2B2B2B] shrink-0">
-          <h1 className="text-lg font-semibold">Xabarlar</h1>
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={handleNewConversation}
-            className="rounded-full h-9 w-9"
-          >
-            <Plus className="h-5 w-5" />
-          </Button>
+          <h1 className="text-lg font-semibold">Inbox</h1>
         </div>
         <ConversationList
           conversations={conversations}
@@ -141,17 +128,10 @@ export default function Messages() {
               <div className="mx-auto w-24 h-24 rounded-full bg-[#E4EDFD] dark:bg-[#2B2B2B] flex items-center justify-center">
                 <MessageSquare className="h-12 w-12 text-[#3390EC]" />
               </div>
-              <h2 className="text-2xl font-semibold">Xabarlar bo'sh</h2>
+              <h2 className="text-2xl font-semibold">Inbox bo'sh</h2>
               <p className="text-muted-foreground">
-                Suhbatni boshlash uchun chapdan birini tanlang yoki yangi suhbat yarating.
+                Hozircha adminlardan hech qanday xabar kelmagan.
               </p>
-              <Button
-                onClick={handleNewConversation}
-                className="mt-4 bg-[#3390EC] hover:bg-[#2B7FD1]"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Yangi suhbat
-              </Button>
             </div>
           </div>
         )}
