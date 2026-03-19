@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { LucideIcon } from "lucide-react";
+import { LucideIcon, TrendingUp, TrendingDown } from "lucide-react";
 
 interface StatsCardProps {
     title: string;
@@ -8,45 +8,112 @@ interface StatsCardProps {
     trend?: {
         value: string;
         positive: boolean;
+        label?: string;
     };
     description?: string;
-    color?: "primary" | "blue" | "green" | "purple" | "orange";
+    color?: "indigo" | "emerald" | "amber" | "rose" | "sky" | "violet";
+    footnote?: string;
 }
 
 const colorMap = {
-    primary: "bg-primary/10 text-primary border-primary/20 shadow-primary/5",
-    blue: "bg-blue-500/10 text-blue-500 border-blue-500/20 shadow-blue-500/5",
-    green: "bg-green-500/10 text-green-500 border-green-500/20 shadow-green-500/5",
-    purple: "bg-purple-500/10 text-purple-500 border-purple-500/20 shadow-purple-500/5",
-    orange: "bg-orange-500/10 text-orange-500 border-orange-500/20 shadow-orange-500/5",
+    indigo: {
+        bg: "bg-indigo-500/10",
+        icon: "text-indigo-400",
+        border: "border-indigo-500/20",
+        glow: "shadow-indigo-500/5",
+    },
+    emerald: {
+        bg: "bg-emerald-500/10",
+        icon: "text-emerald-400",
+        border: "border-emerald-500/20",
+        glow: "shadow-emerald-500/5",
+    },
+    amber: {
+        bg: "bg-amber-500/10",
+        icon: "text-amber-400",
+        border: "border-amber-500/20",
+        glow: "shadow-amber-500/5",
+    },
+    rose: {
+        bg: "bg-rose-500/10",
+        icon: "text-rose-400",
+        border: "border-rose-500/20",
+        glow: "shadow-rose-500/5",
+    },
+    sky: {
+        bg: "bg-sky-500/10",
+        icon: "text-sky-400",
+        border: "border-sky-500/20",
+        glow: "shadow-sky-500/5",
+    },
+    violet: {
+        bg: "bg-violet-500/10",
+        icon: "text-violet-400",
+        border: "border-violet-500/20",
+        glow: "shadow-violet-500/5",
+    },
 };
 
-export const StatsCard = ({ title, value, icon: Icon, trend, description, color = "primary" }: StatsCardProps) => {
+export const StatsCard = ({
+    title,
+    value,
+    icon: Icon,
+    trend,
+    description,
+    color = "indigo",
+    footnote,
+}: StatsCardProps) => {
+    const c = colorMap[color];
+
     return (
-        <div className="bg-zinc-950/40 border border-zinc-900 p-6 rounded-2xl hover:border-zinc-800 transition-all hover:bg-zinc-900/40 group shadow-lg">
+        <div className={cn(
+            "relative overflow-hidden rounded-xl border bg-[#0e1829]/60 p-5 transition-all duration-200",
+            "hover:bg-[#0e1829] hover:-translate-y-0.5 hover:shadow-xl",
+            c.border, c.glow
+        )}>
+            {/* Subtle top gradient accent */}
+            <div className={cn("absolute top-0 left-0 right-0 h-px opacity-50", c.bg)} />
+
             <div className="flex items-start justify-between mb-4">
-                <div className={cn("p-3 rounded-xl border transition-transform group-hover:scale-110 duration-300 shadow-xl", colorMap[color])}>
-                    <Icon className="h-6 w-6" />
+                {/* Icon */}
+                <div className={cn("h-9 w-9 rounded-lg flex items-center justify-center", c.bg)}>
+                    <Icon className={cn("h-4.5 w-4.5", c.icon)} size={18} />
                 </div>
+
+                {/* Trend badge */}
                 {trend && (
-                    <span className={cn(
-                        "text-[10px] font-bold px-2 py-0.5 rounded-full border",
+                    <div className={cn(
+                        "flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full",
                         trend.positive
-                            ? "bg-green-500/10 text-green-500 border-green-500/20"
-                            : "bg-red-500/10 text-red-500 border-red-500/20"
+                            ? "bg-emerald-500/10 text-emerald-400"
+                            : "bg-rose-500/10 text-rose-400"
                     )}>
-                        {trend.positive ? "+" : "-"}{trend.value}
-                    </span>
+                        {trend.positive
+                            ? <TrendingUp className="h-3 w-3" />
+                            : <TrendingDown className="h-3 w-3" />
+                        }
+                        {trend.value}
+                    </div>
                 )}
             </div>
 
-            <div className="space-y-1">
-                <h3 className="text-zinc-500 text-xs font-bold uppercase tracking-widest">{title}</h3>
-                <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-black text-white tracking-tighter">{value}</span>
-                </div>
-                {description && <p className="text-[10px] text-zinc-600 font-medium">{description}</p>}
+            {/* Value */}
+            <div className="space-y-0.5">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">{title}</p>
+                <p className="text-[28px] font-bold text-slate-100 tracking-tight leading-none">{value}</p>
             </div>
+
+            {/* Footer */}
+            {(description || footnote) && (
+                <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center justify-between">
+                    {description && (
+                        <p className="text-[11px] text-slate-500">{description}</p>
+                    )}
+                    {trend?.label && (
+                        <p className="text-[11px] text-slate-600">{trend.label}</p>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

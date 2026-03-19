@@ -502,7 +502,7 @@ export default function Profile() {
             {!isProfileComplete && (
               <Button
                 onClick={() => navigate("/onboarding")}
-                className="w-full sm:w-auto bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white font-medium h-9 px-6 shadow-sm"
+                className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-9 px-6 shadow-sm rounded-xl"
               >
                 {t("complete_profile")}
               </Button>

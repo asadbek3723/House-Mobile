@@ -1,18 +1,15 @@
-import { Search, Bell, User, MessageSquare, Globe, Settings, LogOut, Menu, Moon, Sun, Keyboard } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Search, Bell, User, MessageSquare, Globe, Settings, LogOut, Menu, ChevronDown } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuthStore } from "@/store/authStore";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Link } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 interface HeaderProps {
     sidebarOpen: boolean;
@@ -21,127 +18,111 @@ interface HeaderProps {
 
 export const AdminHeader = ({ sidebarOpen, setSidebarOpen }: HeaderProps) => {
     const { user, logout } = useAuthStore();
+    const [searchFocused, setSearchFocused] = useState(false);
 
     return (
-        <header className="sticky top-0 z-[80] flex w-full bg-[#ffffff] border-b border-zinc-200 dark:bg-zinc-950 dark:border-zinc-900 shadow-sm transition-colors duration-300">
-            <div className="flex flex-grow items-center justify-between px-4 py-4 md:px-5 lg:px-6 2xl:px-8">
-                {/* Mobile Hamburger & Logo */}
-                <div className="flex items-center gap-2 sm:gap-4 lg:hidden">
+        <header className="sticky top-0 z-[80] flex w-full bg-[#070d1a]/80 backdrop-blur-xl border-b border-white/[0.05] transition-colors duration-300">
+            <div className="flex flex-grow items-center justify-between px-4 md:px-6 lg:px-8 h-14">
+
+                {/* Left: Hamburger + Search */}
+                <div className="flex items-center gap-4 flex-1">
+                    {/* Mobile hamburger */}
                     <button
                         onClick={(e) => {
                             e.stopPropagation();
                             setSidebarOpen(!sidebarOpen);
                         }}
-                        className="z-[100] block rounded-lg border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:hidden"
+                        className="lg:hidden h-8 w-8 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors"
                     >
-                        <Menu className="h-5 w-5 text-zinc-600 dark:text-zinc-400" />
+                        <Menu className="h-4 w-4 text-slate-400" />
                     </button>
 
-                    <Link className="block flex-shrink-0 lg:hidden" to="/admin">
-                        <div className="h-9 w-9 rounded-lg bg-[#3C50E0] flex items-center justify-center">
-                            <span className="text-white font-black text-xl">H</span>
-                        </div>
+                    {/* Global search */}
+                    <div className={`hidden md:flex items-center gap-2 px-3 h-9 rounded-lg border transition-all duration-200 ${searchFocused
+                            ? "bg-white/5 border-indigo-500/40 ring-1 ring-indigo-500/20"
+                            : "bg-white/[0.03] border-white/[0.06] hover:border-white/10"
+                        } max-w-[360px] w-full`}>
+                        <Search className={`h-3.5 w-3.5 shrink-0 transition-colors ${searchFocused ? "text-indigo-400" : "text-slate-600"}`} />
+                        <input
+                            type="text"
+                            placeholder="Qidirish... (⌘K)"
+                            onFocus={() => setSearchFocused(true)}
+                            onBlur={() => setSearchFocused(false)}
+                            className="flex-1 bg-transparent text-[13px] text-slate-300 placeholder:text-slate-600 focus:outline-none"
+                        />
+                        <kbd className="hidden lg:inline-flex h-5 px-1.5 text-[10px] font-medium text-slate-600 border border-white/10 rounded">⌘K</kbd>
+                    </div>
+                </div>
+
+                {/* Right: Actions */}
+                <div className="flex items-center gap-1.5">
+                    {/* Notifications */}
+                    <Link to="/admin/notifications">
+                        <button className="relative h-8 w-8 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] flex items-center justify-center transition-all text-slate-500 hover:text-slate-300">
+                            <Bell className="h-4 w-4" />
+                            <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-indigo-500 ring-2 ring-[#070d1a]" />
+                        </button>
                     </Link>
-                </div>
 
-                {/* Desktop Search - Hidden on mobile */}
-                <div className="hidden md:block flex-1 max-w-[480px]">
-                    <form action="#" method="POST">
-                        <div className="relative group">
-                            <button className="absolute left-0 top-1/2 -translate-y-1/2">
-                                <Search className="h-5 w-5 text-zinc-400 group-focus-within:text-[#3C50E0] transition-colors" />
-                            </button>
+                    {/* Messages */}
+                    <Link to="/admin/messages" className="hidden sm:block">
+                        <button className="relative h-8 w-8 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.06] flex items-center justify-center transition-all text-slate-500 hover:text-slate-300">
+                            <MessageSquare className="h-4 w-4" />
+                        </button>
+                    </Link>
 
-                            <input
-                                type="text"
-                                placeholder="Type to search..."
-                                className="w-full bg-transparent pl-9 pr-4 font-medium focus:outline-none dark:text-white text-sm"
-                            />
+                    {/* Divider */}
+                    <div className="h-5 w-px bg-white/10 mx-1" />
 
-                            <div className="absolute right-0 top-1/2 -translate-y-1/2 hidden lg:flex items-center gap-1 px-2 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 text-[10px] text-zinc-400 font-bold">
-                                <Keyboard className="h-3 w-3" />
-                                <span>⌘K</span>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-
-                {/* Right Actions */}
-                <div className="flex items-center gap-3 2x:gap-7">
-                    <ul className="flex items-center gap-2 2x:gap-4 border-r border-zinc-100 dark:border-zinc-900 pr-4">
-                        {/* Dark/Light Toggle */}
-                        <li>
-                            <ThemeToggle />
-                        </li>
-
-                        {/* Notifications */}
-                        <li className="relative">
-                            <Link to="/admin/notifications">
-                                <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-[#f7f9fc] text-zinc-500 hover:text-[#3C50E0] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-[#3C50E0] transition-colors">
-                                    <Bell className="h-5 w-5" />
-                                    <span className="absolute -top-0.5 right-0 z-1 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-zinc-950"></span>
-                                </button>
-                            </Link>
-                        </li>
-
-                        {/* Messages */}
-                        <li className="relative hidden xsm:block">
-                            <Link to="/admin/messages">
-                                <button className="relative flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-[#f7f9fc] text-zinc-500 hover:text-[#3C50E0] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-[#3C50E0] transition-colors">
-                                    <MessageSquare className="h-5 w-5" />
-                                    <span className="absolute -top-0.5 right-0 z-1 h-2 w-2 rounded-full bg-primary ring-2 ring-white dark:ring-zinc-950"></span>
-                                </button>
-                            </Link>
-                        </li>
-                    </ul>
-
-                    {/* User Area */}
+                    {/* User Menu */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="flex items-center gap-4 text-left outline-none">
-                                <div className="hidden text-right lg:block">
-                                    <span className="block text-sm font-black text-zinc-800 dark:text-white leading-none mb-0.5">
-                                        {user?.name || "Admin User"}
-                                    </span>
-                                    <span className="block text-[10px] font-bold text-zinc-500 uppercase tracking-tighter">
-                                        Super Admin
-                                    </span>
-                                </div>
-
-                                <div className="h-11 w-11 rounded-full border border-zinc-200 dark:border-zinc-800 p-0.5">
+                            <button className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-colors outline-none">
+                                <div className="h-7 w-7 rounded-full ring-1 ring-indigo-500/30 overflow-hidden shrink-0">
                                     {user?.avatarUrl ? (
-                                        <img src={user.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
+                                        <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
                                     ) : (
-                                        <div className="h-full w-full rounded-full bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center">
-                                            <User className="h-5 w-5 text-zinc-400" />
+                                        <div className="h-full w-full bg-indigo-500/20 flex items-center justify-center text-[11px] font-black text-indigo-400">
+                                            {user?.name?.charAt(0) || "A"}
                                         </div>
                                     )}
                                 </div>
+                                <div className="hidden lg:block text-left">
+                                    <p className="text-[12px] font-semibold text-slate-200 leading-tight">{user?.name || "Admin"}</p>
+                                    <p className="text-[10px] text-slate-600 leading-tight">Super Admin</p>
+                                </div>
+                                <ChevronDown className="h-3 w-3 text-slate-600 hidden lg:block" />
                             </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-60 mt-4 bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-900 shadow-xl rounded-xl p-2">
-                            <div className="px-4 py-3 border-b border-zinc-100 dark:border-zinc-900 mb-2">
-                                <p className="text-sm font-black text-zinc-800 dark:text-white">{user?.name}</p>
-                                <p className="text-[11px] text-zinc-500 truncate">{user?.email}</p>
+                        <DropdownMenuContent
+                            align="end"
+                            className="w-56 mt-2 bg-[#0e1829] border border-white/[0.08] shadow-2xl shadow-black/50 rounded-xl p-1.5"
+                        >
+                            <div className="px-3 py-2.5 mb-1 border-b border-white/[0.06]">
+                                <p className="text-[13px] font-semibold text-slate-200 leading-tight">{user?.name}</p>
+                                <p className="text-[11px] text-slate-600 truncate mt-0.5">{user?.email}</p>
                             </div>
                             <Link to="/profile">
-                                <DropdownMenuItem className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 rounded-lg cursor-pointer">
-                                    <User className="h-4 w-4" /> My Profile
+                                <DropdownMenuItem className="flex items-center gap-2.5 px-3 py-2 text-[13px] text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-lg cursor-pointer">
+                                    <User className="h-3.5 w-3.5" /> Profil
                                 </DropdownMenuItem>
                             </Link>
                             <Link to="/">
-                                <DropdownMenuItem className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 rounded-lg cursor-pointer">
-                                    <Globe className="h-4 w-4" /> Visit Site
+                                <DropdownMenuItem className="flex items-center gap-2.5 px-3 py-2 text-[13px] text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-lg cursor-pointer">
+                                    <Globe className="h-3.5 w-3.5" /> Saytga o'tish
                                 </DropdownMenuItem>
                             </Link>
                             <Link to="/admin/settings">
-                                <DropdownMenuItem className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900 rounded-lg cursor-pointer">
-                                    <Settings className="h-4 w-4" /> Account Settings
+                                <DropdownMenuItem className="flex items-center gap-2.5 px-3 py-2 text-[13px] text-slate-400 hover:text-slate-200 hover:bg-white/5 rounded-lg cursor-pointer">
+                                    <Settings className="h-3.5 w-3.5" /> Sozlamalar
                                 </DropdownMenuItem>
                             </Link>
-                            <DropdownMenuSeparator className="bg-zinc-100 dark:bg-zinc-900 my-2" />
-                            <DropdownMenuItem onClick={logout} className="flex items-center gap-3 px-4 py-3 text-sm font-black text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg cursor-pointer">
-                                <LogOut className="h-4 w-4" /> Log Out
+                            <DropdownMenuSeparator className="bg-white/[0.06] my-1" />
+                            <DropdownMenuItem
+                                onClick={logout}
+                                className="flex items-center gap-2.5 px-3 py-2 text-[13px] font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg cursor-pointer"
+                            >
+                                <LogOut className="h-3.5 w-3.5" /> Chiqish
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

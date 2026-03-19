@@ -27,6 +27,19 @@ export class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     logger.error('ErrorBoundary caught an error:', error, errorInfo);
 
+    // Handle Vite ChunkLoadError (caused by Vercel deployments changing file hashes)
+    const isChunkLoadError = error.name === 'ChunkLoadError' || error.message.includes('Failed to fetch dynamically imported module');
+    if (isChunkLoadError) {
+      const isReloaded = sessionStorage.getItem('chunk_load_error_reload');
+      if (!isReloaded) {
+        sessionStorage.setItem('chunk_load_error_reload', 'true');
+        window.location.reload();
+        return;
+      }
+    } else {
+      sessionStorage.removeItem('chunk_load_error_reload');
+    }
+
     // Log to Sentry in production
     if (import.meta.env.PROD) {
       Sentry.captureException(error, {
@@ -60,7 +73,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <p className="text-sm text-muted-foreground mb-4">
                 {this.state.error?.message || 'Noma\'lum xatolik yuz berdi. Iltimos, sahifani yangilang.'}
               </p>
-              
+
               <div className="flex gap-2">
                 <Button
                   onClick={this.handleReset}
