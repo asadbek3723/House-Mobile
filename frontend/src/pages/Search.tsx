@@ -640,8 +640,8 @@ export default function Search() {
             {searchState === "results" && (
                 <>
                     {/* FILTERS */}
-                    <div className="sticky top-[7.5rem] md:top-14 z-40 bg-background/95 backdrop-blur-md border-b border-border/40 py-2">
-                        <div className="max-w-[1400px] mx-auto px-4 md:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <div className="sticky top-[7rem] md:top-14 z-40 bg-background/95 backdrop-blur-md border-b border-border/40 pt-2 pb-0">
+                        <div className="max-w-[1400px] mx-auto px-4 md:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar pb-3 pt-1">
                             {(["all", "reel", "post"] as FilterType[]).map(f => (
                                 <button
                                     key={f}
