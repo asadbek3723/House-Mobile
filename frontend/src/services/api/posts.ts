@@ -26,6 +26,42 @@ export interface PublicPost {
 }
 
 export const postService = {
+    getPostById: async (id: string): Promise<PublicPost | null> => {
+        const { data, error } = await supabase
+            .from('public_posts')
+            .select(`
+                *,
+                profiles!author_id(id, full_name, avatar_url, role, telegram, instagram, facebook, youtube)
+            `)
+            .eq('id', id)
+            .single();
+
+        if (error) return null;
+        const p = data as SupabasePublicPostWithAuthor;
+        return {
+            id: p.id,
+            author_id: p.author_id,
+            content: p.content,
+            title: p.title ?? undefined,
+            category: p.category,
+            views: p.views,
+            created_at: p.created_at,
+            mediaUrl: p.media_url ?? undefined,
+            mediaType: p.media_type ?? undefined,
+            chapters: (p as any).chapters ?? undefined,
+            author: p.profiles ? {
+                id: p.profiles.id,
+                fullName: p.profiles.full_name ?? '',
+                avatarUrl: p.profiles.avatar_url ?? undefined,
+                role: p.profiles.role,
+                telegram: p.profiles.telegram ?? undefined,
+                instagram: p.profiles.instagram ?? undefined,
+                facebook: p.profiles.facebook ?? undefined,
+                youtube: p.profiles.youtube ?? undefined
+            } : undefined
+        };
+    },
+
     getPosts: async (page = 1, limit = 20): Promise<PublicPost[]> => {
         const from = (page - 1) * limit;
         const to = from + limit - 1;

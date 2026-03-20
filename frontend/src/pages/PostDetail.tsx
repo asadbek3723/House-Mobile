@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Play, Share2, Loader2, ThumbsUp, ThumbsDown, Bookmark, Download, MoreHorizontal } from "lucide-react";
+import { Play, Share2, Loader2, ThumbsUp, ThumbsDown, Bookmark, Download, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -53,9 +53,9 @@ const RecommendedVideoItem = ({ p, isSidebar, t }: { p: PublicPost, isSidebar: b
             role="article"
             aria-label={t("view_item", { item: p.content || "Post" })}
         >
-            {/* Thumbnail - Full width on flex-col, fixed width on flex-row */}
+            {/* Thumbnail */}
             <div className={cn(
-                "relative aspect-video bg-zinc-100 dark:bg-zinc-900 rounded-lg overflow-hidden ring-1 ring-border/50 shrink-0",
+                "relative aspect-video bg-zinc-100 dark:bg-zinc-900 rounded-xl overflow-hidden shrink-0",
                 isSidebar ? "w-full xl:w-[168px]" : "w-full md:w-[168px]"
             )}>
                 {p.mediaUrl ? (
@@ -84,18 +84,18 @@ const RecommendedVideoItem = ({ p, isSidebar, t }: { p: PublicPost, isSidebar: b
                     </div>
                 )}
                 {p.mediaType === 'video' && (
-                    <div className="absolute bottom-1 right-1 bg-black/80 text-[10px] text-white px-1 rounded font-bold" aria-label="Video davomiyligi">
+                    <div className="absolute bottom-1.5 right-1.5 bg-black/80 text-[10px] text-white px-1.5 py-0.5 rounded font-bold">
                         0:06
                     </div>
                 )}
             </div>
-            {/* Content - Below thumbnail on col, beside on row */}
-            <div className="flex-1 flex flex-col gap-1 min-w-0 pt-0 md:pt-0.5">
-                <h4 className="text-[14px] font-bold leading-tight line-clamp-2 group-hover:text-primary transition-colors text-foreground">
+            {/* Content */}
+            <div className="flex-1 flex flex-col gap-0.5 min-w-0 px-1 md:px-0 pt-1 md:pt-0.5">
+                <h4 className="text-[14px] font-semibold leading-snug line-clamp-2 text-foreground">
                     {p.content}
                 </h4>
-                <div className="flex flex-col text-[12px] text-muted-foreground mt-0.5">
-                    <span className="flex items-center gap-1 hover:text-foreground transition-colors font-medium">
+                <div className="flex flex-col text-[12px] text-muted-foreground mt-1">
+                    <span className="flex items-center gap-1 font-medium">
                         {p.author?.fullName}
                         <VerifiedBadge size={10} />
                     </span>
@@ -129,10 +129,7 @@ export default function PostDetail() {
 
     const { data: post, isLoading } = useQuery({
         queryKey: ["post", id],
-        queryFn: async () => {
-            const posts = await postService.getPosts();
-            return posts.find(p => p.id === id) || null;
-        },
+        queryFn: () => postService.getPostById(id!),
         enabled: !!id,
     });
 
@@ -389,18 +386,7 @@ export default function PostDetail() {
                 <title>{post?.title ? `${post.title} - House Mobile` : post?.content ? `${post.content.substring(0, 30)}... - House Mobile` : "Yangilik - House Mobile"}</title>
                 <meta name="description" content={post?.content?.substring(0, 160) || "House Mobile yangiliklari"} />
             </Helmet>
-            {/* Mobile Secondary Header (Below Main Header) */}
-            <header className="flex items-center justify-between px-4 py-3 bg-background border-b border-zinc-100 dark:border-zinc-800 md:hidden fixed top-14 left-0 right-0 z-40">
-                <button
-                    onClick={() => navigate(-1)}
-                    className="flex items-center gap-2 text-foreground transition-colors"
-                >
-                    <ArrowLeft className="h-5 w-5" />
-                    <span className="font-bold text-sm">{t("back")}</span>
-                </button>
-            </header>
-
-            <div className="w-full px-0 md:pl-4 md:pr-4 pt-12 pb-0 md:pt-4 md:pb-4">
+            <div className="w-full px-0 md:pl-4 md:pr-4 pt-0 pb-0 md:pt-4 md:pb-4">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                     {/* Main Content (Video/Post) - 8 slots on wide grid for better proportions */}
                     <div className="md:col-span-8 xl:col-span-8 space-y-4">
@@ -605,8 +591,8 @@ export default function PostDetail() {
                         </div>
 
                         {/* Recommended Posts - Visible on Mobile (below main content) */}
-                        <div className="lg:hidden space-y-4 pt-4 border-t border-border/50">
-                            <h3 className="font-bold text-[15px] px-1 uppercase tracking-widest text-muted-foreground">{t("recommended")}</h3>
+                        <div className="lg:hidden space-y-4 pt-4 border-t border-border/50 px-4">
+                            <h3 className="font-bold text-[15px] uppercase tracking-widest text-muted-foreground">{t("recommended")}</h3>
                             <RecommendedPosts otherPosts={otherPosts} />
                         </div>
                     </div>

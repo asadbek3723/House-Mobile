@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
     Play, FileText, CheckCircle2,
-    Search as SearchIcon, X, ArrowLeft
+    Search as SearchIcon, X, ArrowLeft, Clock, TrendingUp, ArrowUpRight, Trash2
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -279,29 +279,51 @@ const YouTubeStyleSearchCard = memo(({ type, item, onClick }: { type: "reel" | "
 export default function Search() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-
+    const isMobile = useIsMobile();
 
     const query = searchParams.get("q") || "";
     const filter = (searchParams.get("type") as FilterType) || "all";
     const sort = (searchParams.get("sort") as SortType) || "relevance";
 
     const [inputValue, setInputValue] = useState(query);
-    const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+    const [isTyping, setIsTyping] = useState(false);
     const [history, setHistory] = useState<string[]>([]);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const debouncedQuery = useDebounce(query, 300);
     const debouncedInput = useDebounce(inputValue, 250);
 
+    // Determine the current search state
+    const hasSubmittedQuery = query.trim().length > 0;
+    const hasInput = inputValue.trim().length > 0;
+    const searchState: "empty" | "typing" | "results" = hasSubmittedQuery && !isTyping ? "results" : hasInput ? "typing" : "empty";
+
+    // Auto-focus input on mount (YouTube mobile behavior)
+    useEffect(() => {
+        if (!hasSubmittedQuery) {
+            // Small delay to ensure DOM is ready
+            const timer = setTimeout(() => inputRef.current?.focus(), 100);
+            return () => clearTimeout(timer);
+        }
+    }, []);
+
     // Sync input with URL
     useEffect(() => {
         setInputValue(query);
+        setIsTyping(false);
     }, [query]);
 
     // Load history
     useEffect(() => {
         setHistory(getSearchHistory());
     }, []);
+
+    // Trending topics
+    const { data: trendingTopics = [] } = useQuery({
+        queryKey: ["trending-topics"],
+        queryFn: () => searchService.getTrendingTopics(),
+        staleTime: 1000 * 60 * 10,
+    });
 
     const addToHistory = useCallback((q: string) => {
         if (!q.trim()) return;
@@ -314,8 +336,7 @@ export default function Search() {
         saveSearchHistory(updated);
     }, []);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const _removeFromHistory = useCallback((item: string) => {
+    const removeFromHistory = useCallback((item: string) => {
         setHistory(prev => {
             const updated = prev.filter(h => h !== item);
             saveSearchHistory(updated);
@@ -323,16 +344,21 @@ export default function Search() {
         });
     }, []);
 
+    const clearAllHistory = useCallback(() => {
+        setHistory([]);
+        saveSearchHistory([]);
+    }, []);
+
     // Server suggestions
     const { data: serverSuggestions = [] } = useQuery({
         queryKey: ["search-suggestions", debouncedInput],
         queryFn: () => searchService.searchSuggestions(debouncedInput),
-        enabled: debouncedInput.trim().length >= 1 && suggestionsOpen,
+        enabled: debouncedInput.trim().length >= 1 && isTyping,
         staleTime: 1000 * 60,
     });
 
     const suggestions = useMemo(() => {
-        if (!inputValue.trim()) return history.slice(0, 8);
+        if (!inputValue.trim()) return [];
         const historyMatches = history.filter(h => h.toLowerCase().includes(inputValue.toLowerCase()));
         return Array.from(new Set([...historyMatches, ...serverSuggestions])).slice(0, 8);
     }, [inputValue, serverSuggestions, history]);
@@ -351,33 +377,41 @@ export default function Search() {
 
     const handleSearch = useCallback((q?: string) => {
         const finalQuery = (q || inputValue).trim();
-        setSuggestionsOpen(false);
+        setIsTyping(false);
         if (!finalQuery) return;
         addToHistory(finalQuery);
         const newParams = new URLSearchParams(searchParams);
         newParams.set("q", finalQuery);
+        if (!newParams.get("type")) newParams.set("type", "all");
         setSearchParams(newParams, { replace: true });
     }, [inputValue, searchParams, setSearchParams, addToHistory]);
 
-    const handleSuggestionClick = (s: string) => {
+    // Tap suggestion row → submit search
+    const handleSuggestionSubmit = useCallback((s: string) => {
         setInputValue(s);
         handleSearch(s);
-    };
+    }, [handleSearch]);
 
-    const clearQuery = () => {
+    // Tap ↗ → fill input only (don't submit)
+    const handleSuggestionFill = useCallback((s: string) => {
+        setInputValue(s);
+        setIsTyping(true);
+        inputRef.current?.focus();
+    }, []);
+
+    const clearQuery = useCallback(() => {
         setInputValue("");
+        setIsTyping(false);
         const newParams = new URLSearchParams(searchParams);
-        newParams.set("q", "");
+        newParams.delete("q");
         setSearchParams(newParams, { replace: true });
         inputRef.current?.focus();
-    };
-
-    const hasQuery = debouncedQuery.length >= 1;
+    }, [searchParams, setSearchParams]);
 
     const { data: searchResults, isLoading } = useQuery({
         queryKey: ["search-content", debouncedQuery, filter, sort],
         queryFn: () => searchService.searchContent(debouncedQuery, filter, sort, 40),
-        enabled: hasQuery,
+        enabled: debouncedQuery.trim().length >= 1,
         staleTime: 1000 * 30,
     });
 
@@ -393,12 +427,11 @@ export default function Search() {
         let postIdx = 0;
         let reelIdx = 0;
         let iterations = 0;
-        const MAX_LOOPS = 40; // Hard limit for safety
+        const MAX_LOOPS = 40;
 
         while ((postIdx < posts.length || reelIdx < reels.length) && iterations < MAX_LOOPS) {
             iterations++;
 
-            // Show posts
             const currentPosts = posts.slice(postIdx, postIdx + 4);
             if (currentPosts.length > 0) {
                 elements.push(
@@ -410,10 +443,9 @@ export default function Search() {
                 );
                 postIdx += 4;
             } else {
-                postIdx = posts.length; // Ensure exit
+                postIdx = posts.length;
             }
 
-            // Show Shorts Shelf
             const currentReels = reels.slice(reelIdx, reelIdx + 5);
             if (currentReels.length > 0) {
                 elements.push(
@@ -431,7 +463,7 @@ export default function Search() {
                 );
                 reelIdx += 5;
             } else {
-                reelIdx = reels.length; // Ensure exit
+                reelIdx = reels.length;
             }
         }
         return elements;
@@ -439,153 +471,258 @@ export default function Search() {
 
     return (
         <div className="min-h-screen bg-background pb-20">
-            {/* MOBILE SEARCH INPUT */}
-            <div className="md:hidden sticky top-14 z-40 bg-background/95 backdrop-blur-md border-b border-border/40 px-3 py-2.5">
-                <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="relative flex items-center gap-2">
-                    {hasQuery && (
-                        <button type="button" onClick={() => navigate(-1)} className="shrink-0 h-9 w-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors">
-                            <ArrowLeft className="h-5 w-5" />
-                        </button>
-                    )}
+
+            {/* ═══════════════════════════════════════════════════════
+                TOP SEARCH BAR — YouTube mobile style (sticky)
+               ═══════════════════════════════════════════════════════ */}
+            <div className="sticky top-14 z-50 bg-background border-b border-border/40">
+                <form
+                    onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
+                    className="flex items-center gap-2 px-2 py-2"
+                >
+                    {/* ← Back button */}
+                    <button
+                        type="button"
+                        onClick={() => navigate(-1)}
+                        className="shrink-0 h-10 w-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
+                    >
+                        <ArrowLeft className="h-5 w-5" />
+                    </button>
+
+                    {/* Search input */}
                     <div className="relative flex-1">
-                        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <input
                             ref={inputRef}
                             type="search"
                             value={inputValue}
                             onChange={(e) => {
                                 setInputValue(e.target.value);
-                                setSuggestionsOpen(true);
+                                setIsTyping(true);
                             }}
-                            onFocus={() => setSuggestionsOpen(true)}
-                            onBlur={() => setTimeout(() => setSuggestionsOpen(false), 150)}
-                            placeholder="Reels, postlar qidiring..."
-                            className="w-full h-10 pl-9 pr-9 rounded-full bg-muted/60 border border-border/40 focus:outline-none text-sm font-medium transition-all"
-                            autoFocus={!query}
+                            onFocus={() => { if (hasSubmittedQuery) setIsTyping(true); }}
+                            placeholder="Qidirish..."
+                            className="w-full h-10 px-4 rounded-full bg-muted/60 border border-border/40 focus:border-primary/40 focus:outline-none text-sm font-medium transition-all"
                         />
-                        {inputValue && (
-                            <button type="button" onClick={clearQuery} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                                <X className="h-3.5 w-3.5" />
-                            </button>
-                        )}
                     </div>
-                </form>
 
-                <AnimatePresence>
-                    {suggestionsOpen && suggestions.length > 0 && (
-                        <motion.div
-                            initial={{ opacity: 0, y: -6 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -6 }}
-                            className="absolute left-0 right-0 top-full mt-0 z-50 bg-background border-b border-border shadow-xl overflow-hidden"
+                    {/* × Clear button */}
+                    {(hasInput || hasSubmittedQuery) && (
+                        <button
+                            type="button"
+                            onClick={clearQuery}
+                            className="shrink-0 h-10 w-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
                         >
-                            <ul className="py-1 max-h-64 overflow-y-auto">
-                                {suggestions.map((s, i) => (
-                                    <li key={i}>
-                                        <button
-                                            onMouseDown={(e) => { e.preventDefault(); handleSuggestionClick(s); }}
-                                            className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted transition-colors text-left group"
-                                        >
-                                            <SearchIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                                            <span className="text-sm font-semibold flex-1 truncate">{s}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </motion.div>
+                            <X className="h-5 w-5" />
+                        </button>
                     )}
-                </AnimatePresence>
+                </form>
             </div>
 
-            {/* FILTERS */}
-            <div className="sticky top-14 md:top-14 z-40 bg-background/95 backdrop-blur-md border-b border-border/40 py-2">
-                <div className="max-w-[1400px] mx-auto px-4 md:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    {(["all", "reel", "post"] as FilterType[]).map(f => (
-                        <button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            className={cn(
-                                "shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-bold transition-all border",
-                                filter === f ? "bg-foreground text-background border-foreground" : "bg-muted/40 text-muted-foreground border-transparent"
-                            )}
-                        >
-                            {f === "all" ? "Barchasi" : f === "reel" ? <><ShortsIcon className="h-3.5 w-3.5" />Shorts</> : <><FileText className="h-3.5 w-3.5" />Postlar</>}
-                        </button>
-                    ))}
-                    <div className="h-6 w-px bg-border/60 mx-1" />
-                    {(["relevance", "recent", "views"] as SortType[]).map(s => (
-                        <button
-                            key={s}
-                            onClick={() => setSort(s)}
-                            className={cn(
-                                "shrink-0 px-4 py-1.5 rounded-lg text-sm font-bold transition-all border",
-                                sort === s ? "bg-foreground text-background border-foreground" : "bg-muted/40 text-muted-foreground border-transparent"
-                            )}
-                        >
-                            {s === "relevance" ? "Dolzarb" : s === "recent" ? "Yangi" : "Ko'rilgan"}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            {/* RESULTS */}
-            <main className="max-w-[1100px] mx-auto px-0 md:px-6">
-                {hasQuery && isLoading && (
-                    <div className="space-y-4 md:space-y-8 py-4 px-3 md:px-0">
-                        {[1, 2, 3].map(i => (
-                            <div key={i} className="flex flex-col md:flex-row gap-3 md:gap-5">
-                                <div className="w-full md:w-[360px] aspect-video bg-muted animate-pulse rounded-2xl" />
-                                <div className="flex-1 space-y-3 py-1">
-                                    <div className="h-5 w-3/4 bg-muted animate-pulse rounded-lg" />
-                                    <div className="h-4 w-1/4 bg-muted animate-pulse rounded-md" />
+            {/* ═══════════════════════════════════════════════════════
+                STATE 1 — EMPTY (no query)
+                Shows: search history + trending topics
+               ═══════════════════════════════════════════════════════ */}
+            {searchState === "empty" && (
+                <div className="animate-in fade-in duration-300">
+                    {/* Search History */}
+                    {history.length > 0 && (
+                        <div className="px-4 pt-4 pb-2">
+                            <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-2">
+                                    <Clock className="h-4 w-4 text-muted-foreground" />
+                                    <h3 className="text-sm font-bold text-foreground">So'nggi qidiruvlar</h3>
                                 </div>
+                                <button
+                                    onClick={clearAllHistory}
+                                    className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                                >
+                                    Barchasini o'chirish
+                                </button>
                             </div>
-                        ))}
+                            <div className="space-y-0.5">
+                                {history.map((item, i) => (
+                                    <div
+                                        key={i}
+                                        className="flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-muted/60 transition-colors group cursor-pointer"
+                                    >
+                                        <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
+                                        <span
+                                            className="flex-1 text-sm font-semibold text-primary/90 truncate"
+                                            onClick={() => handleSuggestionSubmit(item)}
+                                        >
+                                            {item}
+                                        </span>
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); removeFromHistory(item); }}
+                                            className="shrink-0 h-7 w-7 flex items-center justify-center rounded-full hover:bg-muted opacity-0 group-hover:opacity-100 transition-all"
+                                        >
+                                            <X className="h-3.5 w-3.5 text-muted-foreground" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Trending Topics */}
+                    {trendingTopics.length > 0 && (
+                        <div className="px-4 pt-4 pb-6">
+                            <div className="flex items-center gap-2 mb-3">
+                                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                                <h3 className="text-sm font-bold text-foreground">Trend</h3>
+                            </div>
+                            <div className="space-y-0.5">
+                                {trendingTopics.map((topic, i) => (
+                                    <button
+                                        key={i}
+                                        onClick={() => handleSuggestionSubmit(topic)}
+                                        className="w-full flex items-center gap-3 px-2 py-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
+                                    >
+                                        <TrendingUp className="h-4 w-4 text-muted-foreground shrink-0" />
+                                        <span className="text-sm font-semibold truncate">{topic}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Empty fallback if no history AND no trending */}
+                    {history.length === 0 && trendingTopics.length === 0 && (
+                        <div className="flex flex-col items-center justify-center py-24 text-center opacity-60">
+                            <SearchIcon className="h-14 w-14 mb-5 text-primary" />
+                            <h2 className="text-xl font-black">Qidiruvni boshlang</h2>
+                            <p className="text-sm text-muted-foreground mt-2">Reels, postlar va boshqalarni qidiring</p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ═══════════════════════════════════════════════════════
+                STATE 2 — TYPING (has input, not submitted yet)
+                Shows: suggestion rows with [↗] fill button
+               ═══════════════════════════════════════════════════════ */}
+            {searchState === "typing" && (
+                <div className="animate-in fade-in duration-200">
+                    {suggestions.length > 0 ? (
+                        <ul className="py-1">
+                            {suggestions.map((s, i) => (
+                                <li key={i} className="flex items-center">
+                                    <button
+                                        onClick={() => handleSuggestionSubmit(s)}
+                                        className="flex-1 flex items-center gap-3 px-4 py-3 hover:bg-muted/60 transition-colors text-left"
+                                    >
+                                        <SearchIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+                                        <span className="text-sm font-semibold truncate">{s}</span>
+                                    </button>
+                                    {/* ↗ Fill input only — don't submit */}
+                                    <button
+                                        onClick={() => handleSuggestionFill(s)}
+                                        className="shrink-0 h-10 w-10 flex items-center justify-center hover:bg-muted/60 rounded-full transition-colors mr-2"
+                                        title="Inputga qo'yish"
+                                    >
+                                        <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : debouncedInput.trim().length > 0 ? (
+                        <div className="px-4 py-8 text-center text-muted-foreground text-sm">
+                            Takliflar mavjud emas
+                        </div>
+                    ) : null}
+                </div>
+            )}
+
+            {/* ═══════════════════════════════════════════════════════
+                STATE 3 — RESULTS (after submit)
+                Shows: filter tabs + search results
+               ═══════════════════════════════════════════════════════ */}
+            {searchState === "results" && (
+                <>
+                    {/* FILTERS */}
+                    <div className="sticky top-[7.5rem] z-40 bg-background/95 backdrop-blur-md border-b border-border/40 py-2">
+                        <div className="max-w-[1400px] mx-auto px-4 md:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                            {(["all", "reel", "post"] as FilterType[]).map(f => (
+                                <button
+                                    key={f}
+                                    onClick={() => setFilter(f)}
+                                    className={cn(
+                                        "shrink-0 flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-bold transition-all border",
+                                        filter === f ? "bg-foreground text-background border-foreground" : "bg-muted/40 text-muted-foreground border-transparent"
+                                    )}
+                                >
+                                    {f === "all" ? "Barchasi" : f === "reel" ? <><ShortsIcon className="h-3.5 w-3.5" />Shorts</> : <><FileText className="h-3.5 w-3.5" />Postlar</>}
+                                </button>
+                            ))}
+                            <div className="h-6 w-px bg-border/60 mx-1" />
+                            {(["relevance", "recent", "views"] as SortType[]).map(s => (
+                                <button
+                                    key={s}
+                                    onClick={() => setSort(s)}
+                                    className={cn(
+                                        "shrink-0 px-4 py-1.5 rounded-lg text-sm font-bold transition-all border",
+                                        sort === s ? "bg-foreground text-background border-foreground" : "bg-muted/40 text-muted-foreground border-transparent"
+                                    )}
+                                >
+                                    {s === "relevance" ? "Dolzarb" : s === "recent" ? "Yangi" : "Ko'rilgan"}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                )}
 
-                {hasQuery && !isLoading && (
-                    <div className="space-y-4 md:space-y-8 py-2 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                        {totalCount > 0 && (
-                            <p className="text-xs font-bold text-muted-foreground pt-1 px-4 md:px-0">
-                                {totalCount} ta natija topildi
-                            </p>
-                        )}
-
-                        {filter === "reel" && (
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4 px-3 md:px-0">
-                                {reels.map(reel => (
-                                    <YouTubeShortCard key={reel.id} item={reel} onClick={() => navigate(`/reels?id=${reel.productId}`)} />
+                    {/* RESULTS */}
+                    <main className="max-w-[1100px] mx-auto px-0 md:px-6">
+                        {isLoading && (
+                            <div className="space-y-4 md:space-y-8 py-4 px-3 md:px-0">
+                                {[1, 2, 3].map(i => (
+                                    <div key={i} className="flex flex-col md:flex-row gap-3 md:gap-5">
+                                        <div className="w-full md:w-[360px] aspect-video bg-muted animate-pulse rounded-2xl" />
+                                        <div className="flex-1 space-y-3 py-1">
+                                            <div className="h-5 w-3/4 bg-muted animate-pulse rounded-lg" />
+                                            <div className="h-4 w-1/4 bg-muted animate-pulse rounded-md" />
+                                        </div>
+                                    </div>
                                 ))}
                             </div>
                         )}
-                        {filter === "post" && (
-                            <div className="space-y-4 md:space-y-6">
-                                {posts.map(post => (
-                                    <YouTubeStyleSearchCard key={post.id} type="post" item={post} onClick={() => navigate(`/post/${post.id}`)} />
-                                ))}
+
+                        {!isLoading && (
+                            <div className="space-y-4 md:space-y-8 py-2 animate-in fade-in slide-in-from-bottom-2 duration-500">
+                                {totalCount > 0 && (
+                                    <p className="text-xs font-bold text-muted-foreground pt-1 px-4 md:px-0">
+                                        {totalCount} ta natija topildi
+                                    </p>
+                                )}
+
+                                {filter === "reel" && (
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4 px-3 md:px-0">
+                                        {reels.map(reel => (
+                                            <YouTubeShortCard key={reel.id} item={reel} onClick={() => navigate(`/reels?id=${reel.productId}`)} />
+                                        ))}
+                                    </div>
+                                )}
+                                {filter === "post" && (
+                                    <div className="space-y-4 md:space-y-6">
+                                        {posts.map(post => (
+                                            <YouTubeStyleSearchCard key={post.id} type="post" item={post} onClick={() => navigate(`/post/${post.id}`)} />
+                                        ))}
+                                    </div>
+                                )}
+                                {filter === "all" && interleavedElements}
+
+                                {totalCount === 0 && (
+                                    <div className="flex flex-col items-center justify-center py-28 text-center">
+                                        <SearchIcon className="h-10 w-10 text-primary/40 mb-4" />
+                                        <h2 className="text-xl md:text-2xl font-black mb-2">Hech narsa topilmadi</h2>
+                                        <p className="text-muted-foreground max-w-sm px-6 text-sm">"{debouncedQuery}" bo'yicha natija yo'q. Boshqa so'z bilan urinib ko'ring.</p>
+                                        <Button variant="outline" onClick={clearQuery} className="mt-6 rounded-full">Tozalash</Button>
+                                    </div>
+                                )}
                             </div>
                         )}
-                        {filter === "all" && interleavedElements}
-
-                        {totalCount === 0 && (
-                            <div className="flex flex-col items-center justify-center py-28 text-center">
-                                <SearchIcon className="h-10 w-10 text-primary/40 mb-4" />
-                                <h2 className="text-xl md:text-2xl font-black mb-2">Hech narsa topilmadi</h2>
-                                <p className="text-muted-foreground max-w-sm px-6 text-sm">"{debouncedQuery}" bo'yicha natija yo'q. Boshqa so'z bilan urinib ko'ring.</p>
-                                <Button variant="outline" onClick={clearQuery} className="mt-6 rounded-full">Tozalash</Button>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {!hasQuery && (
-                    <div className="flex flex-col items-center justify-center py-24 md:py-40 text-center opacity-60">
-                        <SearchIcon className="h-14 w-14 mb-5 text-primary" />
-                        <h2 className="text-xl md:text-2xl font-black">Qidiruvni boshlang</h2>
-                    </div>
-                )}
-            </main>
+                    </main>
+                </>
+            )}
         </div>
     );
 }

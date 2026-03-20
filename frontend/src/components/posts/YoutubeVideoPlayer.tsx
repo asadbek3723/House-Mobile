@@ -6,6 +6,7 @@ import {
     Volume2,
     VolumeX,
     Maximize,
+    Minimize2,
     Settings,
     Subtitles,
     Cast,
@@ -39,6 +40,8 @@ export function YoutubeVideoPlayer({
 }: YoutubeVideoPlayerProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const previewVideoRef = useRef<HTMLVideoElement>(null);
+    const previewCanvasRef = useRef<HTMLCanvasElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [volume, setVolume] = useState(1);
@@ -57,8 +60,25 @@ export function YoutubeVideoPlayer({
     const [isOptionsExpanded, setIsOptionsExpanded] = useState(false);
     const [isHoveringVolume, setIsHoveringVolume] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
+    const [previewTime, setPreviewTime] = useState(0);
+    const [previewX, setPreviewX] = useState(0);
+    const [showPreview, setShowPreview] = useState(false);
     const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const seekAnimationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+    // Draw preview frame to canvas when preview video seeks
+    useEffect(() => {
+        const video = previewVideoRef.current;
+        const canvas = previewCanvasRef.current;
+        if (!video || !canvas) return;
+        const onSeeked = () => {
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        };
+        video.addEventListener('seeked', onSeeked);
+        return () => video.removeEventListener('seeked', onSeeked);
+    }, []);
 
     useEffect(() => {
         const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -66,6 +86,29 @@ export function YoutubeVideoPlayer({
         window.addEventListener('resize', checkMobile);
         return () => window.removeEventListener('resize', checkMobile);
     }, []);
+
+    // Sync fullscreen state with browser events and cleanup on unmount
+    useEffect(() => {
+        const onFullscreenChange = () => {
+            if (!document.fullscreenElement) {
+                setIsFullscreen(false);
+                document.body.style.overflow = '';
+                try { (screen.orientation as any)?.unlock?.(); } catch (_) {}
+            }
+        };
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && isFullscreen) exitFullscreen();
+        };
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('fullscreenchange', onFullscreenChange);
+            document.removeEventListener('keydown', onKeyDown);
+            // Ensure body scroll is restored if component unmounts while fullscreen
+            document.body.style.overflow = '';
+            try { (screen.orientation as any)?.unlock?.(); } catch (_) {}
+        };
+    }, [isFullscreen]);
 
     const togglePlay = () => {
         if (videoRef.current) {
@@ -119,6 +162,24 @@ export function YoutubeVideoPlayer({
         return 0;
     };
 
+    const updatePreview = (clientX: number) => {
+        if (!containerRef.current || !duration) return;
+        const progressBar = containerRef.current.querySelector('.progress-bar-container');
+        if (!progressBar) return;
+        const rect = progressBar.getBoundingClientRect();
+        const pos = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const time = pos * duration;
+        // Clamp X so preview box stays inside container
+        const containerRect = containerRef.current.getBoundingClientRect();
+        const clampedX = Math.max(80, Math.min(containerRect.width - 80, clientX - containerRect.left));
+        setPreviewTime(time);
+        setPreviewX(clampedX);
+        setShowPreview(true);
+        if (previewVideoRef.current && Math.abs(previewVideoRef.current.currentTime - time) > 0.3) {
+            previewVideoRef.current.currentTime = time;
+        }
+    };
+
     const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
         setIsDragging(true);
         const newTime = findScrubTime(e.clientX);
@@ -162,11 +223,44 @@ export function YoutubeVideoPlayer({
         return `${minutes}:${seconds < 10 ? "0" : ""}${seconds}`;
     };
 
+    const exitFullscreen = () => {
+        setIsFullscreen(false);
+        document.body.style.overflow = '';
+        try {
+            if ((screen.orientation as any)?.unlock) {
+                (screen.orientation as any).unlock();
+            }
+        } catch (_) {}
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+    };
+
+    const enterFullscreen = async () => {
+        const videoEl = videoRef.current as any;
+
+        // iOS Safari — delegate to native video fullscreen, no custom overlay needed
+        if (videoEl?.webkitEnterFullscreen && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
+            videoEl.webkitEnterFullscreen();
+            return;
+        }
+
+        setIsFullscreen(true);
+        document.body.style.overflow = 'hidden';
+
+        try {
+            // Lock orientation to landscape on Android Chrome
+            if ((screen.orientation as any)?.lock) {
+                await (screen.orientation as any).lock('landscape').catch(() => {});
+            }
+        } catch (_) {}
+    };
+
     const toggleFullscreen = () => {
-        if (!document.fullscreenElement) {
-            containerRef.current?.requestFullscreen();
+        if (isFullscreen) {
+            exitFullscreen();
         } else {
-            document.exitFullscreen();
+            enterFullscreen();
         }
     };
 
@@ -266,7 +360,9 @@ export function YoutubeVideoPlayer({
             tabIndex={0}
             className={cn(
                 "relative group bg-black overflow-hidden select-none focus:outline-none",
-                className
+                isFullscreen
+                    ? "fixed inset-0 z-[9999] w-screen h-screen"
+                    : className
             )}
             onMouseMove={handleMouseMove}
             onMouseLeave={() => isPlaying && setShowControls(false)}
@@ -296,9 +392,19 @@ export function YoutubeVideoPlayer({
                 onPause={() => setIsPlaying(false)}
             />
 
+            {/* Hidden preview video — used only to draw frames to canvas */}
+            <video
+                ref={previewVideoRef}
+                src={src}
+                className="hidden"
+                muted
+                preload="metadata"
+                playsInline
+            />
+
             {/* Dark Gradient Overlay */}
             <div className={cn(
-                "absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent transition-opacity duration-300 pointer-events-none",
+                "absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent transition-opacity duration-300 pointer-events-none",
                 showControls ? "opacity-100" : "opacity-0"
             )} />
 
@@ -383,13 +489,47 @@ export function YoutubeVideoPlayer({
             )}>
                 {/* Progress Bar (Always visible in controls overlay) */}
                 <div
-                    className="progress-bar-container relative h-1.5 mb-0.5 md:mb-2 cursor-pointer group/progress flex items-center gap-1"
+                    className="progress-bar-container relative h-6 mb-0.5 md:mb-2 cursor-pointer group/progress flex items-center"
                     onMouseDown={handleMouseDown}
+                    onMouseMove={(e) => { setIsHoveringProgress(true); updatePreview(e.clientX); }}
                     onMouseEnter={() => setIsHoveringProgress(true)}
-                    onMouseLeave={() => setIsHoveringProgress(false)}
+                    onMouseLeave={() => { setIsHoveringProgress(false); setShowPreview(false); }}
+                    onTouchStart={(e) => { const t = e.touches[0]; updatePreview(t.clientX); }}
+                    onTouchMove={(e) => { const t = e.touches[0]; updatePreview(t.clientX); }}
+                    onTouchEnd={() => setShowPreview(false)}
                 >
-                    {/* Background segments if chapters exist */}
-                    <div className="absolute inset-0 flex gap-1 pointer-events-none">
+                    {/* Preview popup — shows frame at hover position */}
+                    {showPreview && duration > 0 && (
+                        <div
+                            className="absolute z-30 pointer-events-none"
+                            style={{
+                                bottom: 'calc(100% + 12px)',
+                                left: previewX,
+                                transform: 'translateX(-50%)',
+                            }}
+                        >
+                            <div className="flex flex-col items-center gap-1">
+                                <div className="rounded-lg overflow-hidden shadow-2xl ring-1 ring-white/20 bg-black">
+                                    <canvas
+                                        ref={previewCanvasRef}
+                                        width={160}
+                                        height={90}
+                                        className="block"
+                                    />
+                                </div>
+                                <span className="text-white text-[12px] font-bold drop-shadow-lg bg-black/60 px-2 py-0.5 rounded">
+                                    {formatTime(previewTime)}
+                                </span>
+                            </div>
+                            {/* Arrow */}
+                            <div className="flex justify-center">
+                                <div className="w-2 h-2 bg-black/60 rotate-45 -mt-1.5" />
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Visual bar — vertically centered inside h-6 hit area */}
+                    <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 flex gap-1 pointer-events-none">
                         {chapters.length > 0 ? (
                             chapters.map((chapter, idx) => {
                                 const nextTime = chapters[idx + 1]?.time || duration;
@@ -397,7 +537,7 @@ export function YoutubeVideoPlayer({
                                 return (
                                     <div
                                         key={idx}
-                                        className="h-full bg-white/10 relative flex-1"
+                                        className="h-full bg-white/10 relative"
                                         style={{ flex: `0 0 ${widthPercent}%` }}
                                     >
                                         <div
@@ -414,10 +554,10 @@ export function YoutubeVideoPlayer({
                                 );
                             })
                         ) : (
-                            <div className="absolute inset-0 bg-white/10 rounded-full h-full overflow-hidden">
+                            <div className="w-full h-full bg-white/20 rounded-full overflow-hidden">
                                 <div
                                     className={cn(
-                                        "absolute inset-y-0 left-0 bg-red-600 h-full z-10",
+                                        "h-full bg-red-600",
                                         !isDragging && "transition-all duration-75"
                                     )}
                                     style={{ width: `${(currentTime / duration) * 100}%` }}
@@ -426,10 +566,10 @@ export function YoutubeVideoPlayer({
                         )}
                     </div>
 
-                    {/* Scrubber Dot (YouTube Red Dot - larger and always visible when active) */}
+                    {/* Scrubber Dot */}
                     <div
                         className={cn(
-                            "absolute w-4 h-4 bg-red-600 rounded-full z-20 pointer-events-none shadow-xl border-2 border-white/20",
+                            "absolute w-4 h-4 bg-red-600 rounded-full z-20 pointer-events-none shadow-xl top-1/2 -translate-y-1/2",
                             !isDragging && "transition-transform duration-150",
                             isHoveringProgress || isDragging || !isPlaying ? "scale-100" : "scale-0"
                         )}
@@ -441,7 +581,7 @@ export function YoutubeVideoPlayer({
                 <div className="flex items-center justify-between pb-2 px-1 gap-1.5">
                     <div className="flex items-center gap-1.5">
                         {/* Play Button Circle */}
-                        <div className="flex items-center justify-center p-0.5 bg-black/20 backdrop-blur-xl rounded-full ring-1 ring-white/10 shadow-xl h-10 w-10">
+                        <div className="flex items-center justify-center p-0.5 bg-black/30 backdrop-blur-sm rounded-full ring-1 ring-white/10 shadow-xl h-10 w-10">
                             <button
                                 onClick={togglePlay}
                                 className="flex items-center justify-center w-full h-full hover:bg-white/10 transition-all active:scale-90 rounded-full group/play"
@@ -458,7 +598,7 @@ export function YoutubeVideoPlayer({
                             layout
                             onMouseEnter={() => setIsHoveringVolume(true)}
                             onMouseLeave={() => setIsHoveringVolume(false)}
-                            className="flex items-center group/volume bg-black/20 backdrop-blur-xl rounded-full px-1 py-1 ring-1 ring-white/10 shadow-xl h-10 min-w-[40px] justify-center"
+                            className="flex items-center group/volume bg-black/30 backdrop-blur-sm rounded-full px-1 py-1 ring-1 ring-white/10 shadow-xl h-10 min-w-[40px] justify-center"
                         >
                             <button onClick={toggleMute} className="hover:bg-white/10 transition-colors p-1.5 rounded-full">
                                 {isMuted || volume === 0 ? <VolumeX className="h-5 w-5 text-white" /> : <Volume2 className="h-5 w-5 text-white" />}
@@ -501,7 +641,7 @@ export function YoutubeVideoPlayer({
 
                         {/* Time Indicator Pill */}
                         <div className={cn(
-                            "items-center bg-black/20 backdrop-blur-xl rounded-full px-3 py-1 ring-1 ring-white/10 shadow-xl h-10 transition-all duration-300",
+                            "items-center bg-black/30 backdrop-blur-sm rounded-full px-3 py-1 ring-1 ring-white/10 shadow-xl h-10 transition-all duration-300",
                             isOptionsExpanded ? "hidden md:flex" : "flex"
                         )}>
                             <span className="text-[12px] md:text-[13px] font-bold text-white tracking-wide whitespace-nowrap">
@@ -517,7 +657,7 @@ export function YoutubeVideoPlayer({
                                     setShowChapters(true);
                                 }}
                                 className={cn(
-                                    "flex items-center bg-black/20 backdrop-blur-xl rounded-full px-3 md:px-4 py-1 ring-1 ring-white/10 hover:bg-white/10 transition-colors shadow-xl h-10 max-w-[120px] md:max-w-[180px] transition-all duration-300",
+                                    "flex items-center bg-black/30 backdrop-blur-sm rounded-full px-3 md:px-4 py-1 ring-1 ring-white/10 hover:bg-white/10 transition-colors shadow-xl h-10 max-w-[120px] md:max-w-[180px] transition-all duration-300",
                                     isOptionsExpanded ? "hidden lg:flex" : "flex"
                                 )}
                             >
@@ -538,7 +678,7 @@ export function YoutubeVideoPlayer({
                             minWidth: isOptionsExpanded ? "120px" : "80px"
                         }}
                         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        className="flex items-center gap-0.5 bg-black/20 backdrop-blur-xl rounded-full px-1.5 py-1 ring-1 ring-white/10 shadow-xl h-10 overflow-hidden"
+                        className="flex items-center gap-0.5 bg-black/30 backdrop-blur-sm rounded-full px-1.5 py-1 ring-1 ring-white/10 shadow-xl h-10 overflow-hidden"
                     >
                         {/* Expander Button (Mobile Only) */}
                         <button
@@ -678,14 +818,16 @@ export function YoutubeVideoPlayer({
 
                             {/* Fullscreen Button */}
                             <button
-                                // 6. Hamma mobil interaktiv tugmalarga stopPropagation qo'shish.
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     toggleFullscreen();
                                 }}
                                 className="hover:bg-white/10 transition-colors p-1.5 md:p-2 rounded-full"
                             >
-                                <Maximize className="h-4.5 w-4.5 md:h-5 md:w-5 text-white" />
+                                {isFullscreen
+                                    ? <Minimize2 className="h-4.5 w-4.5 md:h-5 md:w-5 text-white" />
+                                    : <Maximize className="h-4.5 w-4.5 md:h-5 md:w-5 text-white" />
+                                }
                             </button>
                         </div>
                     </motion.div>

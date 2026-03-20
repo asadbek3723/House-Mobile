@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
+import { useTheme } from "next-themes";
 import {
   Settings,
   Grid,
@@ -31,7 +32,11 @@ import {
   LogOut,
   Share2,
   ArrowRight,
-  Wallet
+  Wallet,
+  Palette,
+  Sun,
+  Moon,
+  Monitor
 } from "lucide-react";
 import { postService } from "@/services/api/posts";
 import { useNavigate } from "react-router-dom";
@@ -61,6 +66,7 @@ export default function Profile() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
   const isAiChatOpen = useAiChatStore((s) => s.isOpen);
+  const { theme, setTheme } = useTheme();
 
 
   const { data: userProducts = [], isLoading: isLoadingProducts } = useQuery({
@@ -235,155 +241,186 @@ export default function Profile() {
                   {t("management")}
                 </Button>
               </SheetTrigger>
-                <SheetContent
-                  side="bottom"
-                  className="rounded-t-[32px] px-0 pb-10 border-none bg-[#111827] shadow-[0_-20px_80px_rgba(0,0,0,0.6)] max-h-[90vh] overflow-y-auto"
-                  onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; touchCurrentY.current = e.touches[0].clientY; }}
-                  onTouchMove={(e) => { touchCurrentY.current = e.touches[0].clientY; }}
-                  onTouchEnd={() => { if (touchCurrentY.current - touchStartY.current > 80) setSheetOpen(false); }}
-                >
-                  {/* Drag Handle */}
-                  <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6 mt-3" />
+              <SheetContent
+                side="bottom"
+                className="rounded-t-[32px] px-0 pb-10 border-none bg-[#111827] shadow-[0_-20px_80px_rgba(0,0,0,0.6)] max-h-[90vh] overflow-y-auto"
+                onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; touchCurrentY.current = e.touches[0].clientY; }}
+                onTouchMove={(e) => { touchCurrentY.current = e.touches[0].clientY; }}
+                onTouchEnd={() => { if (touchCurrentY.current - touchStartY.current > 80) setSheetOpen(false); }}
+              >
+                {/* Drag Handle */}
+                <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6 mt-3" />
 
-                  {/* Header */}
-                  <div className="px-6 mb-8 text-left">
-                    <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-3">
-                      {t("services")}
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                    </h2>
-                    <p className="text-zinc-300 text-sm font-medium mt-1">{t("manage_services_desc")}</p>
-                  </div>
+                {/* Header */}
+                <div className="px-6 mb-8 text-left">
+                  <h2 className="text-2xl font-black text-white tracking-tight flex items-center gap-3">
+                    {t("services")}
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  </h2>
+                  <p className="text-zinc-300 text-sm font-medium mt-1">{t("manage_services_desc")}</p>
+                </div>
 
-                  <div className="px-6 space-y-8">
-                    {/* Primary Actions (Dashboard for special roles) */}
-                    {(user.role === 'super_admin' || user.role === 'seller') && (
-                      <div className="space-y-3">
-                        <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">{t("management")}</p>
-                        {(user.role === 'super_admin') && (
-                          <Button
-                            variant="ghost"
-                            className="w-full flex items-center justify-between p-5 h-20 rounded-2xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-all active:scale-[0.98] group"
-                            onClick={() => navigate("/admin")}
-                          >
-                            <div className="flex items-center gap-4">
-                              <div className="p-3 rounded-xl bg-primary/20 text-primary group-hover:scale-110 transition-transform">
-                                <LayoutDashboard className="h-6 w-6" />
-                              </div>
-                              <div className="text-left">
-                                <span className="block text-base font-bold text-white">{t("admin_management")}</span>
-                                <span className="block text-xs text-primary/70">{t("system_management_desc")}</span>
-                              </div>
-                            </div>
-                            <ArrowRight className="h-5 w-5 text-primary opacity-50 group-hover:translate-x-1 transition-transform" />
-                          </Button>
-                        )}
-                        {user.role === 'seller' && (
-                          <Button
-                            variant="ghost"
-                            className="w-full flex items-center justify-between p-5 h-20 rounded-2xl bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 transition-all active:scale-[0.98] group"
-                            onClick={() => navigate("/seller/dashboard")}
-                          >
-                            <div className="flex items-center gap-4">
-                              <div className="p-3 rounded-xl bg-blue-500/20 text-blue-500 group-hover:scale-110 transition-transform">
-                                <LayoutDashboard className="h-6 w-6" />
-                              </div>
-                              <div className="text-left">
-                                <span className="block text-base font-bold text-white">{t("seller_panel")}</span>
-                                <span className="block text-xs text-blue-400/70">{t("manage_products_desc")}</span>
-                              </div>
-                            </div>
-                            <ArrowRight className="h-5 w-5 text-blue-500 opacity-50 group-hover:translate-x-1 transition-transform" />
-                          </Button>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Service Grid */}
+                <div className="px-6 space-y-8">
+                  {/* Primary Actions (Dashboard for special roles) */}
+                  {(user.role === 'super_admin' || user.role === 'seller') && (
                     <div className="space-y-3">
-                      <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">{t("services")}</p>
-                      <div className="grid grid-cols-2 gap-3 pb-2">
-                        {/* Affiliate CTA Card */}
-                        <div
-                          className="col-span-2 flex items-center justify-between p-5 bg-gradient-to-r from-primary/20 to-purple-500/10 border border-primary/20 rounded-2xl cursor-pointer hover:bg-primary/25 transition-all active:scale-[0.98]"
-                          onClick={() => navigate("/referral")}
+                      <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">{t("management")}</p>
+                      {(user.role === 'super_admin') && (
+                        <Button
+                          variant="ghost"
+                          className="w-full flex items-center justify-between p-5 h-20 rounded-2xl bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-all active:scale-[0.98] group"
+                          onClick={() => navigate("/admin")}
                         >
-                          <div>
-                            <span className="block text-[10px] font-bold text-primary/80 uppercase tracking-widest mb-1">{t("affiliate_program")}</span>
-                            <span className="block text-sm font-bold text-white">{t("affiliate_desc")} →</span>
-                          </div>
-                          <div className="p-3 rounded-xl bg-primary/20 text-primary">
-                            <Gift className="h-6 w-6" />
-                          </div>
-                        </div>
-
-                        {[
-                          { label: t("referral_hub"), desc: t("get_bonuses"), icon: Gift, color: "blue", path: "/referral" },
-                          ...(user.role === 'seller' ? [{ label: t("wallet"), desc: t("sales"), icon: Wallet, color: "emerald", path: "/seller/wallet" }] : []),
-                          { label: t("orders"), desc: t("order_status"), icon: ShoppingBag, color: "emerald", path: "/my-orders" },
-                          { label: t("favorites"), desc: t("saved"), icon: Heart, color: "pink", path: "/favorites" },
-                          { label: t("history_item"), desc: t("views_stat"), icon: History, color: "amber", path: "/history" },
-                          { label: t("settings"), desc: t("edit_profile"), icon: Settings, color: "zinc", path: "/settings" },
-                          {
-                            label: t("share"),
-                            desc: t("copy_link"),
-                            icon: Share2,
-                            color: "purple",
-                            action: () => {
-                              navigator.clipboard.writeText(window.location.href);
-                              toast.success(t("copied"));
-                            }
-                          }
-                        ].map((item, idx) => (
-                          <Button
-                            key={idx}
-                            variant="ghost"
-                            className="flex flex-col items-start justify-between p-4 h-32 rounded-2xl bg-white/[0.07] border border-white/[0.08] hover:bg-white/[0.12] transition-all active:scale-95 group"
-                            onClick={() => item.action ? item.action() : navigate(item.path)}
-                          >
-                            <div className={cn(
-                              "p-3 rounded-xl transition-all group-hover:scale-110",
-                              item.color === 'blue' && "bg-blue-500/10 text-blue-400",
-                              item.color === 'emerald' && "bg-emerald-500/10 text-emerald-400",
-                              item.color === 'pink' && "bg-pink-500/10 text-pink-400",
-                              item.color === 'amber' && "bg-amber-500/10 text-amber-400",
-                              item.color === 'zinc' && "bg-zinc-500/10 text-zinc-400",
-                              item.color === 'purple' && "bg-purple-500/10 text-purple-400",
-                            )}>
-                              <item.icon className="h-6 w-6" />
+                          <div className="flex items-center gap-4">
+                            <div className="p-3 rounded-xl bg-primary/20 text-primary group-hover:scale-110 transition-transform">
+                              <LayoutDashboard className="h-6 w-6" />
                             </div>
                             <div className="text-left">
-                              <span className="block text-[14px] font-bold text-white">{item.label}</span>
-                              <span className="block text-[10px] text-zinc-400 font-medium">{item.desc}</span>
+                              <span className="block text-base font-bold text-white">{t("admin_management")}</span>
+                              <span className="block text-xs text-primary/70">{t("system_management_desc")}</span>
                             </div>
-                          </Button>
+                          </div>
+                          <ArrowRight className="h-5 w-5 text-primary opacity-50 group-hover:translate-x-1 transition-transform" />
+                        </Button>
+                      )}
+                      {user.role === 'seller' && (
+                        <Button
+                          variant="ghost"
+                          className="w-full flex items-center justify-between p-5 h-20 rounded-2xl bg-blue-500/10 border border-blue-500/20 hover:bg-blue-500/20 transition-all active:scale-[0.98] group"
+                          onClick={() => navigate("/seller/dashboard")}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className="p-3 rounded-xl bg-blue-500/20 text-blue-500 group-hover:scale-110 transition-transform">
+                              <LayoutDashboard className="h-6 w-6" />
+                            </div>
+                            <div className="text-left">
+                              <span className="block text-base font-bold text-white">{t("seller_panel")}</span>
+                              <span className="block text-xs text-blue-400/70">{t("manage_products_desc")}</span>
+                            </div>
+                          </div>
+                          <ArrowRight className="h-5 w-5 text-blue-500 opacity-50 group-hover:translate-x-1 transition-transform" />
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Service Grid */}
+                  <div className="space-y-3">
+                    <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">{t("services")}</p>
+                    <div className="grid grid-cols-2 gap-3 pb-2">
+                      {/* Affiliate CTA Card */}
+                      <div
+                        className="col-span-2 flex items-center justify-between p-5 bg-gradient-to-r from-primary/20 to-purple-500/10 border border-primary/20 rounded-2xl cursor-pointer hover:bg-primary/25 transition-all active:scale-[0.98]"
+                        onClick={() => navigate("/referral")}
+                      >
+                        <div>
+                          <span className="block text-[10px] font-bold text-primary/80 uppercase tracking-widest mb-1">{t("affiliate_program")}</span>
+                          <span className="block text-sm font-bold text-white">{t("affiliate_desc")} →</span>
+                        </div>
+                        <div className="p-3 rounded-xl bg-primary/20 text-primary">
+                          <Gift className="h-6 w-6" />
+                        </div>
+                      </div>
+
+                      {[
+                        { label: t("referral_hub"), desc: t("get_bonuses"), icon: Gift, color: "blue", path: "/referral" },
+                        ...(user.role === 'seller' ? [{ label: t("wallet"), desc: t("sales"), icon: Wallet, color: "emerald", path: "/seller/wallet" }] : []),
+                        { label: t("orders"), desc: t("order_status"), icon: ShoppingBag, color: "emerald", path: "/my-orders" },
+                        { label: t("favorites"), desc: t("saved"), icon: Heart, color: "pink", path: "/favorites" },
+                        { label: t("history_item"), desc: t("views_stat"), icon: History, color: "amber", path: "/history" },
+                        { label: t("settings"), desc: t("edit_profile"), icon: Settings, color: "zinc", path: "/settings" },
+                        {
+                          label: t("share"),
+                          desc: t("copy_link"),
+                          icon: Share2,
+                          color: "purple",
+                          action: () => {
+                            navigator.clipboard.writeText(window.location.href);
+                            toast.success(t("copied"));
+                          }
+                        }
+                      ].map((item, idx) => (
+                        <Button
+                          key={idx}
+                          variant="ghost"
+                          className="flex flex-col items-start justify-between p-4 h-32 rounded-2xl bg-white/[0.07] border border-white/[0.08] hover:bg-white/[0.12] transition-all active:scale-95 group"
+                          onClick={() => item.action ? item.action() : navigate(item.path)}
+                        >
+                          <div className={cn(
+                            "p-3 rounded-xl transition-all group-hover:scale-110",
+                            item.color === 'blue' && "bg-blue-500/10 text-blue-400",
+                            item.color === 'emerald' && "bg-emerald-500/10 text-emerald-400",
+                            item.color === 'pink' && "bg-pink-500/10 text-pink-400",
+                            item.color === 'amber' && "bg-amber-500/10 text-amber-400",
+                            item.color === 'zinc' && "bg-zinc-500/10 text-zinc-400",
+                            item.color === 'purple' && "bg-purple-500/10 text-purple-400",
+                          )}>
+                            <item.icon className="h-6 w-6" />
+                          </div>
+                          <div className="text-left">
+                            <span className="block text-[14px] font-bold text-white">{item.label}</span>
+                            <span className="block text-[10px] text-zinc-400 font-medium">{item.desc}</span>
+                          </div>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Theme Toggle */}
+                  <div className="space-y-3">
+                    <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">Mavzu</p>
+                    <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/[0.07] border border-white/[0.08]">
+                      <div className="p-3 rounded-xl bg-purple-500/10 text-purple-400">
+                        <Palette className="h-5 w-5" />
+                      </div>
+                      <div className="flex-1 flex gap-1.5">
+                        {[
+                          { value: "system", label: "Tizim", icon: Monitor },
+                          { value: "light", label: "Yorug'", icon: Sun },
+                          { value: "dark", label: "Qorong'u", icon: Moon },
+                        ].map((opt) => (
+                          <button
+                            key={opt.value}
+                            onClick={() => setTheme(opt.value)}
+                            className={cn(
+                              "flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-bold transition-all",
+                              theme === opt.value
+                                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+                                : "text-zinc-400 hover:text-white hover:bg-white/[0.08]"
+                            )}
+                          >
+                            <opt.icon className="h-3.5 w-3.5" />
+                            {opt.label}
+                          </button>
                         ))}
                       </div>
                     </div>
-
-                    {/* Logout Section */}
-                    <div className="pt-2">
-                      <Button
-                        variant="ghost"
-                        className="w-full flex items-center justify-between px-6 h-16 rounded-2xl bg-red-500/5 hover:bg-red-500/10 text-red-400 transition-all active:scale-[0.98] border border-red-500/10 group"
-                        onClick={() => {
-                          useAuthStore.getState().logout();
-                          navigate("/auth");
-                        }}
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className="p-2.5 rounded-xl bg-red-500/10">
-                            <LogOut className="h-5 w-5" />
-                          </div>
-                          <span className="text-base font-bold">{t("logout")}</span>
-                        </div>
-                        <div className="p-2 rounded-full border border-red-500/20 group-hover:translate-x-1 transition-transform">
-                          <ArrowRight className="h-4 w-4 opacity-50" />
-                        </div>
-                      </Button>
-                    </div>
                   </div>
-                </SheetContent>
-              </Sheet>
+
+                  {/* Logout Section */}
+                  <div className="pt-2">
+                    <Button
+                      variant="ghost"
+                      className="w-full flex items-center justify-between px-6 h-16 rounded-2xl bg-red-500/5 hover:bg-red-500/10 text-red-400 transition-all active:scale-[0.98] border border-red-500/10 group"
+                      onClick={() => {
+                        useAuthStore.getState().logout();
+                        navigate("/auth");
+                      }}
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="p-2.5 rounded-xl bg-red-500/10">
+                          <LogOut className="h-5 w-5" />
+                        </div>
+                        <span className="text-base font-bold">{t("logout")}</span>
+                      </div>
+                      <div className="p-2 rounded-full border border-red-500/20 group-hover:translate-x-1 transition-transform">
+                        <ArrowRight className="h-4 w-4 opacity-50" />
+                      </div>
+                    </Button>
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
             <Button
               variant="secondary"
               className="h-8 w-8 p-0 bg-muted hover:bg-muted/80 rounded-lg transition-all active:scale-95 shrink-0"
