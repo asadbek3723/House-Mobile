@@ -438,109 +438,103 @@ export default function PostDetail() {
                                 {post.title || post.content?.split('\n')[0] || "Yangilik"}
                             </h1>
 
-                            <div className="flex flex-wrap items-center justify-between gap-y-4 gap-x-6">
-                                {/* Left side: Author & Follow */}
-                                <div className="flex items-center gap-3">
-                                    <Link to={`/profile/${post.author?.id}`}>
-                                        <Avatar className="h-10 w-10 border border-border/50 shadow-sm">
-                                            <AvatarImage src={post.author?.avatarUrl} />
-                                            <AvatarFallback className="bg-zinc-100 dark:bg-zinc-800 font-bold">
-                                                {post.author?.fullName?.charAt(0)}
-                                            </AvatarFallback>
-                                        </Avatar>
+                            {/* Author & Follow Row */}
+                            <div className="flex items-center gap-3">
+                                <Link to={`/profile/${post.author?.id}`}>
+                                    <Avatar className="h-10 w-10 border border-border/50 shadow-sm">
+                                        <AvatarImage src={post.author?.avatarUrl} />
+                                        <AvatarFallback className="bg-zinc-100 dark:bg-zinc-800 font-bold">
+                                            {post.author?.fullName?.charAt(0)}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                </Link>
+                                <div className="flex flex-col min-w-0 flex-1">
+                                    <Link to={`/profile/${post.author?.id}`} className="flex items-center gap-1 hover:opacity-80 transition-opacity">
+                                        <span className="font-bold text-[15px] truncate">{post.author?.fullName}</span>
+                                        {(post.author?.role === 'super_admin' || post.author?.role === 'blogger') && (
+                                            <VerifiedBadge size={14} className="shrink-0" />
+                                        )}
                                     </Link>
-                                    <div className="flex flex-col min-w-0 mr-2">
-                                        <Link to={`/profile/${post.author?.id}`} className="flex items-center gap-1 hover:opacity-80 transition-opacity">
-                                            <span className="font-bold text-[16px] truncate">{post.author?.fullName}</span>
-                                            {(post.author?.role === 'super_admin' || post.author?.role === 'blogger') && (
-                                                <VerifiedBadge size={14} className="shrink-0" />
-                                            )}
-                                        </Link>
-                                        <span className="text-[12px] text-muted-foreground leading-none mt-1">
-                                            {authorFollowers.toLocaleString()} {t('followers_count')}
-                                        </span>
-                                    </div>
-                                    {user?.id !== post.author?.id && (
-                                        <Button
-                                            size="sm"
-                                            onClick={handleFollow}
-                                            className={cn(
-                                                "rounded-full px-5 h-9 font-bold text-sm transition-all ml-2",
-                                                isFollowing
-                                                    ? "bg-zinc-100 dark:bg-zinc-800 text-foreground hover:bg-zinc-200 dark:hover:bg-zinc-700"
-                                                    : "bg-foreground text-background hover:bg-foreground/90"
-                                            )}
-                                        >
-                                            {isFollowing ? t("subscribed") : t("subscribe")}
-                                        </Button>
-                                    )}
+                                    <span className="text-[12px] text-muted-foreground leading-none mt-0.5">
+                                        {authorFollowers.toLocaleString()} {t('followers_count')}
+                                    </span>
                                 </div>
-
-                                {/* Right side: Engagement Buttons */}
-                                <div className="flex flex-wrap items-center gap-2">
-                                    {/* Like & Dislike Group */}
-                                    <div className="flex items-center bg-zinc-100 dark:bg-zinc-800/80 rounded-full h-9 overflow-hidden">
-                                        <button
-                                            onClick={handleLike}
-                                            className={cn(
-                                                "flex items-center gap-2 px-4 border-r border-zinc-200/50 dark:border-zinc-700/50 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 transition-colors h-full",
-                                                hasLiked && "text-blue-500 dark:text-blue-400"
-                                            )}
-                                        >
-                                            <ThumbsUp className={cn("h-4.5 w-4.5", hasLiked && "fill-current")} />
-                                            <span className="text-[13px] font-bold">
-                                                {likesCount > 0 ? (likesCount >= 1000 ? (likesCount / 1000).toFixed(1) + ' ' + t('thousand_abbr') : likesCount) : ''}
-                                            </span>
-                                        </button>
-                                        <button
-                                            onClick={handleDislike}
-                                            className={cn(
-                                                "px-3 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 transition-colors h-full flex items-center justify-center",
-                                                hasDisliked && "text-red-500 dark:text-red-400"
-                                            )}
-                                        >
-                                            <ThumbsDown className={cn("h-4.5 w-4.5", hasDisliked && "fill-current")} />
-                                        </button>
-                                    </div>
-
-                                    {/* Share Button */}
-                                    <Button
-                                        variant="secondary"
-                                        onClick={handleShare}
-                                        className="rounded-full gap-2 h-9 px-4 font-bold text-[13px] bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 border-none flex items-center"
-                                    >
-                                        <Share2 className="h-4 w-4" />
-                                        <span>{t("share")}</span>
-                                    </Button>
-
-                                    {/* Save Button */}
-                                    <Button
-                                        variant="secondary"
-                                        onClick={handleSave}
+                                {user?.id !== post.author?.id && (
+                                    <button
+                                        onClick={handleFollow}
                                         className={cn(
-                                            "rounded-full gap-2 h-9 px-4 font-bold text-[13px] bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 border-none flex items-center",
-                                            hasSaved && "text-blue-500 dark:text-blue-400"
+                                            "rounded-full px-4 h-9 font-bold text-[13px] transition-all shrink-0",
+                                            isFollowing
+                                                ? "bg-zinc-100 dark:bg-zinc-800 text-foreground hover:bg-zinc-200 dark:hover:bg-zinc-700"
+                                                : "bg-foreground text-background hover:bg-foreground/90"
                                         )}
                                     >
-                                        <Bookmark className={cn("h-4 w-4", hasSaved && "fill-current")} />
-                                        <span>{hasSaved ? t("saved") : t("save")}</span>
-                                    </Button>
+                                        {isFollowing ? t("subscribed") : t("subscribe")}
+                                    </button>
+                                )}
+                            </div>
 
-                                    {/* Download Button */}
-                                    <Button
-                                        variant="secondary"
-                                        onClick={handleDownload}
-                                        className="rounded-full gap-2 h-9 px-4 font-bold text-[13px] bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 border-none flex items-center"
+                            {/* YouTube-style Action Buttons Row — horizontally scrollable */}
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                                {/* Like & Dislike Pill */}
+                                <div className="flex items-center bg-zinc-100 dark:bg-zinc-800 rounded-full h-9 overflow-hidden shrink-0">
+                                    <button
+                                        onClick={handleLike}
+                                        className={cn(
+                                            "flex items-center gap-1.5 pl-4 pr-3 h-full border-r border-zinc-300/60 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors",
+                                            hasLiked ? "text-blue-500 dark:text-blue-400" : "text-foreground"
+                                        )}
                                     >
-                                        <Download className="h-4 w-4" />
-                                        <span>{t("download")}</span>
-                                    </Button>
-
-                                    {/* More Menu */}
-                                    <Button variant="secondary" className="rounded-full h-9 w-9 p-0 bg-zinc-100 dark:bg-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-700/80 border-none flex items-center justify-center">
-                                        <MoreHorizontal className="h-5 w-5" />
-                                    </Button>
+                                        <ThumbsUp className={cn("h-[18px] w-[18px]", hasLiked && "fill-current")} />
+                                        <span className="text-[13px] font-bold">
+                                            {likesCount > 0 ? (likesCount >= 1000 ? (likesCount / 1000).toFixed(1) + t('thousand_abbr') : likesCount) : t("like")}
+                                        </span>
+                                    </button>
+                                    <button
+                                        onClick={handleDislike}
+                                        className={cn(
+                                            "px-3.5 h-full flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors",
+                                            hasDisliked ? "text-red-500 dark:text-red-400" : "text-foreground"
+                                        )}
+                                    >
+                                        <ThumbsDown className={cn("h-[18px] w-[18px]", hasDisliked && "fill-current")} />
+                                    </button>
                                 </div>
+
+                                {/* Share */}
+                                <button
+                                    onClick={handleShare}
+                                    className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors rounded-full h-9 px-4 shrink-0"
+                                >
+                                    <Share2 className="h-[18px] w-[18px]" />
+                                    <span className="text-[13px] font-bold">{t("share")}</span>
+                                </button>
+
+                                {/* Download */}
+                                <button
+                                    onClick={handleDownload}
+                                    className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors rounded-full h-9 px-4 shrink-0"
+                                >
+                                    <Download className="h-[18px] w-[18px]" />
+                                    <span className="text-[13px] font-bold">{t("download")}</span>
+                                </button>
+
+                                {/* Save */}
+                                <button
+                                    onClick={handleSave}
+                                    className={cn(
+                                        "flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors rounded-full h-9 px-4 shrink-0",
+                                        hasSaved && "text-blue-500 dark:text-blue-400"
+                                    )}
+                                >
+                                    <Bookmark className={cn("h-[18px] w-[18px]", hasSaved && "fill-current")} />
+                                    <span className="text-[13px] font-bold">{hasSaved ? t("saved") : t("save")}</span>
+                                </button>
+
+                                {/* More */}
+                                <button className="flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors rounded-full h-9 w-9 shrink-0">
+                                    <MoreHorizontal className="h-[18px] w-[18px]" />
+                                </button>
                             </div>
                         </div>
 
