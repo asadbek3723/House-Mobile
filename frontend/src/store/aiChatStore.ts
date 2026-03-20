@@ -246,36 +246,54 @@ export const useAiChatStore = create<AiChatState>((set, get) => ({
             // If backend returns a real session ID, update
             const realSessionId = response.session_id || sessionId;
 
-            set((state) => {
-                const finalSessions = state.sessions.map((s) => {
-                    if (s.id === sessionId) {
+            // Typewriter effect — reveal text character by character
+            const fullText = response.message;
+            const CHARS_PER_TICK = 4;
+            const TICK_MS = 16;
+            let currentIndex = 0;
+
+            await new Promise<void>((resolve) => {
+                const timer = setInterval(() => {
+                    currentIndex = Math.min(currentIndex + CHARS_PER_TICK, fullText.length);
+                    const isDone = currentIndex >= fullText.length;
+
+                    set((state) => {
+                        const sessions = state.sessions.map((s) => {
+                            if (s.id === sessionId || s.id === realSessionId) {
+                                return {
+                                    ...s,
+                                    id: realSessionId,
+                                    messages: s.messages.map((msg) =>
+                                        msg.id === aiPlaceholderId
+                                            ? {
+                                                ...msg,
+                                                content: fullText.slice(0, currentIndex),
+                                                isStreaming: !isDone,
+                                                products: isDone ? (response.products || undefined) : undefined,
+                                                comparison: isDone ? (response.comparison || undefined) : undefined,
+                                                sources: isDone ? (response.sources || undefined) : undefined,
+                                            }
+                                            : msg
+                                    ),
+                                    updatedAt: new Date(),
+                                };
+                            }
+                            return s;
+                        });
+                        if (isDone) saveSessions(sessions);
                         return {
-                            ...s,
-                            id: realSessionId,
-                            messages: s.messages.map((msg) =>
-                                msg.id === aiPlaceholderId
-                                    ? {
-                                        ...msg,
-                                        content: response.message,
-                                        products: response.products || undefined,
-                                        comparison: response.comparison || undefined,
-                                        sources: response.sources || undefined,
-                                        isStreaming: false,
-                                    }
-                                    : msg
-                            ),
-                            updatedAt: new Date(),
+                            sessions,
+                            activeSessionId: realSessionId,
+                            isStreaming: !isDone,
                         };
+                    });
+
+                    if (isDone) {
+                        clearInterval(timer);
+                        localStorage.setItem("ai_active_session", realSessionId);
+                        resolve();
                     }
-                    return s;
-                });
-                saveSessions(finalSessions);
-                localStorage.setItem("ai_active_session", realSessionId);
-                return {
-                    sessions: finalSessions,
-                    activeSessionId: realSessionId,
-                    isStreaming: false,
-                };
+                }, TICK_MS);
             });
         } catch (err) {
             const errorMessage =

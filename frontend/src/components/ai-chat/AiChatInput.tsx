@@ -38,7 +38,7 @@ export const AiChatInput = () => {
     const hasText = text.trim().length > 0;
 
     return (
-        <div className="bg-[#212121] px-4 pb-4 pt-2">
+        <div className="bg-[#212121] px-4 pt-2 pb-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="max-w-[48rem] mx-auto">
                 {/* Input Container — ChatGPT pill style */}
                 <div className="relative flex items-end rounded-3xl bg-[#303030] border border-transparent focus-within:border-white/[0.1] transition-colors">

@@ -1,4 +1,5 @@
 import { Menu, Search, ShoppingCart, User, Bell, Settings, LogOut, PlusSquare, Info, X, Clock, ArrowLeft } from "lucide-react";
+import { NotificationPanel } from "./NotificationPanel";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -279,52 +280,25 @@ export const Header = () => {
                 <div className="flex items-center gap-1 md:gap-2">
                     {!isMobileSearchActive && <ThemeToggle />}
                     {isAuthenticated && !isMobileSearchActive && (
-                        <DropdownMenu open={notificationOpen} onOpenChange={setNotificationOpen}>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="relative rounded-full hover:bg-muted transition-all hover:scale-105 h-9 w-9">
-                                    <Bell className={cn("h-[18px] w-[18px] transition-all", unreadCount > 0 && "animate-pulse")} />
-                                    {unreadCount > 0 && (
-                                        <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background animate-bounce">{unreadCount > 9 ? "9+" : unreadCount}</span>
-                                    )}
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-80 md:w-96 max-h-[500px] overflow-y-auto p-0 bg-background border shadow-xl rounded-xl">
-                                <div className="sticky top-0 bg-background border-b p-4 z-10 backdrop-blur-sm">
-                                    <div className="flex items-center justify-between">
-                                        <DropdownMenuLabel className="text-lg font-black text-foreground px-0">Bildirishnomalar</DropdownMenuLabel>
-                                        {unreadCount > 0 && (
-                                            <Button variant="ghost" size="sm" onClick={async (e) => { e.stopPropagation(); await markAllAsRead(); }} className="text-xs font-bold h-7 px-2 text-primary hover:text-primary/80">Barchasini o'qildi deb belgilash</Button>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="divide-y divide-border">
-                                    {notificationsLoading ? (
-                                        <div className="p-8 flex flex-col items-center gap-3">
-                                            <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                                            <p className="text-sm text-muted-foreground font-medium">Yuklanmoqda...</p>
-                                        </div>
-                                    ) : notifications.length === 0 ? (
-                                        <div className="p-12 flex flex-col items-center gap-3 text-center">
-                                            <Bell className="h-12 w-12 text-muted-foreground/30" />
-                                            <p className="text-sm font-bold text-muted-foreground">Bildirishnomalar yo'q</p>
-                                        </div>
-                                    ) : (
-                                        notifications.map((n) => (
-                                            <DropdownMenuItem key={n.id} onClick={() => !n.read_by?.includes(user?.id || '') && markAsRead(n.id)} className={cn("p-4 cursor-pointer rounded-none border-l-4 border-transparent", !n.read_by?.includes(user?.id || '') && "bg-muted/50 border-l-primary")}>
-                                                <div className="flex items-start gap-3 w-full">
-                                                    <div className="h-10 w-10 shrink-0 rounded-full flex items-center justify-center border-2 bg-muted/20"><Info className="h-5 w-5" /></div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <h5 className="text-sm font-black leading-tight truncate">{n.title}</h5>
-                                                        <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{n.message}</p>
-                                                        <span className="text-[10px] font-bold text-muted-foreground/60 mt-1 block">{formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: uz })}</span>
-                                                    </div>
-                                                </div>
-                                            </DropdownMenuItem>
-                                        ))
-                                    )}
-                                </div>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        <>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="relative rounded-full hover:bg-muted transition-all hover:scale-105 h-9 w-9"
+                                onClick={() => setNotificationOpen(true)}
+                            >
+                                <Bell className={cn("h-[18px] w-[18px] transition-all", unreadCount > 0 && "animate-pulse")} />
+                                {unreadCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background animate-bounce">
+                                        {unreadCount > 9 ? "9+" : unreadCount}
+                                    </span>
+                                )}
+                            </Button>
+                            <NotificationPanel
+                                open={notificationOpen}
+                                onClose={() => setNotificationOpen(false)}
+                            />
+                        </>
                     )}
                     {isMobile && isAuthenticated && !isMobileSearchActive && (
                         <Link to="/cart">

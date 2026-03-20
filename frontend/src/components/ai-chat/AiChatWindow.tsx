@@ -25,7 +25,7 @@ export const AiChatWindow = () => {
                         duration: 0.4,
                         ease: [0.32, 0.72, 0, 1],
                     }}
-                    className="fixed inset-0 z-[100] flex bg-[#212121] overflow-hidden"
+                    className="fixed inset-0 z-[200] flex bg-[#212121] overflow-hidden"
                     style={{ transformOrigin: "bottom right" }}
                 >
                     {/* Sidebar (desktop: static, mobile: overlay via AiChatSidebar) */}

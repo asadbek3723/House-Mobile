@@ -135,10 +135,11 @@ export default function SupervisorsAdmin() {
         queryKey: ["admin-assign-candidates", search],
         queryFn: async () => {
             if (!search.trim()) return [];
+            const q = search.trim().toLowerCase();
             const { data, error } = await supabase.from('profiles')
                 .select('id, full_name, username, email, avatar_url, role')
-                .neq('role', 'supervisor').neq('role', 'super_admin')
-                .or(`full_name.ilike.%${search}%,username.ilike.%${search}%,email.ilike.%${search}%`)
+                .neq('role', 'supervisor')
+                .or(`full_name.ilike.%${q}%,email.ilike.%${q}%`)
                 .limit(10);
             if (error) throw error; return data || [];
         },

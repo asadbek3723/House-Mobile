@@ -79,6 +79,20 @@ const CATEGORIES = [
 
 const CURRENCIES = ["UZS", "USD", "EUR", "RUB"];
 
+// Dark-mode safe color map for condition options
+const CONDITION_ACTIVE_MAP: Record<string, string> = {
+    emerald: "border-emerald-500 bg-emerald-500/10",
+    blue:    "border-blue-500 bg-blue-500/10",
+    amber:   "border-amber-500 bg-amber-500/10",
+    orange:  "border-orange-500 bg-orange-500/10",
+};
+const CONDITION_TEXT_MAP: Record<string, string> = {
+    emerald: "text-emerald-400",
+    blue:    "text-blue-400",
+    amber:   "text-amber-400",
+    orange:  "text-orange-400",
+};
+
 const SELLER_STEPS = ["Media", "Ma'lumot", "Batafsil", "AI tahlil", "Tasdiqlash"];
 const USER_STEPS = ["Media", "Ma'lumot", "Tasdiqlash"];
 
@@ -360,7 +374,7 @@ export default function UploadProduct() {
                             <div className={cn(
                                 "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-all",
                                 done && "bg-emerald-500 text-white",
-                                current && "bg-blue-600 text-white ring-4 ring-blue-100",
+                                current && "bg-blue-600 text-white ring-4 ring-blue-500/20",
                                 !done && !current && "bg-muted text-muted-foreground"
                             )}>
                                 {done ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : num}
@@ -373,7 +387,7 @@ export default function UploadProduct() {
                         {idx < STEPS.length - 1 && (
                             <div className={cn(
                                 "flex-1 h-0.5 mx-1 sm:mx-2 rounded transition-all",
-                                num < step ? "bg-emerald-400" : "bg-zinc-200"
+                                num < step ? "bg-emerald-400" : "bg-border"
                             )} />
                         )}
                     </div>
@@ -402,8 +416,8 @@ export default function UploadProduct() {
                 <div
                     onClick={() => imgRef.current?.click()}
                     className={cn(
-                        "border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all hover:border-blue-400 hover:bg-blue-50/30",
-                        images.length === 0 ? "border-border" : "border-blue-300 bg-blue-500/10"
+                        "border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all hover:border-blue-400 hover:bg-blue-500/5",
+                        images.length === 0 ? "border-border" : "border-blue-400 bg-blue-500/10"
                     )}
                 >
                     <input ref={imgRef} type="file" accept="image/*" multiple hidden onChange={handleImgSelect} />
@@ -522,7 +536,7 @@ export default function UploadProduct() {
                             </div>
                         </div>
                         <Button size="sm" variant="outline" onClick={applyAI}
-                            className="shrink-0 text-blue-700 border-blue-300 hover:bg-blue-100 text-xs sm:text-sm">
+                            className="shrink-0 text-blue-400 border-blue-500/30 hover:bg-blue-500/10 text-xs sm:text-sm">
                             <Sparkles className="w-3.5 h-3.5 mr-1" />
                             Qabul qilish
                         </Button>
@@ -556,7 +570,7 @@ export default function UploadProduct() {
 
                 {/* Category */}
                 <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-zinc-700">
+                    <Label className="text-sm font-medium text-foreground">
                         Kategoriya <span className="text-red-500">*</span>
                     </Label>
                     <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
@@ -571,7 +585,7 @@ export default function UploadProduct() {
                                         "flex flex-col items-center gap-1 p-2 sm:p-3 rounded-xl border-2 transition-all text-center",
                                         form.category === cat.value
                                             ? "border-blue-500 bg-blue-500/10 text-blue-400"
-                                            : "border-border text-muted-foreground hover:border-muted"
+                                            : "border-border text-muted-foreground hover:border-muted-foreground/40"
                                     )}
                                 >
                                     <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -597,7 +611,7 @@ export default function UploadProduct() {
                                         <option value="">Tanlang yoki o'zingiz kiriting</option>
                                         {brands.map(b => <option key={b} value={b}>{b}</option>)}
                                     </select>
-                                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 pointer-events-none" />
+                                    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                                 </div>
                             ) : (
                                 <Input
@@ -632,13 +646,13 @@ export default function UploadProduct() {
                                 className={cn(
                                     "p-3 rounded-xl border-2 text-left transition-all",
                                     form.condition === opt.value
-                                        ? `border-${opt.color}-500 bg-${opt.color}-50`
-                                        : "border-zinc-200 hover:border-zinc-300"
+                                        ? CONDITION_ACTIVE_MAP[opt.color] ?? "border-primary bg-primary/10"
+                                        : "border-border hover:border-muted-foreground/40"
                                 )}
                             >
                                 <p className={cn(
                                     "text-xs sm:text-sm font-semibold",
-                                    form.condition === opt.value ? `text-${opt.color}-400` : "text-foreground"
+                                    form.condition === opt.value ? CONDITION_TEXT_MAP[opt.color] ?? "text-primary" : "text-foreground"
                                 )}>{opt.label}</p>
                                 <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 leading-snug">{opt.description}</p>
                             </button>
@@ -649,13 +663,13 @@ export default function UploadProduct() {
                 {/* Price */}
                 <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                        <Label className="text-sm font-medium text-zinc-700">
+                        <Label className="text-sm font-medium text-foreground">
                             Narx <span className="text-red-500">*</span>
                         </Label>
                         <button
                             type="button"
                             onClick={() => setForm(f => ({ ...f, usePriceRange: !f.usePriceRange }))}
-                            className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                            className="text-xs text-blue-400 hover:text-blue-300 font-medium"
                         >
                             {form.usePriceRange ? "Aniq narx" : "Narx oraligi"}
                         </button>
@@ -669,10 +683,10 @@ export default function UploadProduct() {
                                     placeholder="Dan"
                                     value={form.priceMin}
                                     onChange={e => setForm(f => ({ ...f, priceMin: e.target.value }))}
-                                    className="rounded-xl border-zinc-200 focus:border-blue-400 pr-14"
+                                    className="rounded-xl border-border focus:border-blue-400 pr-14"
                                     min={0}
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-medium">
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">
                                     {form.currency}
                                 </span>
                             </div>
@@ -682,10 +696,10 @@ export default function UploadProduct() {
                                     placeholder="Gacha"
                                     value={form.priceMax}
                                     onChange={e => setForm(f => ({ ...f, priceMax: e.target.value }))}
-                                    className="rounded-xl border-zinc-200 focus:border-blue-400 pr-14"
+                                    className="rounded-xl border-border focus:border-blue-400 pr-14"
                                     min={0}
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-medium">
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">
                                     {form.currency}
                                 </span>
                             </div>
@@ -698,10 +712,10 @@ export default function UploadProduct() {
                                     placeholder="0"
                                     value={form.price}
                                     onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
-                                    className="rounded-xl border-zinc-200 focus:border-blue-400 pr-14"
+                                    className="rounded-xl border-border focus:border-blue-400 pr-14"
                                     min={0}
                                 />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-medium">
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">
                                     {form.currency}
                                 </span>
                             </div>
@@ -740,7 +754,7 @@ export default function UploadProduct() {
                             type="button"
                             onClick={runTextAI}
                             disabled={aiLoading || !form.title}
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 disabled:opacity-50"
+                            className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 disabled:opacity-50"
                         >
                             {aiLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                             AI tahlil
@@ -759,7 +773,7 @@ export default function UploadProduct() {
                         onClick={() => setForm(f => ({ ...f, inStock: !f.inStock }))}
                         className={cn(
                             "w-11 h-6 rounded-full transition-colors relative",
-                            form.inStock ? "bg-emerald-500" : "bg-zinc-300"
+                            form.inStock ? "bg-emerald-500" : "bg-muted-foreground/30"
                         )}
                     >
                         <span className={cn(
@@ -821,7 +835,7 @@ export default function UploadProduct() {
             <div className="space-y-3 p-4 bg-muted rounded-2xl">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                        <Truck className="w-4 h-4 text-zinc-500" />
+                        <Truck className="w-4 h-4 text-muted-foreground" />
                         <p className="text-sm font-medium text-foreground">Yetkazib berish</p>
                     </div>
                     <button
@@ -829,7 +843,7 @@ export default function UploadProduct() {
                         onClick={() => setForm(f => ({ ...f, deliveryAvailable: !f.deliveryAvailable }))}
                         className={cn(
                             "w-11 h-6 rounded-full transition-colors relative",
-                            form.deliveryAvailable ? "bg-blue-500" : "bg-zinc-300"
+                            form.deliveryAvailable ? "bg-blue-500" : "bg-muted-foreground/30"
                         )}
                     >
                         <span className={cn(
@@ -845,10 +859,10 @@ export default function UploadProduct() {
                             placeholder="Yetkazish narxi (0 = bepul)"
                             value={form.deliveryPrice}
                             onChange={e => setForm(f => ({ ...f, deliveryPrice: e.target.value }))}
-                            className="rounded-xl border-zinc-200 focus:border-blue-400 pr-14"
+                            className="rounded-xl border-border focus:border-blue-400 pr-14"
                             min={0}
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-medium">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-medium">
                             {form.currency}
                         </span>
                     </div>
@@ -863,7 +877,7 @@ export default function UploadProduct() {
                     placeholder="Qancha dona bor? (bo'sh = cheksiz)"
                     value={form.stockCount}
                     onChange={e => setForm(f => ({ ...f, stockCount: e.target.value }))}
-                    className="rounded-xl border-zinc-200 focus:border-blue-400"
+                    className="rounded-xl border-border focus:border-blue-400"
                     min={0}
                 />
             </div>
@@ -875,7 +889,7 @@ export default function UploadProduct() {
                     <button
                         type="button"
                         onClick={addSpec}
-                        className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1 font-medium"
+                        className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 font-medium"
                     >
                         <Plus className="w-3.5 h-3.5" />
                         Qo'shish
@@ -888,13 +902,13 @@ export default function UploadProduct() {
                                 placeholder="Xususiyat (masalan: Xotira)"
                                 value={spec.key}
                                 onChange={e => updateSpec(i, "key", e.target.value)}
-                                className="rounded-xl border-zinc-200 focus:border-blue-400 flex-1"
+                                className="rounded-xl border-border focus:border-blue-400 flex-1"
                             />
                             <Input
                                 placeholder="Qiymat (128GB)"
                                 value={spec.value}
                                 onChange={e => updateSpec(i, "value", e.target.value)}
-                                className="rounded-xl border-zinc-200 focus:border-blue-400 flex-1"
+                                className="rounded-xl border-border focus:border-blue-400 flex-1"
                             />
                             <button
                                 type="button"
@@ -951,10 +965,10 @@ export default function UploadProduct() {
                 {/* Hints */}
                 <div className="space-y-2">
                     {[
-                        ...errors.map(h => ({ ...h, bg: "bg-red-50 border-red-200", text: "text-red-700", icon: <AlertCircle className="w-4 h-4 text-red-500 shrink-0" /> })),
-                        ...warnings.map(h => ({ ...h, bg: "bg-amber-50 border-amber-200", text: "text-amber-700", icon: <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" /> })),
-                        ...infos.map(h => ({ ...h, bg: "bg-blue-50 border-blue-200", text: "text-blue-700", icon: <Info className="w-4 h-4 text-blue-500 shrink-0" /> })),
-                        ...successes.map(h => ({ ...h, bg: "bg-emerald-50 border-emerald-200", text: "text-emerald-700", icon: <Check className="w-4 h-4 text-emerald-500 shrink-0" /> })),
+                        ...errors.map(h => ({ ...h, bg: "bg-red-500/10 border-red-500/20", text: "text-red-400", icon: <AlertCircle className="w-4 h-4 text-red-400 shrink-0" /> })),
+                        ...warnings.map(h => ({ ...h, bg: "bg-amber-500/10 border-amber-500/20", text: "text-amber-400", icon: <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" /> })),
+                        ...infos.map(h => ({ ...h, bg: "bg-blue-500/10 border-blue-500/20", text: "text-blue-400", icon: <Info className="w-4 h-4 text-blue-400 shrink-0" /> })),
+                        ...successes.map(h => ({ ...h, bg: "bg-emerald-500/10 border-emerald-500/20", text: "text-emerald-400", icon: <Check className="w-4 h-4 text-emerald-400 shrink-0" /> })),
                     ].map((h, i) => (
                         <div key={i} className={cn("flex items-start gap-2 p-3 rounded-xl border text-sm", h.bg, h.text)}>
                             {h.icon}
@@ -965,8 +979,8 @@ export default function UploadProduct() {
 
                 {/* Tags */}
                 <div className="space-y-2">
-                    <Label className="text-sm font-medium text-zinc-700 flex items-center gap-1.5">
-                        <Hash className="w-4 h-4 text-zinc-400" />
+                    <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <Hash className="w-4 h-4 text-muted-foreground" />
                         Qidiruv teglari
                     </Label>
 
@@ -1018,10 +1032,10 @@ export default function UploadProduct() {
                             value={tagInput}
                             onChange={e => setTagInput(e.target.value)}
                             onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addTag(tagInput); } }}
-                            className="rounded-xl border-zinc-200 focus:border-blue-400 flex-1"
+                            className="rounded-xl border-border focus:border-blue-400 flex-1"
                         />
                         <Button type="button" variant="outline" onClick={() => addTag(tagInput)}
-                            className="rounded-xl border-zinc-200">
+                            className="rounded-xl border-border">
                             <Plus className="w-4 h-4" />
                         </Button>
                     </div>
@@ -1034,7 +1048,7 @@ export default function UploadProduct() {
                     variant="outline"
                     onClick={runTextAI}
                     disabled={aiLoading || !form.title}
-                    className="w-full rounded-xl border-blue-200 text-blue-700 hover:bg-blue-50"
+                    className="w-full rounded-xl border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
                 >
                     {aiLoading
                         ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Tahlil qilinmoqda...</>
@@ -1060,7 +1074,7 @@ export default function UploadProduct() {
                 {isSeller && (
                     <div className={cn(
                         "flex items-center gap-3 p-3 rounded-xl border",
-                        completeness.score >= 65 ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200"
+                        completeness.score >= 65 ? "bg-emerald-500/10 border-emerald-500/20" : "bg-amber-500/10 border-amber-500/20"
                     )}>
                         <div className={cn(
                             "w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
@@ -1069,10 +1083,10 @@ export default function UploadProduct() {
                             {completeness.score}%
                         </div>
                         <div>
-                            <p className={cn("text-sm font-semibold", completeness.score >= 65 ? "text-emerald-700" : "text-amber-700")}>
+                            <p className={cn("text-sm font-semibold", completeness.score >= 65 ? "text-emerald-400" : "text-amber-400")}>
                                 {completeness.label}
                             </p>
-                            <p className="text-xs text-zinc-500">
+                            <p className="text-xs text-muted-foreground">
                                 {completeness.score >= 65 ? "Ajoyib! Joylashtirishga tayyor." : "Ba'zi ma'lumotlar to'liq emas, lekin joylash mumkin."}
                             </p>
                         </div>
@@ -1098,7 +1112,7 @@ export default function UploadProduct() {
                                 <p className="text-xs text-muted-foreground mt-0.5">{[form.brand, form.model].filter(Boolean).join(" · ")}</p>
                             )}
                         </div>
-                        <p className="text-lg font-bold text-blue-700">{hasPrice}</p>
+                        <p className="text-lg font-bold text-blue-400">{hasPrice}</p>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                             <span className="flex items-center gap-1 text-muted-foreground">
@@ -1118,13 +1132,13 @@ export default function UploadProduct() {
                                 </span>
                             )}
                             {form.warranty && (
-                                <span className="flex items-center gap-1 text-zinc-600">
+                                <span className="flex items-center gap-1 text-muted-foreground">
                                     <ShieldCheck className="w-3.5 h-3.5" />
                                     Kafolat: {form.warranty}
                                 </span>
                             )}
                             {form.deliveryAvailable && (
-                                <span className="flex items-center gap-1 text-zinc-600">
+                                <span className="flex items-center gap-1 text-muted-foreground">
                                     <Truck className="w-3.5 h-3.5" />
                                     Yetkazib berish
                                 </span>
@@ -1219,9 +1233,9 @@ export default function UploadProduct() {
                     {isSeller && step >= 2 && (
                         <div className={cn(
                             "text-xs font-bold px-2.5 py-1 rounded-full",
-                            completeness.color === "emerald" ? "bg-emerald-100 text-emerald-700" :
-                                completeness.color === "blue" ? "bg-blue-100 text-blue-700" :
-                                    completeness.color === "amber" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
+                            completeness.color === "emerald" ? "bg-emerald-500/15 text-emerald-400" :
+                                completeness.color === "blue" ? "bg-blue-500/15 text-blue-400" :
+                                    completeness.color === "amber" ? "bg-amber-500/15 text-amber-400" : "bg-red-500/15 text-red-400"
                         )}>
                             {completeness.score}%
                         </div>

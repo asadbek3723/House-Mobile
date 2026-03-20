@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -103,6 +103,10 @@ export default function Profile() {
     return !!user.onboardingCompleted;
   }, [user]);
 
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const touchStartY = useRef(0);
+  const touchCurrentY = useRef(0);
+
   if (!user) return null;
 
   return (
@@ -112,11 +116,12 @@ export default function Profile() {
 
 
       <main className="max-w-4xl mx-auto pt-2 md:pt-8 px-4">
-        {/* Mobile View */}
+        {/* Mobile View — Instagram Style */}
         <div className="md:hidden">
-          <div className="flex items-center px-4 mb-3 mt-1">
-            <div className="relative mr-5 shrink-0">
-              <Avatar className="h-20 w-20 border border-border/50 ring-2 ring-background">
+          {/* Row 1: Avatar + Stats */}
+          <div className="flex items-center px-4 pt-2 pb-3 gap-5">
+            <div className="relative shrink-0">
+              <Avatar className="h-[86px] w-[86px] border border-border/30">
                 <AvatarImage src={user.avatarUrl} alt={user.name} />
                 <AvatarFallback className="text-2xl bg-zinc-100 dark:bg-zinc-800">
                   {user.name?.charAt(0)?.toUpperCase() || "U"}
@@ -131,81 +136,114 @@ export default function Profile() {
               </Button>
             </div>
 
-            <div className="flex flex-col flex-1 gap-3 pr-2">
-              {/* Username & Badges */}
-              <div className="flex items-center flex-wrap gap-2 mt-1">
-                <p className="font-bold text-lg leading-none">{user.username || user.name?.split(' ')[0]}</p>
-                {(user.role === 'super_admin' || user.role === 'blogger' || user.role === 'seller') && (
-                  <VerifiedBadge size={16} className="shrink-0" />
-                )}
-                {(user.role === 'super_admin') && (
-                  <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">{t("admin")}</span>
-                )}
-                {user.role === 'blogger' && (
-                  <span className="text-[10px] bg-amber-500/10 text-amber-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider text-golden">{t("blogger")}</span>
-                )}
-                {user.role === 'seller' && (
-                  <span className="text-[10px] bg-blue-500/10 text-blue-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">{t("seller")}</span>
-                )}
+            {/* Stats */}
+            <div className="flex flex-1 justify-around items-center">
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="font-bold text-[17px] leading-tight">{userProducts.length}</span>
+                <span className="text-[12px] text-muted-foreground">{t("posts")}</span>
               </div>
-
-              <div className="flex justify-around items-center py-2 mt-1">
-                <div className="flex flex-col items-center cursor-pointer">
-                  <span className="font-bold text-[17px] leading-tight">{userProducts.length}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">{t("posts")}</span>
-                </div>
-                <div className="flex flex-col items-center cursor-pointer">
-                  <span className="font-bold text-[17px] leading-tight">{userStats?.followers || 0}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">{t("followers")}</span>
-                </div>
-                <div className="flex flex-col items-center cursor-pointer">
-                  <span className="font-bold text-[17px] leading-tight">{userStats?.following || 0}</span>
-                  <span className="text-[13px] text-foreground/90 font-normal">{t("following_stat")}</span>
-                </div>
+              <div className="flex flex-col items-center gap-0.5 cursor-pointer">
+                <span className="font-bold text-[17px] leading-tight">{userStats?.followers || 0}</span>
+                <span className="text-[12px] text-muted-foreground">{t("followers")}</span>
+              </div>
+              <div className="flex flex-col items-center gap-0.5 cursor-pointer">
+                <span className="font-bold text-[17px] leading-tight">{userStats?.following || 0}</span>
+                <span className="text-[12px] text-muted-foreground">{t("following_stat")}</span>
               </div>
             </div>
           </div>
 
-          <div className="px-4 mb-4 space-y-1">
-            <p className="font-semibold text-sm text-muted-foreground">{user.name}</p>
-            <UserBadges userId={user.id} className="my-1.5" size="sm" />
-            <div className="text-sm/snug whitespace-pre-wrap break-words">{user.bio}</div>
-            {user.address && (
-              <p className="text-sm text-blue-900 dark:text-blue-100/90 font-medium flex items-center gap-0.5 mt-1">
-                {user.address}
-              </p>
+          {/* Profile Info */}
+          <div className="px-4 pb-3 space-y-1.5">
+            {/* Full name */}
+            <p className="font-semibold text-[14px] leading-tight">{user.name}</p>
+
+            {/* Role badge */}
+            {user.role === 'super_admin' && (
+              <span className="inline-flex items-center gap-1 text-[11px] bg-primary/10 text-primary px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                <VerifiedBadge size={11} />
+                {t("admin")}
+              </span>
             )}
-            <div className="flex gap-4 mt-2">
-              {user.telegram && (
-                <a href={`https://t.me/${user.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:opacity-70 transition-opacity">
-                  <SendIcon className="h-5 w-5" strokeWidth={1.5} />
-                </a>
-              )}
-              {user.instagram && (
-                <a href={`https://instagram.com/${user.instagram}`} target="_blank" rel="noopener noreferrer" className="text-foreground hover:opacity-70 transition-opacity">
-                  <Instagram className="h-5 w-5" strokeWidth={1.5} />
-                </a>
-              )}
-            </div>
+            {user.role === 'blogger' && (
+              <span className="inline-flex items-center gap-1 text-[11px] bg-amber-500/10 text-amber-600 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                <VerifiedBadge size={11} />
+                {t("blogger")}
+              </span>
+            )}
+            {user.role === 'seller' && (
+              <span className="inline-flex items-center gap-1 text-[11px] bg-blue-500/10 text-blue-600 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                <VerifiedBadge size={11} />
+                {t("seller")}
+              </span>
+            )}
+
+            {/* Username below role */}
+            <p className="text-[13px] text-muted-foreground font-medium">
+              @{user.username || user.name?.split(' ')[0]?.toLowerCase()}
+            </p>
+
+            <UserBadges userId={user.id} className="my-1" size="sm" />
+
+            {/* Bio */}
+            {user.bio && (
+              <div className="text-[13px] leading-snug whitespace-pre-wrap break-words text-foreground/90">
+                {user.bio}
+              </div>
+            )}
+
+            {/* Address */}
+            {user.address && (
+              <p className="text-[13px] text-blue-500 font-medium">{user.address}</p>
+            )}
+
+            {/* Social links */}
+            {(user.telegram || user.instagram) && (
+              <div className="flex gap-4 pt-0.5">
+                {user.telegram && (
+                  <a href={`https://t.me/${user.telegram.replace('@', '')}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[13px] text-blue-500 font-medium hover:opacity-70 transition-opacity">
+                    <SendIcon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span>{user.telegram.replace('@', '')}</span>
+                  </a>
+                )}
+                {user.instagram && (
+                  <a href={`https://instagram.com/${user.instagram}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[13px] text-blue-500 font-medium hover:opacity-70 transition-opacity">
+                    <Instagram className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span>{user.instagram}</span>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-col gap-3 mb-8 px-4">
-            <div className="flex gap-2">
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button
-                    className="flex-1 h-10 text-[14px] font-black bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl gap-2 transition-all active:scale-95 shadow-lg shadow-primary/20"
-                  >
-                    <Menu className="h-4 w-4" strokeWidth={3} />
-                    {t("management")}
-                  </Button>
-                </SheetTrigger>
+          {/* Action Buttons — Instagram style */}
+          <div className="flex gap-2 px-4 pb-5">
+            <Button
+              variant="secondary"
+              className="flex-1 h-8 text-[13px] font-semibold bg-muted hover:bg-muted/80 rounded-lg transition-all active:scale-95"
+              onClick={() => navigate("/profile/edit")}
+            >
+              {t("edit_profile")}
+            </Button>
+            <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="secondary"
+                  className="flex-1 h-8 text-[13px] font-semibold bg-muted hover:bg-muted/80 rounded-lg transition-all active:scale-95"
+                  onClick={() => setSheetOpen(true)}
+                >
+                  {t("management")}
+                </Button>
+              </SheetTrigger>
                 <SheetContent
                   side="bottom"
-                  className="rounded-t-[32px] px-0 pb-10 border-none bg-zinc-900 dark:bg-zinc-950 shadow-[0_-20px_80px_rgba(0,0,0,0.5)] max-h-[90vh] overflow-y-auto"
+                  className="rounded-t-[32px] px-0 pb-10 border-none bg-[#111827] shadow-[0_-20px_80px_rgba(0,0,0,0.6)] max-h-[90vh] overflow-y-auto"
+                  onTouchStart={(e) => { touchStartY.current = e.touches[0].clientY; touchCurrentY.current = e.touches[0].clientY; }}
+                  onTouchMove={(e) => { touchCurrentY.current = e.touches[0].clientY; }}
+                  onTouchEnd={() => { if (touchCurrentY.current - touchStartY.current > 80) setSheetOpen(false); }}
                 >
                   {/* Drag Handle */}
-                  <div className="w-12 h-1.5 bg-white/10 rounded-full mx-auto mb-6 mt-3" />
+                  <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto mb-6 mt-3" />
 
                   {/* Header */}
                   <div className="px-6 mb-8 text-left">
@@ -213,14 +251,14 @@ export default function Profile() {
                       {t("services")}
                       <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     </h2>
-                    <p className="text-zinc-400 text-sm font-medium mt-1">{t("manage_services_desc")}</p>
+                    <p className="text-zinc-300 text-sm font-medium mt-1">{t("manage_services_desc")}</p>
                   </div>
 
                   <div className="px-6 space-y-8">
                     {/* Primary Actions (Dashboard for special roles) */}
                     {(user.role === 'super_admin' || user.role === 'seller') && (
                       <div className="space-y-3">
-                        <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">{t("management")}</p>
+                        <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">{t("management")}</p>
                         {(user.role === 'super_admin') && (
                           <Button
                             variant="ghost"
@@ -262,7 +300,7 @@ export default function Profile() {
 
                     {/* Service Grid */}
                     <div className="space-y-3">
-                      <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-[0.2em] ml-1">{t("services")}</p>
+                      <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-[0.2em] ml-1">{t("services")}</p>
                       <div className="grid grid-cols-2 gap-3 pb-2">
                         {/* Affiliate CTA Card */}
                         <div
@@ -299,7 +337,7 @@ export default function Profile() {
                           <Button
                             key={idx}
                             variant="ghost"
-                            className="flex flex-col items-start justify-between p-4 h-32 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all active:scale-95 group"
+                            className="flex flex-col items-start justify-between p-4 h-32 rounded-2xl bg-white/[0.07] border border-white/[0.08] hover:bg-white/[0.12] transition-all active:scale-95 group"
                             onClick={() => item.action ? item.action() : navigate(item.path)}
                           >
                             <div className={cn(
@@ -315,7 +353,7 @@ export default function Profile() {
                             </div>
                             <div className="text-left">
                               <span className="block text-[14px] font-bold text-white">{item.label}</span>
-                              <span className="block text-[10px] text-zinc-500 font-medium">{item.desc}</span>
+                              <span className="block text-[10px] text-zinc-400 font-medium">{item.desc}</span>
                             </div>
                           </Button>
                         ))}
@@ -346,24 +384,16 @@ export default function Profile() {
                   </div>
                 </SheetContent>
               </Sheet>
-              <Button
-                variant="secondary"
-                className="flex-1 h-10 text-[14px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
-                onClick={() => navigate("/profile/edit")}
-              >
-                {t("edit")}
-              </Button>
-              <Button
-                variant="secondary"
-                className="h-10 w-10 p-0 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
-                onClick={() => {
-                  navigator.clipboard.writeText(window.location.href);
-                  toast.success(t("copied"));
-                }}
-              >
-                <Share2 className="h-4 w-4" />
-              </Button>
-            </div>
+            <Button
+              variant="secondary"
+              className="h-8 w-8 p-0 bg-muted hover:bg-muted/80 rounded-lg transition-all active:scale-95 shrink-0"
+              onClick={() => {
+                navigator.clipboard.writeText(window.location.href);
+                toast.success(t("copied"));
+              }}
+            >
+              <Share2 className="h-4 w-4" />
+            </Button>
           </div>
         </div>
 

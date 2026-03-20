@@ -390,7 +390,7 @@ export default function PostDetail() {
                 <meta name="description" content={post?.content?.substring(0, 160) || "House Mobile yangiliklari"} />
             </Helmet>
             {/* Mobile Secondary Header (Below Main Header) */}
-            <header className="flex items-center justify-between px-4 py-3 bg-background border-b border-zinc-100 dark:border-zinc-800 md:hidden sticky top-16 z-40">
+            <header className="flex items-center justify-between px-4 py-3 bg-background border-b border-zinc-100 dark:border-zinc-800 md:hidden fixed top-14 left-0 right-0 z-40">
                 <button
                     onClick={() => navigate(-1)}
                     className="flex items-center gap-2 text-foreground transition-colors"
@@ -400,7 +400,7 @@ export default function PostDetail() {
                 </button>
             </header>
 
-            <div className="w-full px-0 md:pl-4 md:pr-4 py-0 md:py-4">
+            <div className="w-full px-0 md:pl-4 md:pr-4 pt-12 pb-0 md:pt-4 md:pb-4">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                     {/* Main Content (Video/Post) - 8 slots on wide grid for better proportions */}
                     <div className="md:col-span-8 xl:col-span-8 space-y-4">

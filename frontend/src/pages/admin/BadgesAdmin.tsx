@@ -351,30 +351,30 @@ export default function BadgesAdmin() {
 
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Card>
+                <Card className="bg-[#0e1829] border-white/[0.08]">
                     <CardContent className="p-4">
-                        <p className="text-2xl font-bold">{badges.length}</p>
-                        <p className="text-sm text-muted-foreground">Jami badgelar</p>
+                        <p className="text-2xl font-bold text-slate-100">{badges.length}</p>
+                        <p className="text-sm text-slate-400">Jami badgelar</p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="bg-[#0e1829] border-white/[0.08]">
                     <CardContent className="p-4">
-                        <p className="text-2xl font-bold">{badges.filter(b => b.is_active).length}</p>
-                        <p className="text-sm text-muted-foreground">Faol</p>
+                        <p className="text-2xl font-bold text-slate-100">{badges.filter(b => b.is_active).length}</p>
+                        <p className="text-sm text-slate-400">Faol</p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="bg-[#0e1829] border-white/[0.08]">
                     <CardContent className="p-4">
-                        <p className="text-2xl font-bold">{stats.reduce((sum, s) => sum + s.count, 0)}</p>
-                        <p className="text-sm text-muted-foreground">Berilgan badgelar</p>
+                        <p className="text-2xl font-bold text-slate-100">{stats.reduce((sum, s) => sum + s.count, 0)}</p>
+                        <p className="text-sm text-slate-400">Berilgan badgelar</p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="bg-[#0e1829] border-white/[0.08]">
                     <CardContent className="p-4">
-                        <p className="text-2xl font-bold">
+                        <p className="text-2xl font-bold text-slate-100">
                             {badges.filter(b => b.criteria?.type !== 'manual').length}
                         </p>
-                        <p className="text-sm text-muted-foreground">Avtomatik</p>
+                        <p className="text-sm text-slate-400">Avtomatik</p>
                     </CardContent>
                 </Card>
             </div>
@@ -384,7 +384,7 @@ export default function BadgesAdmin() {
                 {badges.map(badge => (
                     <Card
                         key={badge.id}
-                        className={`transition-opacity ${!badge.is_active ? 'opacity-60' : ''}`}
+                        className={`bg-[#0e1829] border-white/[0.08] transition-opacity ${!badge.is_active ? 'opacity-60' : ''}`}
                     >
                         <CardHeader className="pb-3">
                             <div className="flex items-start justify-between">

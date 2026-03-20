@@ -98,7 +98,7 @@ export default function Products() {
 
       {/* Header - faqat mobile uchun */}
       {isMobile && (
-        <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
+        <header className="sticky top-14 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
           <div className="px-4 py-3 space-y-3">
             <h1 className="text-xl font-bold tracking-tight">Products</h1>
 

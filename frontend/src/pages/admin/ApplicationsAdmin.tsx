@@ -114,7 +114,7 @@ export default function ApplicationsAdmin() {
             </div>
 
             {/* Filters */}
-            <Card className="p-4 flex flex-col md:flex-row gap-4 bg-white/50 dark:bg-zinc-900/50 backdrop-blur border-none shadow-sm rounded-2xl">
+            <Card className="p-4 flex flex-col md:flex-row gap-4 bg-[#0e1829] border-white/[0.08] shadow-sm rounded-2xl">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -164,7 +164,7 @@ export default function ApplicationsAdmin() {
                     {filteredApps.map((app) => (
                         <Card
                             key={app.id}
-                            className="p-5 hover:shadow-lg transition-all border border-border/50 bg-white dark:bg-zinc-900 rounded-2xl cursor-pointer group"
+                            className="p-5 hover:shadow-lg transition-all border border-white/[0.08] bg-[#0e1829] rounded-2xl cursor-pointer group"
                             onClick={() => { setSelectedApp(app); setDialogOpen(true); }}
                         >
                             <div className="flex items-start justify-between mb-4">
@@ -187,19 +187,19 @@ export default function ApplicationsAdmin() {
                             </div>
 
                             <div className="space-y-3 mb-4">
-                                <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+                                <div className="flex items-center gap-2 text-sm text-slate-400">
                                     <Phone className="h-4 w-4" />
                                     <span>{app.phone}</span>
                                 </div>
                                 {app.telegram && (
-                                    <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+                                    <div className="flex items-center gap-2 text-sm text-slate-400">
                                         <Send className="h-4 w-4" />
                                         <span>{app.telegram}</span>
                                     </div>
                                 )}
                             </div>
 
-                            <div className="p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl text-xs line-clamp-2 italic text-muted-foreground">
+                            <div className="p-3 bg-white/[0.04] rounded-xl text-xs line-clamp-2 italic text-slate-400">
                                 "{app.reason}"
                             </div>
 
@@ -246,7 +246,7 @@ export default function ApplicationsAdmin() {
                                 </div>
                             </div>
 
-                            <div className="p-8 space-y-8 bg-white dark:bg-zinc-950">
+                            <div className="p-8 space-y-8 bg-[#070d1a]">
                                 {/* Contacts */}
                                 <div className="grid grid-cols-2 gap-6">
                                     <div className="space-y-1">
@@ -280,7 +280,7 @@ export default function ApplicationsAdmin() {
                                 </div>
 
                                 {/* Type Specific Info */}
-                                <div className="p-6 bg-zinc-50 dark:bg-zinc-900 rounded-3xl space-y-4 border border-border/50">
+                                <div className="p-6 bg-[#0e1829] rounded-3xl space-y-4 border border-white/[0.08]">
                                     {selectedApp.type === 'seller' ? (
                                         <>
                                             <div>

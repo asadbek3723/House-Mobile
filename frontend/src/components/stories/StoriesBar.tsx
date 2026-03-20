@@ -90,8 +90,8 @@ export default function StoriesBar({
             <div className={`flex gap-4 py-3 px-4 overflow-x-auto ${className || ''}`}>
                 {[...Array(5)].map((_, i) => (
                     <div key={i} className="flex flex-col items-center gap-1.5 animate-pulse">
-                        <div className="w-[62px] h-[62px] rounded-full bg-neutral-200 dark:bg-neutral-800" />
-                        <div className="w-12 h-2.5 rounded bg-neutral-200 dark:bg-neutral-800" />
+                        <div className="w-[62px] h-[62px] rounded-full bg-neutral-200 dark:bg-neutral-700" />
+                        <div className="w-12 h-2.5 rounded bg-neutral-200 dark:bg-neutral-700" />
                     </div>
                 ))}
             </div>
@@ -110,7 +110,7 @@ export default function StoriesBar({
                     className="flex flex-col items-center gap-1 shrink-0 active:opacity-70 transition-opacity"
                 >
                     <div className="relative">
-                        <div className="w-[62px] h-[62px] rounded-full bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center overflow-hidden">
+                        <div className="w-[62px] h-[62px] rounded-full bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-600 flex items-center justify-center overflow-hidden">
                             <Plus className="w-7 h-7 text-neutral-500" />
                         </div>
                         {/* Blue plus badge - Instagram style */}

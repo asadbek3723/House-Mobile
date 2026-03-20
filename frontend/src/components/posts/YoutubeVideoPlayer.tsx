@@ -467,9 +467,9 @@ export function YoutubeVideoPlayer({
                                 className="flex items-center overflow-hidden"
                                 initial={false}
                                 animate={{
-                                    width: (isOptionsExpanded || isHoveringVolume || isMobile) ? 80 : 0,
-                                    marginLeft: (isOptionsExpanded || isHoveringVolume || isMobile) ? 6 : 0,
-                                    marginRight: (isOptionsExpanded || isHoveringVolume || isMobile) ? 6 : 0
+                                    width: (isOptionsExpanded || isHoveringVolume) ? 80 : 0,
+                                    marginLeft: (isOptionsExpanded || isHoveringVolume) ? 6 : 0,
+                                    marginRight: (isOptionsExpanded || isHoveringVolume) ? 6 : 0
                                 }}
                                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
                             >

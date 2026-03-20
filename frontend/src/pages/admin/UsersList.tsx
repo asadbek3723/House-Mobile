@@ -137,11 +137,11 @@ export default function UsersList() {
     return (
         <div className="space-y-6">
             {/* Page Header */}
-            <div className="flex flex-col gap-4 bg-white dark:bg-zinc-900 p-5 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
+            <div className="flex flex-col gap-4 bg-[#0e1829] p-5 md:p-6 rounded-xl border border-white/[0.08] shadow-sm">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
-                        <h2 className="text-2xl font-black text-zinc-800 dark:text-white tracking-tight">Foydalanuvchilar Paneli</h2>
-                        <p className="text-zinc-500 text-sm font-medium">Platforma foydalanuvchilarini to'liq boshqarish va kuzatish</p>
+                        <h2 className="text-2xl font-black text-slate-100 tracking-tight">Foydalanuvchilar Paneli</h2>
+                        <p className="text-slate-400 text-sm font-medium">Platforma foydalanuvchilarini to'liq boshqarish va kuzatish</p>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="relative">
@@ -150,14 +150,14 @@ export default function UsersList() {
                                 placeholder="Search users..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-[#f7f9fc] dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 pl-10 h-11 w-64 rounded-lg focus-visible:ring-[#3C50E0]/20"
+                                className="bg-white/[0.05] border-white/[0.1] text-slate-100 placeholder:text-slate-500 pl-10 h-11 w-64 rounded-lg focus-visible:ring-[#3C50E0]/20"
                             />
                         </div>
                     </div>
                 </div>
 
                 {/* Role Tabs */}
-                <div className="flex items-center gap-1 p-1 bg-zinc-100 dark:bg-zinc-800/50 rounded-lg w-fit mt-2">
+                <div className="flex items-center gap-1 p-1 bg-white/[0.05] rounded-lg w-fit mt-2">
                     <Button
                         variant={filterTab === 'all' ? "default" : "ghost"}
                         size="sm"
@@ -186,22 +186,22 @@ export default function UsersList() {
             </div>
 
             {/* Users Table Card */}
-            <div className="rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 overflow-hidden">
+            <div className="rounded-lg border border-white/[0.08] bg-[#0e1829] shadow-sm overflow-hidden">
                 <div className="max-w-full overflow-x-auto">
                     <table className="w-full table-auto">
                         <thead>
-                            <tr className="bg-[#f7f9fc] text-left dark:bg-zinc-800/50">
-                                <th className="min-w-[220px] py-4 px-6 text-xs font-black text-zinc-500 uppercase tracking-[2px]">Foydalanuvchi</th>
-                                <th className="min-w-[150px] py-4 px-6 text-xs font-black text-zinc-500 uppercase tracking-[2px]">Rol & Holat</th>
-                                <th className="min-w-[120px] py-4 px-6 text-xs font-black text-zinc-500 uppercase tracking-[2px]">Sana</th>
-                                <th className="py-4 px-6 text-right text-xs font-black text-zinc-500 uppercase tracking-[2px]">Amallar</th>
+                            <tr className="bg-white/[0.04] text-left">
+                                <th className="min-w-[220px] py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-[2px]">Foydalanuvchi</th>
+                                <th className="min-w-[150px] py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-[2px]">Rol & Holat</th>
+                                <th className="min-w-[120px] py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-[2px]">Sana</th>
+                                <th className="py-4 px-6 text-right text-xs font-black text-slate-500 uppercase tracking-[2px]">Amallar</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                        <tbody className="divide-y divide-white/[0.06]">
                             {loading ? (
                                 [1, 2, 3, 4, 5].map(i => (
                                     <tr key={i} className="animate-pulse">
-                                        <td colSpan={4} className="py-8 px-6 text-center text-zinc-300 dark:text-zinc-700 font-bold uppercase tracking-widest text-[10px]">Yuklanmoqda...</td>
+                                        <td colSpan={4} className="py-8 px-6 text-center text-slate-600 font-bold uppercase tracking-widest text-[10px]">Yuklanmoqda...</td>
                                     </tr>
                                 ))
                             ) : filteredUsers.length === 0 ? (
@@ -215,10 +215,10 @@ export default function UsersList() {
                                 </tr>
                             ) : (
                                 filteredUsers.map((u) => (
-                                    <tr key={u.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors group">
+                                    <tr key={u.id} className="hover:bg-white/[0.03] transition-colors group">
                                         <td className="py-4 md:py-5 px-4 md:px-6">
                                             <div className="flex items-center gap-4">
-                                                <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-[#f1f5f9] dark:bg-zinc-800 border-2 border-transparent group-hover:border-[#3C50E0]/30 transition-all flex items-center justify-center shrink-0 overflow-hidden">
+                                                <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-white/[0.06] border-2 border-transparent group-hover:border-[#3C50E0]/30 transition-all flex items-center justify-center shrink-0 overflow-hidden">
                                                     {u.avatar_url ? (
                                                         <img src={u.avatar_url} alt="" className="h-full w-full object-cover" />
                                                     ) : (
@@ -226,8 +226,8 @@ export default function UsersList() {
                                                     )}
                                                 </div>
                                                 <div className="flex flex-col min-w-0">
-                                                    <span className="text-sm font-black text-zinc-800 dark:text-white truncate">{u.full_name}</span>
-                                                    <span className="text-[11px] text-zinc-500 font-medium truncate flex items-center gap-1">
+                                                    <span className="text-sm font-black text-slate-100 truncate">{u.full_name}</span>
+                                                    <span className="text-[11px] text-slate-500 font-medium truncate flex items-center gap-1">
                                                         <Mail className="h-3 w-3" /> {u.email}
                                                     </span>
                                                 </div>
@@ -244,7 +244,7 @@ export default function UsersList() {
                                                                 ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
                                                                 : u.role === 'seller'
                                                                     ? "bg-blue-500/10 text-blue-600 border-blue-500/20"
-                                                                    : "bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-400"
+                                                                    : "bg-white/[0.06] text-slate-400 border-white/[0.1]"
                                                     )}>
                                                         {u.role === 'blogger' ? 'Blogger 🌟' : u.role === 'seller' ? 'Sotuvchi 🏪' : u.role}
                                                     </span>
@@ -259,7 +259,7 @@ export default function UsersList() {
                                             </div>
                                         </td>
                                         <td className="py-4 md:py-5 px-4 md:px-6">
-                                            <div className="flex items-center gap-2 text-zinc-500">
+                                            <div className="flex items-center gap-2 text-slate-500">
                                                 <Calendar className="h-3.5 w-3.5" />
                                                 <span className="text-xs font-bold">
                                                     {new Date(u.created_at || Date.now()).toLocaleDateString()}
@@ -275,17 +275,17 @@ export default function UsersList() {
                                                 </Link>
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500">
+                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hover:bg-white/[0.06] text-slate-400">
                                                             <MoreVertical className="h-4 w-4" />
                                                         </Button>
                                                     </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-56 bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 shadow-xl p-1.5 rounded-xl">
+                                                    <DropdownMenuContent align="end" className="w-56 bg-[#0e1829] border-white/[0.08] shadow-xl p-1.5 rounded-xl">
                                                         <DropdownMenuItem asChild>
-                                                            <Link to={`/admin/users/${u.id}`} className="hover:bg-zinc-50 dark:hover:bg-zinc-900 rounded-lg cursor-pointer px-4 py-2.5 text-sm font-bold flex items-center gap-3">
+                                                            <Link to={`/admin/users/${u.id}`} className="hover:bg-white/[0.06] rounded-lg cursor-pointer px-4 py-2.5 text-sm font-bold flex items-center gap-3 text-slate-200">
                                                                 <UserPlus className="h-4 w-4 text-[#3C50E0]" /> Profilni ko'rish
                                                             </Link>
                                                         </DropdownMenuItem>
-                                                        <DropdownMenuSeparator className="bg-zinc-100 dark:bg-zinc-800 my-1" />
+                                                        <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
                                                         <DropdownMenuItem
                                                             onClick={() => toggleBlock(u.id, u.is_blocked)}
                                                             className={cn(
@@ -298,7 +298,7 @@ export default function UsersList() {
                                                         </DropdownMenuItem>
                                                         {u.role !== 'super_admin' && (
                                                             <>
-                                                                <DropdownMenuSeparator className="bg-zinc-100 dark:bg-zinc-800 my-1" />
+                                                                <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
                                                                 <DropdownMenuItem
                                                                     onClick={() => handleUpdateRole(u.id, u.role === 'blogger' ? 'user' : 'blogger')}
                                                                     className={cn(
@@ -309,7 +309,7 @@ export default function UsersList() {
                                                                     <Shield className="h-4 w-4" />
                                                                     {u.role === 'blogger' ? "Bloggerlikdan olish" : "Blogger qilish"}
                                                                 </DropdownMenuItem>
-                                                                <DropdownMenuSeparator className="bg-zinc-100 dark:bg-zinc-800 my-1" />
+                                                                <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
                                                                 <DropdownMenuItem
                                                                     onClick={() => handleUpdateRole(u.id, u.role === 'seller' ? 'user' : 'seller')}
                                                                     className={cn(
@@ -324,7 +324,7 @@ export default function UsersList() {
                                                         )}
                                                         {u.role !== 'super_admin' && (
                                                             <>
-                                                                <DropdownMenuSeparator className="bg-zinc-100 dark:bg-zinc-800 my-1" />
+                                                                <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
                                                                 <DropdownMenuItem
                                                                     onClick={() => openDeleteDialog(u.id)}
                                                                     className="rounded-lg cursor-pointer px-4 py-2.5 text-sm font-black flex items-center gap-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
