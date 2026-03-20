@@ -475,7 +475,7 @@ export default function Search() {
             {/* ═══════════════════════════════════════════════════════
                 TOP SEARCH BAR — YouTube mobile style (sticky)
                ═══════════════════════════════════════════════════════ */}
-            <div className="sticky top-14 z-50 bg-background border-b border-border/40">
+            <div className="md:hidden sticky top-14 z-50 bg-background border-b border-border/40">
                 <form
                     onSubmit={(e) => { e.preventDefault(); handleSearch(); }}
                     className="flex items-center gap-2 px-2 py-2"
@@ -523,7 +523,7 @@ export default function Search() {
                 Shows: search history + trending topics
                ═══════════════════════════════════════════════════════ */}
             {searchState === "empty" && (
-                <div className="animate-in fade-in duration-300">
+                <div className="md:hidden animate-in fade-in duration-300">
                     {/* Search History */}
                     {history.length > 0 && (
                         <div className="px-4 pt-4 pb-2">
@@ -602,7 +602,7 @@ export default function Search() {
                 Shows: suggestion rows with [↗] fill button
                ═══════════════════════════════════════════════════════ */}
             {searchState === "typing" && (
-                <div className="animate-in fade-in duration-200">
+                <div className="md:hidden animate-in fade-in duration-200">
                     {suggestions.length > 0 ? (
                         <ul className="py-1">
                             {suggestions.map((s, i) => (
@@ -640,7 +640,7 @@ export default function Search() {
             {searchState === "results" && (
                 <>
                     {/* FILTERS */}
-                    <div className="sticky top-[7.5rem] z-40 bg-background/95 backdrop-blur-md border-b border-border/40 py-2">
+                    <div className="sticky top-[7.5rem] md:top-14 z-40 bg-background/95 backdrop-blur-md border-b border-border/40 py-2">
                         <div className="max-w-[1400px] mx-auto px-4 md:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar">
                             {(["all", "reel", "post"] as FilterType[]).map(f => (
                                 <button

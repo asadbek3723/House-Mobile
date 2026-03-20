@@ -153,11 +153,10 @@ export const Header = () => {
                     </Link>
                 </div>
 
-                {/* Center Section: Search */}
-                <div className="hidden md:flex items-center flex-1 max-w-2xl mx-8 relative z-50">
-                    <form onSubmit={handleSearch} className="flex w-full items-center relative" role="search">
-                        <div className="relative group/input flex-1">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-muted-foreground group-focus-within/input:text-primary transition-colors" />
+                {/* Center Section: Search — YouTube Desktop Style */}
+                <div className="hidden md:flex items-center flex-1 max-w-[640px] mx-8 relative z-50">
+                    <form onSubmit={handleSearch} className="flex w-full items-center" role="search">
+                        <div className="relative flex-1">
                             <input
                                 type="text"
                                 value={searchQuery}
@@ -168,21 +167,22 @@ export const Header = () => {
                                 onFocus={() => setSearchOpen(true)}
                                 onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
                                 placeholder={getSearchPlaceholder()}
-                                className="w-full bg-muted/40 border border-border/40 focus:border-primary/40 focus:ring-0 focus:outline-none focus:bg-background h-10 pl-11 pr-10 rounded-l-full font-medium text-sm transition-all shadow-input-inner"
+                                className="w-full h-10 pl-4 pr-10 border border-border rounded-l-full bg-background text-sm font-normal focus:border-primary/60 focus:ring-0 focus:outline-none transition-colors placeholder:text-muted-foreground/60"
                             />
                             {searchQuery && (
                                 <button type="button" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
-                                    <X className="h-4 w-4" />
+                                    <X className="h-5 w-5" />
                                 </button>
                             )}
                         </div>
-                        <Button type="submit" className="rounded-l-none rounded-r-full bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-l-0 px-5 h-10 border-border/40 shrink-0">
-                            <Search className="h-4 w-4" />
+                        <Button type="submit" variant="secondary" className="rounded-l-none rounded-r-full h-10 px-5 border border-l-0 border-border bg-muted/60 hover:bg-muted text-foreground/70 shrink-0 transition-colors">
+                            <Search className="h-5 w-5" />
                         </Button>
                     </form>
 
+                    {/* YouTube-style suggestions dropdown */}
                     {searchOpen && (suggestions.length > 0 || !searchQuery) && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-background border border-border rounded-2xl shadow-2xl overflow-hidden py-2 z-[100] animate-in fade-in slide-in-from-top-2 duration-200">
+                        <div className="absolute top-full left-0 right-12 mt-1 bg-background border border-border rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.4)] overflow-hidden py-2 z-[100] animate-in fade-in slide-in-from-top-1 duration-150">
                             {suggestions.length > 0 ? (
                                 suggestions.map((suggestion, i) => (
                                     <button
@@ -191,14 +191,14 @@ export const Header = () => {
                                             e.preventDefault();
                                             handleSuggestionClick(suggestion);
                                         }}
-                                        className="w-full flex items-center gap-3 px-4 py-2 hover:bg-muted transition-colors text-left group"
+                                        className="w-full flex items-center gap-3 px-4 py-[7px] hover:bg-muted/70 transition-colors text-left group"
                                     >
                                         {!searchQuery ? (
-                                            <Clock className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0" />
+                                            <Clock className="h-[18px] w-[18px] text-muted-foreground shrink-0" />
                                         ) : (
-                                            <Search className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0" />
+                                            <Search className="h-[18px] w-[18px] text-muted-foreground shrink-0" />
                                         )}
-                                        <span className={cn("text-sm truncate", !searchQuery ? "text-primary/90 font-bold" : "font-bold text-foreground")}>
+                                        <span className={cn("text-[14px] truncate", !searchQuery ? "text-primary font-semibold" : "font-semibold text-foreground")}>
                                             {suggestion}
                                         </span>
                                     </button>
