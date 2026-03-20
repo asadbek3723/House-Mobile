@@ -1,4 +1,4 @@
-import { Product } from "@/types/product";
+import { Product, ProductCondition } from "@/types/product";
 import { SupabaseProductWithRelations, SupabaseProductMedia } from "@/types/api";
 import { getImageUrl } from "@/services/api/searchService";
 
@@ -14,26 +14,26 @@ export function mapSupabaseProductToProduct(p: SupabaseProductWithRelations): Pr
     title: p.title,
     description: p.description,
     price: p.price,
-    priceMin:  (p as any).price_min  ?? undefined,
-    priceMax:  (p as any).price_max  ?? undefined,
+    priceMin: (p as any).price_min ?? undefined,
+    priceMax: (p as any).price_max ?? undefined,
     currency: p.currency,
     category: p.category,
-    brand:    (p as any).brand    ?? undefined,
-    model:    (p as any).model    ?? undefined,
+    brand: (p as any).brand ?? undefined,
+    model: (p as any).model ?? undefined,
     inStock: p.in_stock,
     stockCount: p.stock_count ?? null,
-    condition: p.condition ?? undefined,
+    condition: p.condition as ProductCondition | undefined,
     rating: p.rating ?? undefined,
     reviewCount: p.review_count ?? undefined,
     sellerId: p.seller_id,
     views: p.views ?? 0,
     createdAt: p.created_at,
-    location:          (p as any).location           ?? undefined,
-    warranty:          (p as any).warranty           ?? undefined,
+    location: (p as any).location ?? undefined,
+    warranty: (p as any).warranty ?? undefined,
     deliveryAvailable: (p as any).delivery_available ?? undefined,
-    deliveryPrice:     (p as any).delivery_price     ?? undefined,
-    specs:             (p as any).specs              ?? undefined,
-    tags:              (p as any).tags               ?? undefined,
+    deliveryPrice: (p as any).delivery_price ?? undefined,
+    specs: (p as any).specs ?? undefined,
+    tags: (p as any).tags ?? undefined,
     author: p.profiles ? {
       id: p.profiles.id,
       fullName: p.profiles.full_name ?? undefined,

@@ -5,12 +5,10 @@ import {
     Package,
     Loader2,
     Search,
-    Filter,
     Edit,
     Trash2,
     Eye,
     EyeOff,
-    AlertCircle,
     CheckCircle2,
     Plus,
     Download,
@@ -26,10 +24,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { cn, formatPriceNumber } from "@/lib/utils";
+import { formatPriceNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
@@ -73,7 +71,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
+
 import { Switch } from "@/components/ui/switch";
 
 interface Product {
@@ -109,7 +107,7 @@ export default function SellerInventory() {
     const [sortBy, setSortBy] = useState<'title' | 'price' | 'sales' | 'views'>('title');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
     const [selectedProduct, setSelectedProduct] = useState<ProductWithSales | null>(null);
-    const [editDialogOpen, setEditDialogOpen] = useState(false);
+
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [categories, setCategories] = useState<string[]>([]);
 

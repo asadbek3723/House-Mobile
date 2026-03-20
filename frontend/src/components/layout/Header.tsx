@@ -1,4 +1,4 @@
-import { Menu, Search, ShoppingCart, User, Bell, Settings, LogOut, PlusSquare, ShieldCheck, Info, AlertTriangle, CheckCircle, X, Clock, ArrowLeft } from "lucide-react";
+import { Menu, Search, ShoppingCart, User, Bell, Settings, LogOut, PlusSquare, Info, X, Clock, ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";

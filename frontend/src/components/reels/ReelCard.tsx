@@ -192,7 +192,6 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
             onReport={interactions.handleReport}
             onBlock={interactions.handleBlock}
             onNavigateToProduct={() => navigate(`/product/${reel.product.id}`)}
-            formatPrice={formatPrice}
             formatCount={formatCount}
             CommentCountComponent={CommentCount}
           />

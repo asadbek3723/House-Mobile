@@ -1,4 +1,4 @@
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -17,7 +17,6 @@ import { useAiChatStore } from "@/store/aiChatStore";
 
 export const Layout = () => {
     const location = useLocation();
-    const navigate = useNavigate();
     const isMobile = useIsMobile();
     const isReelsPage = location.pathname === "/reels";
     const { isCollapsed, setCollapsed } = useSidebarStore();

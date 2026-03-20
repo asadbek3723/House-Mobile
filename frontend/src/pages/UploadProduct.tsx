@@ -9,11 +9,11 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
-    ArrowLeft, ArrowRight, Upload, X, Film, ImageIcon, Sparkles,
+    ArrowLeft, ArrowRight, X, Film, ImageIcon, Sparkles,
     Bot, Check, AlertCircle, Info, MapPin, Package, Truck,
-    ShieldCheck, ChevronDown, Plus, Trash2, Hash, DollarSign,
+    ShieldCheck, ChevronDown, Plus, Trash2, Hash,
     Smartphone, Laptop, Headphones, Watch, Cable, Tablet,
-    Send, Loader2, Eye, Save,
+    Send, Loader2,
 } from "lucide-react";
 import { productService } from "@/services/api/products";
 import { postService } from "@/services/api/posts";
@@ -25,7 +25,6 @@ import {
     CONDITION_OPTIONS,
     UZBEK_CITIES,
     ELECTRONICS_BRANDS,
-    type CompletenessHint,
 } from "@/services/api/aiProductAnalysis";
 import { imageFileSchema, videoFileSchema } from "@/lib/validation";
 import { sanitizeFilename } from "@/lib/sanitize";
@@ -69,45 +68,45 @@ interface ProductFormData {
 // ── Constants ──────────────────────────────────────────────
 
 const CATEGORIES = [
-    { value: "smartphones", label: "Smartfonlar",  icon: Smartphone },
-    { value: "laptops",     label: "Noutbuklar",   icon: Laptop },
-    { value: "audio",       label: "Audio",        icon: Headphones },
-    { value: "watches",     label: "Soatlar",      icon: Watch },
-    { value: "accessories", label: "Aksesuar",     icon: Cable },
-    { value: "tablets",     label: "Planshetlar",  icon: Tablet },
-    { value: "other",       label: "Boshqa",       icon: Package },
+    { value: "smartphones", label: "Smartfonlar", icon: Smartphone },
+    { value: "laptops", label: "Noutbuklar", icon: Laptop },
+    { value: "audio", label: "Audio", icon: Headphones },
+    { value: "watches", label: "Soatlar", icon: Watch },
+    { value: "accessories", label: "Aksesuar", icon: Cable },
+    { value: "tablets", label: "Planshetlar", icon: Tablet },
+    { value: "other", label: "Boshqa", icon: Package },
 ];
 
 const CURRENCIES = ["UZS", "USD", "EUR", "RUB"];
 
 const SELLER_STEPS = ["Media", "Ma'lumot", "Batafsil", "AI tahlil", "Tasdiqlash"];
-const USER_STEPS   = ["Media", "Ma'lumot", "Tasdiqlash"];
+const USER_STEPS = ["Media", "Ma'lumot", "Tasdiqlash"];
 
 // ── Main Component ─────────────────────────────────────────
 
 export default function UploadProduct() {
     useProfileGuard();
-    const navigate    = useNavigate();
-    const [params]    = useSearchParams();
-    const { user }    = useAuthStore();
+    const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const { user } = useAuthStore();
     const { selectedCurrency } = useCurrencyStore();
 
-    const isSeller  = user?.role === "seller" || user?.role === "super_admin";
+    const isSeller = user?.role === "seller" || user?.role === "super_admin";
     const isNewsTab = params.get("tab") === "news";
 
-    const STEPS      = isSeller ? SELLER_STEPS : USER_STEPS;
-    const TOTAL      = STEPS.length;
+    const STEPS = isSeller ? SELLER_STEPS : USER_STEPS;
+    const TOTAL = STEPS.length;
 
     // ── State ─────────────────────────────────────────────
-    const [step, setStep]           = useState(1);
+    const [step, setStep] = useState(1);
     const [submitting, setSubmitting] = useState(false);
     const [uploadPct, setUploadPct] = useState(0);
 
     // Media
-    const [images, setImages]       = useState<MediaFile[]>([]);
-    const [video, setVideo]         = useState<MediaFile | null>(null);
-    const imgRef                    = useRef<HTMLInputElement>(null);
-    const vidRef                    = useRef<HTMLInputElement>(null);
+    const [images, setImages] = useState<MediaFile[]>([]);
+    const [video, setVideo] = useState<MediaFile | null>(null);
+    const imgRef = useRef<HTMLInputElement>(null);
+    const vidRef = useRef<HTMLInputElement>(null);
 
     // Form
     const [form, setForm] = useState<ProductFormData>({
@@ -122,8 +121,8 @@ export default function UploadProduct() {
     const [tagInput, setTagInput] = useState("");
 
     // AI
-    const [aiLoading, setAiLoading]     = useState(false);
-    const [aiApplied, setAiApplied]     = useState(false);
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiApplied, setAiApplied] = useState(false);
     const [aiSuggestions, setAiSuggestions] = useState<{
         categories: string[];
         tags: string[];
@@ -135,23 +134,23 @@ export default function UploadProduct() {
 
     // Completeness
     const completeness = calculateCompleteness({
-        title:       form.title,
+        title: form.title,
         description: form.description,
-        price:       form.usePriceRange ? form.priceMin : form.price,
-        priceMin:    form.usePriceRange ? form.priceMin : undefined,
-        priceMax:    form.usePriceRange ? form.priceMax : undefined,
-        category:    form.category,
-        brand:       form.brand,
-        model:       form.model,
-        condition:   form.condition,
-        tags:        form.tags,
-        location:    form.location,
-        warranty:    form.warranty,
-        specs:       Object.fromEntries(
+        price: form.usePriceRange ? form.priceMin : form.price,
+        priceMin: form.usePriceRange ? form.priceMin : undefined,
+        priceMax: form.usePriceRange ? form.priceMax : undefined,
+        category: form.category,
+        brand: form.brand,
+        model: form.model,
+        condition: form.condition,
+        tags: form.tags,
+        location: form.location,
+        warranty: form.warranty,
+        specs: Object.fromEntries(
             form.specs.filter(s => s.key && s.value).map(s => [s.key, s.value])
         ),
-        imageCount:  images.length,
-        hasVideo:    !!video,
+        imageCount: images.length,
+        hasVideo: !!video,
         isSeller,
     });
 
@@ -163,7 +162,7 @@ export default function UploadProduct() {
     // ── Image upload & AI ──────────────────────────────────
     const handleImgSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
-        const MAX   = isSeller ? 15 : 5;
+        const MAX = isSeller ? 15 : 5;
 
         const valid: MediaFile[] = [];
         for (const file of files) {
@@ -191,12 +190,12 @@ export default function UploadProduct() {
             const result = await aiProductAnalysisService.analyzeProductImage(file, form.title);
             if (result.confidence > 0.3) {
                 setAiSuggestions(prev => ({
-                    categories:    prev?.categories ?? (result.suggested_category ? [result.suggested_category] : []),
-                    tags:          [...(prev?.tags ?? []), ...result.suggested_tags].filter((v, i, a) => a.indexOf(v) === i),
+                    categories: prev?.categories ?? (result.suggested_category ? [result.suggested_category] : []),
+                    tags: [...(prev?.tags ?? []), ...result.suggested_tags].filter((v, i, a) => a.indexOf(v) === i),
                     conditionHint: prev?.conditionHint ?? result.condition_hint,
-                    priceHint:     prev?.priceHint,
-                    brand:         result.suggested_brand || prev?.brand,
-                    model:         result.suggested_model || prev?.model,
+                    priceHint: prev?.priceHint,
+                    brand: result.suggested_brand || prev?.brand,
+                    model: result.suggested_model || prev?.model,
                 }));
                 if (!form.title && result.suggested_title) {
                     setForm(f => ({ ...f, title: result.suggested_title }));
@@ -234,12 +233,12 @@ export default function UploadProduct() {
         try {
             const r = await aiProductAnalysisService.analyzeProduct(form.title, form.description);
             setAiSuggestions(prev => ({
-                categories:    r.suggested_categories,
-                tags:          [...(prev?.tags ?? []), ...r.suggested_tags].filter((v, i, a) => a.indexOf(v) === i),
+                categories: r.suggested_categories,
+                tags: [...(prev?.tags ?? []), ...r.suggested_tags].filter((v, i, a) => a.indexOf(v) === i),
                 conditionHint: r.condition_hint,
-                priceHint:     r.suggested_price_hint,
-                brand:         prev?.brand,
-                model:         prev?.model,
+                priceHint: r.suggested_price_hint,
+                brand: prev?.brand,
+                model: prev?.model,
             }));
             toast.success("AI tahlil tayyor");
         } catch {
@@ -254,9 +253,9 @@ export default function UploadProduct() {
         setForm(f => ({
             ...f,
             category: aiSuggestions.categories[0] || f.category,
-            brand:    aiSuggestions.brand || f.brand,
-            model:    aiSuggestions.model || f.model,
-            tags:     [...new Set([...f.tags, ...aiSuggestions.tags])].slice(0, 10),
+            brand: aiSuggestions.brand || f.brand,
+            model: aiSuggestions.model || f.model,
+            tags: [...new Set([...f.tags, ...aiSuggestions.tags])].slice(0, 10),
         }));
         setAiApplied(true);
         toast.success("AI takliflari qo'llanildi");
@@ -315,24 +314,24 @@ export default function UploadProduct() {
             const interval = setInterval(tick, 400);
 
             await productService.createProduct({
-                title:             form.title.trim(),
-                description:       form.description.trim(),
-                price:             priceVal,
-                priceMin:          form.usePriceRange ? Number(form.priceMin) : undefined,
-                priceMax:          form.usePriceRange ? Number(form.priceMax) : undefined,
-                currency:          form.currency,
-                category:          form.category,
-                brand:             form.brand.trim() || undefined,
-                model:             form.model.trim() || undefined,
-                condition:         form.condition,
-                inStock:           form.inStock,
-                stockCount:        form.stockCount ? Number(form.stockCount) : undefined,
-                location:          form.location.trim() || undefined,
-                warranty:          form.warranty.trim() || undefined,
+                title: form.title.trim(),
+                description: form.description.trim(),
+                price: priceVal,
+                priceMin: form.usePriceRange ? Number(form.priceMin) : undefined,
+                priceMax: form.usePriceRange ? Number(form.priceMax) : undefined,
+                currency: form.currency,
+                category: form.category,
+                brand: form.brand.trim() || undefined,
+                model: form.model.trim() || undefined,
+                condition: form.condition,
+                inStock: form.inStock,
+                stockCount: form.stockCount ? Number(form.stockCount) : undefined,
+                location: form.location.trim() || undefined,
+                warranty: form.warranty.trim() || undefined,
                 deliveryAvailable: form.deliveryAvailable,
-                deliveryPrice:     form.deliveryAvailable ? Number(form.deliveryPrice) : undefined,
-                tags:              form.tags,
-                specs:             Object.keys(specsObj).length ? specsObj : undefined,
+                deliveryPrice: form.deliveryAvailable ? Number(form.deliveryPrice) : undefined,
+                tags: form.tags,
+                specs: Object.keys(specsObj).length ? specsObj : undefined,
                 mediaFiles,
             });
 
@@ -353,16 +352,16 @@ export default function UploadProduct() {
         <div className="flex items-center gap-1 sm:gap-2 mb-6 sm:mb-8">
             {STEPS.map((label, idx) => {
                 const num = idx + 1;
-                const done    = num < step;
+                const done = num < step;
                 const current = num === step;
                 return (
                     <div key={label} className="flex items-center flex-1 last:flex-none">
                         <div className="flex flex-col items-center gap-1">
                             <div className={cn(
                                 "w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-all",
-                                done    && "bg-emerald-500 text-white",
+                                done && "bg-emerald-500 text-white",
                                 current && "bg-blue-600 text-white ring-4 ring-blue-100",
-                                !done && !current && "bg-zinc-100 text-zinc-400"
+                                !done && !current && "bg-muted text-muted-foreground"
                             )}>
                                 {done ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : num}
                             </div>
@@ -389,10 +388,10 @@ export default function UploadProduct() {
         return (
             <div className="space-y-5">
                 <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-zinc-800 mb-1">
+                    <h2 className="text-base sm:text-lg font-semibold text-foreground mb-1">
                         Rasm va video
                     </h2>
-                    <p className="text-xs sm:text-sm text-zinc-500">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
                         {isSeller
                             ? `Maks ${MAX_IMG} rasm · 500MB video · Birinchi rasm muqova bo'ladi`
                             : `Maks ${MAX_IMG} rasm · Yaxshi rasm = tez sotiladi`}
@@ -404,20 +403,20 @@ export default function UploadProduct() {
                     onClick={() => imgRef.current?.click()}
                     className={cn(
                         "border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all hover:border-blue-400 hover:bg-blue-50/30",
-                        images.length === 0 ? "border-zinc-300" : "border-blue-300 bg-blue-50/20"
+                        images.length === 0 ? "border-border" : "border-blue-300 bg-blue-500/10"
                     )}
                 >
                     <input ref={imgRef} type="file" accept="image/*" multiple hidden onChange={handleImgSelect} />
-                    <ImageIcon className="w-8 h-8 sm:w-10 sm:h-10 text-zinc-300 mx-auto mb-2" />
-                    <p className="text-sm font-medium text-zinc-600">Rasmlarni tanlang</p>
-                    <p className="text-xs text-zinc-400 mt-1">{images.length}/{MAX_IMG} ta · Har biri maks 10MB</p>
+                    <ImageIcon className="w-8 h-8 sm:w-10 sm:h-10 text-muted-foreground/40 mx-auto mb-2" />
+                    <p className="text-sm font-medium text-foreground">Rasmlarni tanlang</p>
+                    <p className="text-xs text-muted-foreground mt-1">{images.length}/{MAX_IMG} ta · Har biri maks 10MB</p>
                 </div>
 
                 {/* Image thumbnails */}
                 {images.length > 0 && (
                     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 sm:gap-3">
                         {images.map((img, i) => (
-                            <div key={i} className="relative aspect-square rounded-xl overflow-hidden group border border-zinc-200">
+                            <div key={i} className="relative aspect-square rounded-xl overflow-hidden group border border-border">
                                 <img src={img.preview} alt="" className="w-full h-full object-cover" />
                                 {i === 0 && (
                                     <div className="absolute top-1 left-1 bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
@@ -437,9 +436,9 @@ export default function UploadProduct() {
                             <button
                                 type="button"
                                 onClick={() => imgRef.current?.click()}
-                                className="aspect-square rounded-xl border-2 border-dashed border-zinc-200 flex items-center justify-center hover:border-blue-300 transition-colors"
+                                className="aspect-square rounded-xl border-2 border-dashed border-border flex items-center justify-center hover:border-blue-300 transition-colors"
                             >
-                                <Plus className="w-5 h-5 text-zinc-400" />
+                                <Plus className="w-5 h-5 text-muted-foreground" />
                             </button>
                         )}
                     </div>
@@ -452,8 +451,8 @@ export default function UploadProduct() {
                         className={cn(
                             "border-2 border-dashed rounded-2xl p-5 sm:p-6 text-center transition-all",
                             video
-                                ? "border-violet-300 bg-violet-50/20"
-                                : "border-zinc-300 cursor-pointer hover:border-violet-400 hover:bg-violet-50/20"
+                                ? "border-violet-400 bg-violet-500/10"
+                                : "border-border cursor-pointer hover:border-violet-400 hover:bg-violet-500/10"
                         )}
                     >
                         <input ref={vidRef} type="file" accept="video/*" hidden onChange={handleVidSelect} />
@@ -461,7 +460,7 @@ export default function UploadProduct() {
                             <div className="flex items-center gap-3">
                                 <video src={video.preview} className="w-20 h-14 sm:w-24 sm:h-16 rounded-lg object-cover" muted />
                                 <div className="flex-1 min-w-0 text-left">
-                                    <p className="text-sm font-medium text-zinc-700 truncate">
+                                    <p className="text-sm font-medium text-foreground truncate">
                                         {video.file?.name ?? "Video"}
                                     </p>
                                     <p className="text-xs text-violet-600 mt-0.5">Video yuklandi ✓</p>
@@ -469,16 +468,16 @@ export default function UploadProduct() {
                                 <button
                                     type="button"
                                     onClick={e => { e.stopPropagation(); if (video.file) URL.revokeObjectURL(video.preview); setVideo(null); }}
-                                    className="shrink-0 text-zinc-400 hover:text-red-500 transition-colors"
+                                    className="shrink-0 text-muted-foreground hover:text-red-500 transition-colors"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
                         ) : (
                             <>
-                                <Film className="w-7 h-7 sm:w-9 sm:h-9 text-zinc-300 mx-auto mb-2" />
-                                <p className="text-sm font-medium text-zinc-600">Video qo'shish (ixtiyoriy)</p>
-                                <p className="text-xs text-zinc-400 mt-1">Maks 500MB · Video bo'lsa 3x ko'p ko'riladi</p>
+                                <Film className="w-7 h-7 sm:w-9 sm:h-9 text-muted-foreground/40 mx-auto mb-2" />
+                                <p className="text-sm font-medium text-foreground">Video qo'shish (ixtiyoriy)</p>
+                                <p className="text-xs text-muted-foreground mt-1">Maks 500MB · Video bo'lsa 3x ko'p ko'riladi</p>
                             </>
                         )}
                     </div>
@@ -486,13 +485,13 @@ export default function UploadProduct() {
 
                 {/* AI hint after image upload */}
                 {aiLoading && (
-                    <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-xl text-blue-700 text-sm">
+                    <div className="flex items-center gap-2 p-3 bg-blue-500/10 rounded-xl text-blue-400 text-sm">
                         <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                         AI rasm tahlil qilmoqda...
                     </div>
                 )}
                 {aiSuggestions && !aiLoading && (
-                    <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-700 flex items-start gap-2">
+                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-sm text-emerald-400 flex items-start gap-2">
                         <Bot className="w-4 h-4 shrink-0 mt-0.5" />
                         <span>AI tahlil tayyor! Keyingi qadamda takliflarni ko'rasiz.</span>
                     </div>
@@ -506,15 +505,15 @@ export default function UploadProduct() {
         const brands = ELECTRONICS_BRANDS[form.category as keyof typeof ELECTRONICS_BRANDS] ?? [];
         return (
             <div className="space-y-5">
-                <h2 className="text-base sm:text-lg font-semibold text-zinc-800">Asosiy ma'lumot</h2>
+                <h2 className="text-base sm:text-lg font-semibold text-foreground">Asosiy ma'lumot</h2>
 
                 {/* AI suggestion banner */}
                 {aiSuggestions && !aiApplied && (
-                    <div className="p-3 sm:p-4 bg-gradient-to-r from-blue-50 to-violet-50 border border-blue-200 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div className="p-3 sm:p-4 bg-blue-500/10 border border-blue-500/20 rounded-2xl flex flex-col sm:flex-row sm:items-center gap-3">
                         <div className="flex items-start gap-2 flex-1">
                             <Bot className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                             <div>
-                                <p className="text-sm font-semibold text-blue-700">AI taklif tayyor</p>
+                                <p className="text-sm font-semibold text-blue-400">AI taklif tayyor</p>
                                 <p className="text-xs text-blue-600 mt-0.5">
                                     {aiSuggestions.brand && `Brand: ${aiSuggestions.brand} · `}
                                     {aiSuggestions.categories[0] && `Kategoriya: ${aiSuggestions.categories[0]} · `}
@@ -532,7 +531,7 @@ export default function UploadProduct() {
 
                 {/* Title */}
                 <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-zinc-700">
+                    <Label className="text-sm font-medium text-foreground">
                         Sarlavha <span className="text-red-500">*</span>
                     </Label>
                     <div className="relative">
@@ -540,10 +539,10 @@ export default function UploadProduct() {
                             placeholder="Masalan: Apple iPhone 15 Pro 256GB Titan"
                             value={form.title}
                             onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                            className="pr-16 rounded-xl border-zinc-200 focus:border-blue-400"
+                            className="pr-16 rounded-xl border-border focus:border-blue-400"
                             maxLength={200}
                         />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-400">
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                             {form.title.length}/200
                         </span>
                     </div>
@@ -571,8 +570,8 @@ export default function UploadProduct() {
                                     className={cn(
                                         "flex flex-col items-center gap-1 p-2 sm:p-3 rounded-xl border-2 transition-all text-center",
                                         form.category === cat.value
-                                            ? "border-blue-500 bg-blue-50 text-blue-700"
-                                            : "border-zinc-200 text-zinc-500 hover:border-zinc-300"
+                                            ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                                            : "border-border text-muted-foreground hover:border-muted"
                                     )}
                                 >
                                     <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -587,13 +586,13 @@ export default function UploadProduct() {
                 {isSeller && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium text-zinc-700">Brand</Label>
+                            <Label className="text-sm font-medium text-foreground">Brand</Label>
                             {brands.length > 0 ? (
                                 <div className="relative">
                                     <select
                                         value={form.brand}
                                         onChange={e => setForm(f => ({ ...f, brand: e.target.value }))}
-                                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none appearance-none pr-8"
+                                        className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none appearance-none pr-8"
                                     >
                                         <option value="">Tanlang yoki o'zingiz kiriting</option>
                                         {brands.map(b => <option key={b} value={b}>{b}</option>)}
@@ -605,17 +604,17 @@ export default function UploadProduct() {
                                     placeholder="Masalan: Samsung"
                                     value={form.brand}
                                     onChange={e => setForm(f => ({ ...f, brand: e.target.value }))}
-                                    className="rounded-xl border-zinc-200 focus:border-blue-400"
+                                    className="rounded-xl border-border focus:border-blue-400"
                                 />
                             )}
                         </div>
                         <div className="space-y-1.5">
-                            <Label className="text-sm font-medium text-zinc-700">Model</Label>
+                            <Label className="text-sm font-medium text-foreground">Model</Label>
                             <Input
                                 placeholder="Masalan: Galaxy S24 Ultra"
                                 value={form.model}
                                 onChange={e => setForm(f => ({ ...f, model: e.target.value }))}
-                                className="rounded-xl border-zinc-200 focus:border-blue-400"
+                                className="rounded-xl border-border focus:border-blue-400"
                             />
                         </div>
                     </div>
@@ -623,7 +622,7 @@ export default function UploadProduct() {
 
                 {/* Condition */}
                 <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-zinc-700">Holati</Label>
+                    <Label className="text-sm font-medium text-foreground">Holati</Label>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {CONDITION_OPTIONS.map(opt => (
                             <button
@@ -639,9 +638,9 @@ export default function UploadProduct() {
                             >
                                 <p className={cn(
                                     "text-xs sm:text-sm font-semibold",
-                                    form.condition === opt.value ? `text-${opt.color}-700` : "text-zinc-700"
+                                    form.condition === opt.value ? `text-${opt.color}-400` : "text-foreground"
                                 )}>{opt.label}</p>
-                                <p className="text-[10px] sm:text-xs text-zinc-500 mt-0.5 leading-snug">{opt.description}</p>
+                                <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 leading-snug">{opt.description}</p>
                             </button>
                         ))}
                     </div>
@@ -709,7 +708,7 @@ export default function UploadProduct() {
                             <select
                                 value={form.currency}
                                 onChange={e => setForm(f => ({ ...f, currency: e.target.value }))}
-                                className="rounded-xl border border-zinc-200 px-3 py-2 text-sm focus:border-blue-400 focus:outline-none bg-white"
+                                className="rounded-xl border border-border px-3 py-2 text-sm focus:border-blue-400 focus:outline-none bg-background"
                             >
                                 {CURRENCIES.map(c => <option key={c}>{c}</option>)}
                             </select>
@@ -726,17 +725,17 @@ export default function UploadProduct() {
 
                 {/* Description */}
                 <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-zinc-700">Tavsif</Label>
+                    <Label className="text-sm font-medium text-foreground">Tavsif</Label>
                     <Textarea
                         placeholder="Mahsulot haqida batafsil ma'lumot — holati, xususiyatlari, qo'shimcha ma'lumot..."
                         value={form.description}
                         onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                        className="rounded-xl border-zinc-200 focus:border-blue-400 resize-none"
+                        className="rounded-xl border-border focus:border-blue-400 resize-none"
                         rows={4}
                         maxLength={5000}
                     />
                     <div className="flex items-center justify-between">
-                        <span className="text-xs text-zinc-400">{form.description.length}/5000</span>
+                        <span className="text-xs text-muted-foreground">{form.description.length}/5000</span>
                         <button
                             type="button"
                             onClick={runTextAI}
@@ -750,10 +749,10 @@ export default function UploadProduct() {
                 </div>
 
                 {/* In-stock toggle */}
-                <div className="flex items-center justify-between p-3 sm:p-4 bg-zinc-50 rounded-xl">
+                <div className="flex items-center justify-between p-3 sm:p-4 bg-muted rounded-xl">
                     <div>
-                        <p className="text-sm font-medium text-zinc-700">Mavjud</p>
-                        <p className="text-xs text-zinc-400">Mahsulot sotuvda bormi?</p>
+                        <p className="text-sm font-medium text-foreground">Mavjud</p>
+                        <p className="text-xs text-muted-foreground">Mahsulot sotuvda bormi?</p>
                     </div>
                     <button
                         type="button"
@@ -776,19 +775,19 @@ export default function UploadProduct() {
     // ── STEP 3: Batafsil (seller only) ────────────────────
     const renderStep3Seller = () => (
         <div className="space-y-5">
-            <h2 className="text-base sm:text-lg font-semibold text-zinc-800">Batafsil ma'lumot</h2>
+            <h2 className="text-base sm:text-lg font-semibold text-foreground">Batafsil ma'lumot</h2>
 
             {/* Location */}
             <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-zinc-700 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-zinc-400" />
+                <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
                     Shahar
                 </Label>
                 <div className="relative">
                     <select
                         value={form.location}
                         onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
-                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none appearance-none pr-8"
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none appearance-none pr-8"
                     >
                         <option value="">Shaharni tanlang</option>
                         {UZBEK_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -799,15 +798,15 @@ export default function UploadProduct() {
 
             {/* Warranty */}
             <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-zinc-700 flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-zinc-400" />
+                <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-muted-foreground" />
                     Kafolat
                 </Label>
                 <div className="relative">
                     <select
                         value={form.warranty}
                         onChange={e => setForm(f => ({ ...f, warranty: e.target.value }))}
-                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none appearance-none pr-8"
+                        className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none appearance-none pr-8"
                     >
                         <option value="">Kafolat yo'q</option>
                         {["1 oy", "3 oy", "6 oy", "12 oy", "2 yil", "3 yil"].map(w => (
@@ -819,11 +818,11 @@ export default function UploadProduct() {
             </div>
 
             {/* Delivery */}
-            <div className="space-y-3 p-4 bg-zinc-50 rounded-2xl">
+            <div className="space-y-3 p-4 bg-muted rounded-2xl">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <Truck className="w-4 h-4 text-zinc-500" />
-                        <p className="text-sm font-medium text-zinc-700">Yetkazib berish</p>
+                        <p className="text-sm font-medium text-foreground">Yetkazib berish</p>
                     </div>
                     <button
                         type="button"
@@ -858,7 +857,7 @@ export default function UploadProduct() {
 
             {/* Stock */}
             <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-zinc-700">Qoldiq (ixtiyoriy)</Label>
+                <Label className="text-sm font-medium text-foreground">Qoldiq (ixtiyoriy)</Label>
                 <Input
                     type="number"
                     placeholder="Qancha dona bor? (bo'sh = cheksiz)"
@@ -872,7 +871,7 @@ export default function UploadProduct() {
             {/* Specs table */}
             <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium text-zinc-700">Texnik xususiyatlar</Label>
+                    <Label className="text-sm font-medium text-foreground">Texnik xususiyatlar</Label>
                     <button
                         type="button"
                         onClick={addSpec}
@@ -900,49 +899,49 @@ export default function UploadProduct() {
                             <button
                                 type="button"
                                 onClick={() => removeSpec(i)}
-                                className="text-zinc-400 hover:text-red-500 transition-colors"
+                                className="text-muted-foreground hover:text-red-500 transition-colors"
                             >
                                 <Trash2 className="w-4 h-4" />
                             </button>
                         </div>
                     ))}
                 </div>
-                <p className="text-xs text-zinc-400">Masalan: Xotira → 128GB, Rang → Qora, OS → Android 14</p>
+                <p className="text-xs text-muted-foreground">Masalan: Xotira → 128GB, Rang → Qora, OS → Android 14</p>
             </div>
         </div>
     );
 
     // ── STEP 4: AI Optimization (seller only) ─────────────
     const renderStep4Seller = () => {
-        const errors   = completeness.hints.filter(h => h.type === "error");
+        const errors = completeness.hints.filter(h => h.type === "error");
         const warnings = completeness.hints.filter(h => h.type === "warning");
         const successes = completeness.hints.filter(h => h.type === "success");
-        const infos    = completeness.hints.filter(h => h.type === "info");
+        const infos = completeness.hints.filter(h => h.type === "info");
 
         return (
             <div className="space-y-5">
-                <h2 className="text-base sm:text-lg font-semibold text-zinc-800">AI Optimallashtirish</h2>
+                <h2 className="text-base sm:text-lg font-semibold text-foreground">AI Optimallashtirish</h2>
 
                 {/* Score */}
-                <div className="p-4 sm:p-5 bg-white rounded-2xl border border-zinc-200 shadow-sm space-y-3">
+                <div className="p-4 sm:p-5 bg-card rounded-2xl border border-border shadow-sm space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="text-sm font-semibold text-zinc-700">To'liqlik darajasi</span>
+                        <span className="text-sm font-semibold text-foreground">To'liqlik darajasi</span>
                         <span className={cn(
                             "text-sm font-bold",
                             completeness.color === "emerald" ? "text-emerald-600" :
-                            completeness.color === "blue"    ? "text-blue-600" :
-                            completeness.color === "amber"   ? "text-amber-600" : "text-red-600"
+                                completeness.color === "blue" ? "text-blue-600" :
+                                    completeness.color === "amber" ? "text-amber-600" : "text-red-600"
                         )}>
                             {completeness.score}% — {completeness.label}
                         </span>
                     </div>
-                    <div className="relative h-2.5 bg-zinc-100 rounded-full overflow-hidden">
+                    <div className="relative h-2.5 bg-muted rounded-full overflow-hidden">
                         <div
                             className={cn(
                                 "h-full rounded-full transition-all duration-500",
                                 completeness.color === "emerald" ? "bg-emerald-500" :
-                                completeness.color === "blue"    ? "bg-blue-500" :
-                                completeness.color === "amber"   ? "bg-amber-500" : "bg-red-500"
+                                    completeness.color === "blue" ? "bg-blue-500" :
+                                        completeness.color === "amber" ? "bg-amber-500" : "bg-red-500"
                             )}
                             style={{ width: `${completeness.score}%` }}
                         />
@@ -973,7 +972,7 @@ export default function UploadProduct() {
 
                     {/* AI suggested tags */}
                     {aiSuggestions && aiSuggestions.tags.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 p-3 bg-blue-50 rounded-xl">
+                        <div className="flex flex-wrap gap-1.5 p-3 bg-blue-500/10 rounded-xl">
                             <span className="text-xs text-blue-600 font-medium w-full flex items-center gap-1 mb-1">
                                 <Bot className="w-3.5 h-3.5" /> AI taklif qilgan teglar:
                             </span>
@@ -986,8 +985,8 @@ export default function UploadProduct() {
                                     className={cn(
                                         "text-xs px-2.5 py-1 rounded-full border font-medium transition-colors",
                                         form.tags.includes(tag)
-                                            ? "bg-blue-200 text-blue-700 border-blue-300 cursor-default"
-                                            : "bg-white border-blue-200 text-blue-600 hover:bg-blue-100"
+                                            ? "bg-blue-500/20 text-blue-400 border-blue-500/30 cursor-default"
+                                            : "bg-card border-border text-blue-400 hover:bg-blue-500/10"
                                     )}
                                 >
                                     {form.tags.includes(tag) ? <Check className="w-3 h-3 inline mr-0.5" /> : "+ "}
@@ -1002,7 +1001,7 @@ export default function UploadProduct() {
                         <div className="flex flex-wrap gap-1.5">
                             {form.tags.map(tag => (
                                 <Badge key={tag} variant="secondary"
-                                    className="text-xs px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-700 flex items-center gap-1">
+                                    className="text-xs px-2.5 py-1 rounded-full bg-muted text-foreground flex items-center gap-1">
                                     #{tag}
                                     <button type="button" onClick={() => removeTag(tag)} className="hover:text-red-500">
                                         <X className="w-3 h-3" />
@@ -1026,7 +1025,7 @@ export default function UploadProduct() {
                             <Plus className="w-4 h-4" />
                         </Button>
                     </div>
-                    <p className="text-xs text-zinc-400">{form.tags.length}/10 teg</p>
+                    <p className="text-xs text-muted-foreground">{form.tags.length}/10 teg</p>
                 </div>
 
                 {/* Run AI again */}
@@ -1049,13 +1048,13 @@ export default function UploadProduct() {
     // ── STEP 3 (User) / STEP 5 (Seller): Tasdiqlash ───────
     const renderConfirm = () => {
         const filledSpecs = form.specs.filter(s => s.key && s.value);
-        const hasPrice    = form.usePriceRange
+        const hasPrice = form.usePriceRange
             ? `${Number(form.priceMin).toLocaleString()} – ${Number(form.priceMax).toLocaleString()} ${form.currency}`
             : `${Number(form.price.replace(/\s/g, "") || 0).toLocaleString()} ${form.currency}`;
 
         return (
             <div className="space-y-5">
-                <h2 className="text-base sm:text-lg font-semibold text-zinc-800">Tasdiqlash</h2>
+                <h2 className="text-base sm:text-lg font-semibold text-foreground">Tasdiqlash</h2>
 
                 {/* Completeness final (seller) */}
                 {isSeller && (
@@ -1081,9 +1080,9 @@ export default function UploadProduct() {
                 )}
 
                 {/* Preview card */}
-                <div className="rounded-2xl border border-zinc-200 overflow-hidden bg-white shadow-sm">
+                <div className="rounded-2xl border border-border overflow-hidden bg-card shadow-sm">
                     {images.length > 0 && (
-                        <div className="relative aspect-video sm:aspect-[2/1] bg-zinc-100">
+                        <div className="relative aspect-video sm:aspect-[2/1] bg-muted">
                             <img src={images[0].preview} alt="" className="w-full h-full object-cover" />
                             {video && (
                                 <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg flex items-center gap-1">
@@ -1094,26 +1093,26 @@ export default function UploadProduct() {
                     )}
                     <div className="p-4 space-y-3">
                         <div>
-                            <p className="font-semibold text-zinc-800 text-sm sm:text-base">{form.title || "—"}</p>
+                            <p className="font-semibold text-foreground text-sm sm:text-base">{form.title || "—"}</p>
                             {(form.brand || form.model) && (
-                                <p className="text-xs text-zinc-500 mt-0.5">{[form.brand, form.model].filter(Boolean).join(" · ")}</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">{[form.brand, form.model].filter(Boolean).join(" · ")}</p>
                             )}
                         </div>
                         <p className="text-lg font-bold text-blue-700">{hasPrice}</p>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                            <span className="flex items-center gap-1 text-zinc-600">
+                            <span className="flex items-center gap-1 text-muted-foreground">
                                 <Package className="w-3.5 h-3.5" />
                                 {CATEGORIES.find(c => c.value === form.category)?.label ?? form.category}
                             </span>
                             {form.condition && (
-                                <span className="flex items-center gap-1 text-zinc-600">
+                                <span className="flex items-center gap-1 text-muted-foreground">
                                     <Check className="w-3.5 h-3.5" />
                                     {CONDITION_OPTIONS.find(c => c.value === form.condition)?.label}
                                 </span>
                             )}
                             {form.location && (
-                                <span className="flex items-center gap-1 text-zinc-600">
+                                <span className="flex items-center gap-1 text-muted-foreground">
                                     <MapPin className="w-3.5 h-3.5" />
                                     {form.location}
                                 </span>
@@ -1133,13 +1132,13 @@ export default function UploadProduct() {
                         </div>
 
                         {form.description && (
-                            <p className="text-xs text-zinc-500 line-clamp-3">{form.description}</p>
+                            <p className="text-xs text-muted-foreground line-clamp-3">{form.description}</p>
                         )}
 
                         {form.tags.length > 0 && (
                             <div className="flex flex-wrap gap-1">
                                 {form.tags.map(t => (
-                                    <span key={t} className="text-[10px] bg-zinc-100 text-zinc-600 px-2 py-0.5 rounded-full">
+                                    <span key={t} className="text-[10px] bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                                         #{t}
                                     </span>
                                 ))}
@@ -1147,11 +1146,11 @@ export default function UploadProduct() {
                         )}
 
                         {filledSpecs.length > 0 && (
-                            <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-zinc-100">
+                            <div className="grid grid-cols-2 gap-1.5 pt-1 border-t border-border">
                                 {filledSpecs.map((s, i) => (
                                     <div key={i} className="text-xs">
-                                        <span className="text-zinc-400">{s.key}: </span>
-                                        <span className="text-zinc-700 font-medium">{s.value}</span>
+                                        <span className="text-muted-foreground">{s.key}: </span>
+                                        <span className="text-foreground font-medium">{s.value}</span>
                                     </div>
                                 ))}
                             </div>
@@ -1163,7 +1162,7 @@ export default function UploadProduct() {
                 {submitting && (
                     <div className="space-y-2">
                         <div className="flex items-center justify-between text-sm">
-                            <span className="text-zinc-600">Yuklanmoqda...</span>
+                            <span className="text-muted-foreground">Yuklanmoqda...</span>
                             <span className="font-medium text-blue-600">{uploadPct}%</span>
                         </div>
                         <Progress value={uploadPct} className="h-2 rounded-full" />
@@ -1199,30 +1198,30 @@ export default function UploadProduct() {
     }
 
     return (
-        <div className="min-h-screen bg-zinc-50">
+        <div className="min-h-screen bg-background">
             {/* Header */}
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-zinc-200">
+            <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border">
                 <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
                     <button
                         type="button"
                         onClick={() => step > 1 ? goPrev() : navigate(-1)}
-                        className="w-9 h-9 rounded-full bg-zinc-100 flex items-center justify-center hover:bg-zinc-200 transition-colors"
+                        className="w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
                     >
-                        <ArrowLeft className="w-4 h-4 text-zinc-600" />
+                        <ArrowLeft className="w-4 h-4 text-muted-foreground" />
                     </button>
                     <div className="flex-1 min-w-0">
-                        <h1 className="text-sm sm:text-base font-semibold text-zinc-800 truncate">
+                        <h1 className="text-sm sm:text-base font-semibold text-foreground truncate">
                             {isSeller ? "Mahsulot joylashtirish" : "E'lon qo'shish"}
                         </h1>
-                        <p className="text-xs text-zinc-400">{STEPS[step - 1]}</p>
+                        <p className="text-xs text-muted-foreground">{STEPS[step - 1]}</p>
                     </div>
                     {/* Score badge (seller only, after step 1) */}
                     {isSeller && step >= 2 && (
                         <div className={cn(
                             "text-xs font-bold px-2.5 py-1 rounded-full",
                             completeness.color === "emerald" ? "bg-emerald-100 text-emerald-700" :
-                            completeness.color === "blue"    ? "bg-blue-100 text-blue-700" :
-                            completeness.color === "amber"   ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
+                                completeness.color === "blue" ? "bg-blue-100 text-blue-700" :
+                                    completeness.color === "amber" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
                         )}>
                             {completeness.score}%
                         </div>
@@ -1233,20 +1232,20 @@ export default function UploadProduct() {
             {/* Body */}
             <div className="max-w-2xl mx-auto px-4 py-5 sm:py-8">
                 {renderStepIndicator()}
-                <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm p-4 sm:p-6">
+                <div className="bg-card rounded-2xl border border-border shadow-sm p-4 sm:p-6">
                     {renderStep()}
                 </div>
             </div>
 
             {/* Footer nav */}
-            <div className="sticky bottom-0 bg-white/95 backdrop-blur-sm border-t border-zinc-200">
+            <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border">
                 <div className="max-w-2xl mx-auto px-4 py-3 flex gap-3">
                     {step > 1 && (
                         <Button
                             type="button"
                             variant="outline"
                             onClick={goPrev}
-                            className="flex-1 rounded-xl h-11 border-zinc-200"
+                            className="flex-1 rounded-xl h-11 border-border"
                         >
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             Ortga
@@ -1286,7 +1285,7 @@ export default function UploadProduct() {
 function NewsUpload() {
     const navigate = useNavigate();
     const { user } = useAuthStore();
-    const [title, setTitle]     = useState("");
+    const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
     const [category, setCategory] = useState("general");
     const [submitting, setSubmitting] = useState(false);
@@ -1310,9 +1309,9 @@ function NewsUpload() {
 
     if (!canPost) {
         return (
-            <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-4">
+            <div className="min-h-screen bg-background flex items-center justify-center p-4">
                 <div className="text-center">
-                    <p className="text-zinc-600 font-medium">Sizda post joylash huquqi yo'q</p>
+                    <p className="text-muted-foreground font-medium">Sizda post joylash huquqi yo'q</p>
                     <Button variant="outline" onClick={() => navigate(-1)} className="mt-4 rounded-xl">
                         Orqaga
                     </Button>
@@ -1322,36 +1321,36 @@ function NewsUpload() {
     }
 
     return (
-        <div className="min-h-screen bg-zinc-50">
-            <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-zinc-200">
+        <div className="min-h-screen bg-background">
+            <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm border-b border-border">
                 <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
                     <button
                         type="button"
                         onClick={() => navigate(-1)}
-                        className="w-9 h-9 rounded-full bg-zinc-100 flex items-center justify-center"
+                        className="w-9 h-9 rounded-full bg-muted flex items-center justify-center"
                     >
-                        <ArrowLeft className="w-4 h-4 text-zinc-600" />
+                        <ArrowLeft className="w-4 h-4 text-muted-foreground" />
                     </button>
-                    <h1 className="text-sm sm:text-base font-semibold text-zinc-800">Post yozish</h1>
+                    <h1 className="text-sm sm:text-base font-semibold text-foreground">Post yozish</h1>
                 </div>
             </div>
             <div className="max-w-2xl mx-auto px-4 py-6 space-y-4">
-                <div className="bg-white rounded-2xl border border-zinc-200 p-4 sm:p-6 space-y-4">
+                <div className="bg-card rounded-2xl border border-border p-4 sm:p-6 space-y-4">
                     <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-zinc-700">Sarlavha</Label>
+                        <Label className="text-sm font-medium text-foreground">Sarlavha</Label>
                         <Input
                             placeholder="Post sarlavhasi..."
                             value={title}
                             onChange={e => setTitle(e.target.value)}
-                            className="rounded-xl border-zinc-200 focus:border-blue-400"
+                            className="rounded-xl border-border focus:border-blue-400"
                         />
                     </div>
                     <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-zinc-700">Kategoriya</Label>
+                        <Label className="text-sm font-medium text-foreground">Kategoriya</Label>
                         <select
                             value={category}
                             onChange={e => setCategory(e.target.value)}
-                            className="w-full rounded-xl border border-zinc-200 px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none bg-white"
+                            className="w-full rounded-xl border border-border px-3 py-2.5 text-sm focus:border-blue-400 focus:outline-none bg-background"
                         >
                             {["general", "review", "news", "tutorial", "comparison"].map(c => (
                                 <option key={c} value={c}>{c}</option>
@@ -1359,18 +1358,18 @@ function NewsUpload() {
                         </select>
                     </div>
                     <div className="space-y-1.5">
-                        <Label className="text-sm font-medium text-zinc-700">Matn</Label>
+                        <Label className="text-sm font-medium text-foreground">Matn</Label>
                         <Textarea
                             placeholder="Post mazmuni..."
                             value={content}
                             onChange={e => setContent(e.target.value)}
                             rows={8}
-                            className="rounded-xl border-zinc-200 focus:border-blue-400 resize-none"
+                            className="rounded-xl border-border focus:border-blue-400 resize-none"
                         />
                     </div>
                 </div>
             </div>
-            <div className="sticky bottom-0 bg-white/95 backdrop-blur-sm border-t border-zinc-200">
+            <div className="sticky bottom-0 bg-background/95 backdrop-blur-sm border-t border-border">
                 <div className="max-w-2xl mx-auto px-4 py-3">
                     <Button
                         onClick={handleSubmit}

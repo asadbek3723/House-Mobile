@@ -39,7 +39,7 @@ export default function ProductDetail() {
   useEffect(() => {
     if (product?.id) {
       productService.incrementViews(product.id).catch((error) => {
-        logger.warn("Failed to increment views:", error);
+        console.warn("Failed to increment views:", error);
       });
       if (isAuthenticated) {
         const timer = setTimeout(() => {

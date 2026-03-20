@@ -79,7 +79,6 @@ export default function Reels() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeIndex, setActiveIndex] = useState(0);
-  const isInitialLoad = useRef(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
 
