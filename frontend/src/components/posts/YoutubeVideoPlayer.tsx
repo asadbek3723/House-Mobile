@@ -93,7 +93,7 @@ export function YoutubeVideoPlayer({
             if (!document.fullscreenElement) {
                 setIsFullscreen(false);
                 document.body.style.overflow = '';
-                try { (screen.orientation as any)?.unlock?.(); } catch (_) {}
+                try { (screen.orientation as any)?.unlock?.(); } catch (_) { }
             }
         };
         const onKeyDown = (e: KeyboardEvent) => {
@@ -106,7 +106,7 @@ export function YoutubeVideoPlayer({
             document.removeEventListener('keydown', onKeyDown);
             // Ensure body scroll is restored if component unmounts while fullscreen
             document.body.style.overflow = '';
-            try { (screen.orientation as any)?.unlock?.(); } catch (_) {}
+            try { (screen.orientation as any)?.unlock?.(); } catch (_) { }
         };
     }, [isFullscreen]);
 
@@ -230,9 +230,9 @@ export function YoutubeVideoPlayer({
             if ((screen.orientation as any)?.unlock) {
                 (screen.orientation as any).unlock();
             }
-        } catch (_) {}
+        } catch (_) { }
         if (document.fullscreenElement) {
-            document.exitFullscreen().catch(() => {});
+            document.exitFullscreen().catch(() => { });
         }
     };
 
@@ -251,9 +251,9 @@ export function YoutubeVideoPlayer({
         try {
             // Lock orientation to landscape on Android Chrome
             if ((screen.orientation as any)?.lock) {
-                await (screen.orientation as any).lock('landscape').catch(() => {});
+                await (screen.orientation as any).lock('landscape').catch(() => { });
             }
-        } catch (_) {}
+        } catch (_) { }
     };
 
     const toggleFullscreen = () => {
@@ -396,7 +396,7 @@ export function YoutubeVideoPlayer({
             <video
                 ref={previewVideoRef}
                 src={src}
-                className="hidden"
+                className="absolute opacity-0 pointer-events-none w-px h-px overflow-hidden"
                 muted
                 preload="metadata"
                 playsInline
@@ -497,6 +497,7 @@ export function YoutubeVideoPlayer({
                     onTouchStart={(e) => { const t = e.touches[0]; updatePreview(t.clientX); }}
                     onTouchMove={(e) => { const t = e.touches[0]; updatePreview(t.clientX); }}
                     onTouchEnd={() => setShowPreview(false)}
+                    onTouchCancel={() => setShowPreview(false)}
                 >
                     {/* Preview popup — shows frame at hover position */}
                     {showPreview && duration > 0 && (

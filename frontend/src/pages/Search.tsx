@@ -493,7 +493,7 @@ export default function Search() {
                     <div className="relative flex-1">
                         <input
                             ref={inputRef}
-                            type="search"
+                            type="text"
                             value={inputValue}
                             onChange={(e) => {
                                 setInputValue(e.target.value);
@@ -501,20 +501,19 @@ export default function Search() {
                             }}
                             onFocus={() => { if (hasSubmittedQuery) setIsTyping(true); }}
                             placeholder="Qidirish..."
-                            className="w-full h-10 px-4 rounded-full bg-muted/60 border border-border/40 focus:border-primary/40 focus:outline-none text-sm font-medium transition-all"
+                            className="w-full h-10 px-4 pr-10 rounded-full bg-muted/60 border border-border/40 focus:border-primary/40 focus:outline-none text-sm font-medium transition-all"
                         />
+                        {/* × Clear button */}
+                        {(hasInput || hasSubmittedQuery) && (
+                            <button
+                                type="button"
+                                onClick={clearQuery}
+                                className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 flex items-center justify-center rounded-full hover:bg-muted transition-colors text-muted-foreground"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        )}
                     </div>
-
-                    {/* × Clear button */}
-                    {(hasInput || hasSubmittedQuery) && (
-                        <button
-                            type="button"
-                            onClick={clearQuery}
-                            className="shrink-0 h-10 w-10 flex items-center justify-center rounded-full hover:bg-muted transition-colors"
-                        >
-                            <X className="h-5 w-5" />
-                        </button>
-                    )}
                 </form>
             </div>
 
@@ -671,7 +670,7 @@ export default function Search() {
                     </div>
 
                     {/* RESULTS */}
-                    <main className="max-w-[1100px] mx-auto px-0 md:px-6">
+                    <main className="max-w-[1100px] mx-auto px-0 md:px-6 pt-4 md:pt-6 pb-6">
                         {isLoading && (
                             <div className="space-y-4 md:space-y-8 py-4 px-3 md:px-0">
                                 {[1, 2, 3].map(i => (
