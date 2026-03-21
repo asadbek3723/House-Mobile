@@ -1,110 +1,116 @@
 import { useState, useEffect } from "react";
 import { useAuthStore } from "@/store/authStore";
+import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 import {
-    ShoppingBag,
-    Loader2,
-    Clock,
-    CheckCircle2,
-    Truck,
-    Search,
-    Eye,
-    Download,
-    MoreVertical,
-    PackageCheck,
-    PackageX,
-    RefreshCw,
-    ShieldCheck,
-    AlertTriangle,
+    ShoppingBag, Loader2, Clock, CheckCircle2, Truck,
+    Search, Eye, PackageCheck, PackageX, RefreshCw,
+    ShieldCheck, AlertTriangle, ChevronDown, ChevronRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { cn, formatPriceNumber } from "@/lib/utils";
 import { toast } from "sonner";
 import { Helmet } from "react-helmet-async";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { orderService } from "@/services/api/orders";
+import { formatDistanceToNow } from "date-fns";
+import { uz } from "date-fns/locale";
 
-const statusConfig = {
-    CREATED: { label: "Yig'ilyabdi", color: 'bg-amber-500/10 text-amber-600 border-amber-500/20', icon: Clock, desc: 'Yangi buyurtma' },
-    PAID: { label: "To'landi", color: 'bg-blue-500/10 text-blue-600 border-blue-500/20', icon: CheckCircle2, desc: "To'lov qabul qilindi" },
-    ESCROW_HOLD: { label: "Safekeeping", color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20', icon: ShieldCheck, desc: "Pul escrowda ushlab turilibdi" },
-    DELIVERED: { label: "Yetkazildi", color: 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20', icon: Truck, desc: 'Mijozga yetkazildi' },
-    CONFIRMED: { label: "Qabul qilindi", color: 'bg-green-500/10 text-green-600 border-green-500/20', icon: PackageCheck, desc: 'Mijoz sifatni tasdiqladi' },
-    DISPUTE: { label: "Muammo (Dispute)", color: 'bg-red-500/10 text-red-600 border-red-500/20', icon: AlertTriangle, desc: 'Mijoz shikoyat qildi' },
-    REFUNDED: { label: "Qaytarildi", color: 'bg-zinc-500/10 text-zinc-600 border-zinc-500/20', icon: PackageX, desc: 'To\'lov qaytarildi' },
-    COMPLETED: { label: "Yakunlandi", color: 'bg-green-700/10 text-green-700 border-green-700/20', icon: CheckCircle2, desc: 'Bitim muvaffaqiyatli yopildi' },
-};
+const STATUS_CONFIG = {
+    CREATED:     { label: "Yig'ilyabdi",    short: "Yangi",     color: "#F59E0B", bg: "bg-amber-500/10",   text: "text-amber-400",   border: "border-amber-500/20",   Icon: Clock },
+    PAID:        { label: "To'landi",        short: "To'landi",  color: "#3B82F6", bg: "bg-blue-500/10",    text: "text-blue-400",    border: "border-blue-500/20",    Icon: CheckCircle2 },
+    ESCROW_HOLD: { label: "Escrow",          short: "Escrow",    color: "#10B981", bg: "bg-emerald-500/10", text: "text-emerald-400", border: "border-emerald-500/20", Icon: ShieldCheck },
+    DELIVERED:   { label: "Yetkazildi",      short: "Yetkazil.", color: "#6366F1", bg: "bg-indigo-500/10",  text: "text-indigo-400",  border: "border-indigo-500/20",  Icon: Truck },
+    CONFIRMED:   { label: "Qabul qilindi",   short: "Qabul",     color: "#22C55E", bg: "bg-green-500/10",   text: "text-green-400",   border: "border-green-500/20",   Icon: PackageCheck },
+    DISPUTE:     { label: "Muammo",          short: "Muammo",    color: "#EF4444", bg: "bg-red-500/10",     text: "text-red-400",     border: "border-red-500/20",     Icon: AlertTriangle },
+    REFUNDED:    { label: "Qaytarildi",      short: "Qaytaril.", color: "#64748B", bg: "bg-slate-500/10",   text: "text-slate-400",   border: "border-slate-500/20",   Icon: PackageX },
+    COMPLETED:   { label: "Yakunlandi",      short: "Yakunlan.", color: "#16A34A", bg: "bg-green-700/10",   text: "text-green-500",   border: "border-green-700/20",   Icon: CheckCircle2 },
+} as const;
+
+type StatusKey = keyof typeof STATUS_CONFIG;
+
+const FILTER_TABS = [
+    { key: "all",         label: "Barchasi" },
+    { key: "CREATED",     label: "Yangi" },
+    { key: "ESCROW_HOLD", label: "Escrow" },
+    { key: "DELIVERED",   label: "Yetkazildi" },
+    { key: "DISPUTE",     label: "Muammo" },
+    { key: "COMPLETED",   label: "Yakunlandi" },
+] as const;
+
+function StatusBadge({ status }: { status: string }) {
+    const cfg = STATUS_CONFIG[status as StatusKey] ?? STATUS_CONFIG.CREATED;
+    return (
+        <span className={cn("flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black border", cfg.bg, cfg.text, cfg.border)}>
+            <cfg.Icon className="h-2.5 w-2.5" />
+            {cfg.label}
+        </span>
+    );
+}
+
+function StatusMenu({ order, onUpdate }: { order: any; onUpdate: (id: string, status: string) => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <div className="relative">
+            <button
+                onClick={() => setOpen(v => !v)}
+                className="h-8 px-2.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-slate-400 hover:text-slate-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
+            >
+                <ChevronDown className="h-3 w-3" />
+                Holat
+            </button>
+            {open && (
+                <>
+                    <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+                    <div className="absolute right-0 bottom-10 z-50 w-52 bg-[#0e1829] border border-white/[0.08] rounded-2xl shadow-2xl overflow-hidden">
+                        <p className="text-[10px] font-black text-slate-600 uppercase tracking-widest px-3 pt-3 pb-1">Holatni o'zgartir</p>
+                        {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
+                            <button
+                                key={key}
+                                onClick={() => { onUpdate(order.id, key); setOpen(false); }}
+                                className={cn(
+                                    "w-full flex items-center gap-2.5 px-3 py-2.5 text-left hover:bg-white/[0.04] transition-colors",
+                                    order.status === key && "bg-white/[0.03]"
+                                )}
+                            >
+                                <div className={cn("h-7 w-7 rounded-lg flex items-center justify-center shrink-0", cfg.bg, cfg.border, "border")}>
+                                    <cfg.Icon className="h-3.5 w-3.5" style={{ color: cfg.color }} />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className={cn("text-[11px] font-black truncate", order.status === key ? cfg.text : "text-slate-300")}>{cfg.label}</p>
+                                </div>
+                                {order.status === key && <div className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: cfg.color }} />}
+                            </button>
+                        ))}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
 
 export default function OrdersAdmin() {
     const { user } = useAuthStore();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
     const [orders, setOrders] = useState<any[]>([]);
-    const [filteredOrders, setFilteredOrders] = useState<any[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
-    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [statusFilter, setStatusFilter] = useState("all");
     const [refreshing, setRefreshing] = useState(false);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState<PageSize>(20);
 
     useEffect(() => {
-        if (!user || user.role !== 'super_admin') {
-            navigate("/");
-            return;
-        }
-
+        if (!user || user.role !== "super_admin") { navigate("/"); return; }
         fetchOrders();
     }, [user, navigate]);
-
-    useEffect(() => {
-        let filtered = [...orders];
-
-        if (searchQuery) {
-            filtered = filtered.filter(order =>
-                order.orderNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                order.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                order.customerPhone.includes(searchQuery)
-            );
-        }
-
-        if (statusFilter !== 'all') {
-            filtered = filtered.filter(order => order.status === statusFilter);
-        }
-
-        setFilteredOrders(filtered);
-    }, [orders, searchQuery, statusFilter]);
 
     const fetchOrders = async () => {
         try {
             setLoading(true);
             const data = await orderService.getAllOrders();
             setOrders(data);
-            setFilteredOrders(data);
-        } catch (error) {
-            console.error("Error fetching orders:", error);
-            toast.error("Buyurtmalarni yuklashda xatolik");
-        } finally {
-            setLoading(false);
-        }
+        } catch { toast.error("Buyurtmalarni yuklashda xatolik"); }
+        finally { setLoading(false); }
     };
 
     const handleRefresh = async () => {
@@ -114,197 +120,213 @@ export default function OrdersAdmin() {
         toast.info("Ma'lumotlar yangilandi");
     };
 
-    const updateStatus = async (orderId: string, newStatus: any) => {
+    const updateStatus = async (orderId: string, newStatus: string) => {
         try {
-            await orderService.updateOrderStatus(orderId, newStatus);
+            await orderService.updateOrderStatus(orderId, newStatus as any);
+            setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
             toast.success("Holat yangilandi");
-
-            // Update local state
-            setOrders((prev: any[]) => prev.map((o: any) => o.id === orderId ? { ...o, status: newStatus } : o));
-        } catch (error: any) {
-            toast.error(error.message || "Xatolik yuz berdi");
-        }
+        } catch (e: any) { toast.error(e.message || "Xatolik"); }
     };
 
-    const viewDetails = (order: any) => {
-        navigate(`/admin/orders/${order.id}`);
-    };
+    const filtered = orders.filter(o => {
+        const q = searchQuery.toLowerCase();
+        const matchSearch = !q ||
+            (o.orderNumber?.toLowerCase() || "").includes(q) ||
+            (o.customerName?.toLowerCase() || "").includes(q) ||
+            (o.customerPhone || "").includes(q);
+        const matchStatus = statusFilter === "all" || o.status === statusFilter;
+        return matchSearch && matchStatus;
+    });
+
+    const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+    // Stats
+    const disputeCount  = orders.filter(o => o.status === "DISPUTE").length;
+    const newCount      = orders.filter(o => o.status === "CREATED").length;
+    const doneCount     = orders.filter(o => o.status === "COMPLETED").length;
 
     if (loading) {
         return (
             <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
-                <Loader2 className="h-10 w-10 text-[#3C50E0] animate-spin" />
-                <p className="text-zinc-500 font-medium">Barcha buyurtmalar yuklanmoqda...</p>
+                <Loader2 className="h-8 w-8 text-[#3C50E0] animate-spin" />
+                <p className="text-slate-500 text-sm font-medium">Buyurtmalar yuklanmoqda…</p>
             </div>
         );
     }
 
     return (
-        <div className="space-y-6">
-            <Helmet>
-                <title>Buyurtmalar Boshqaruvi | House Admin</title>
-            </Helmet>
+        <div className="space-y-4 pb-6">
+            <Helmet><title>Buyurtmalar | House Admin</title></Helmet>
 
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
-                <div>
-                    <h1 className="text-3xl md:text-4xl font-black text-zinc-900 dark:text-white tracking-tight">
-                        Buyurtmalar Markazi
-                    </h1>
-                    <p className="text-zinc-500 text-sm font-medium mt-2 max-w-md">
-                        Tizimdagi barcha tranzaktsiyalar, yetkazib berish jarayonlari va mijozlar bilan aloqalarni boshqarish markazi.
-                    </p>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Button
-                        variant="outline"
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-start justify-between gap-3 mb-5">
+                    <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <ShoppingBag className="h-5 w-5 text-[#3C50E0]" strokeWidth={2} />
+                            <h1 className="text-xl font-black text-slate-100 tracking-tight">Buyurtmalar Markazi</h1>
+                        </div>
+                        <p className="text-slate-500 text-xs">Barcha tranzaktsiya va yetkazib berishlar</p>
+                    </div>
+                    <button
                         onClick={handleRefresh}
                         disabled={refreshing}
-                        className="h-12 px-6 rounded-2xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 font-bold hover:bg-zinc-50 transition-all active:scale-95 shadow-sm"
+                        className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-colors shrink-0"
                     >
-                        <RefreshCw className={cn("h-4 w-4 mr-2", refreshing && "animate-spin")} />
-                        Yangilash
-                    </Button>
-                    <Button className="h-12 px-8 rounded-2xl bg-[#3C50E0] hover:bg-[#3C50E0]/90 text-white font-black uppercase tracking-wider text-xs transition-all active:scale-95 shadow-xl shadow-[#3C50E0]/20">
-                        <Download className="h-4 w-4 mr-2" />
-                        Hisobot (CSV)
-                    </Button>
+                        <RefreshCw className={cn("h-4 w-4 text-slate-400", refreshing && "animate-spin")} />
+                    </button>
+                </div>
+
+                {/* Stats grid */}
+                <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            <ShoppingBag className="h-3.5 w-3.5 text-[#3C50E0]" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Jami</span>
+                        </div>
+                        <p className="text-2xl font-black text-slate-100">{orders.length}</p>
+                    </div>
+                    <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            <Clock className="h-3.5 w-3.5 text-amber-400" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Yangi</span>
+                        </div>
+                        <p className="text-2xl font-black text-amber-400">{newCount}</p>
+                    </div>
+                    <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            <AlertTriangle className="h-3.5 w-3.5 text-red-400" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Muammo</span>
+                        </div>
+                        <p className="text-2xl font-black text-red-400">{disputeCount}</p>
+                    </div>
                 </div>
             </div>
 
-            {/* Main Content */}
-            <div className="grid grid-cols-1 gap-6">
-                {/* Filters & Actions */}
-                <Card className="border-0 bg-transparent shadow-none overflow-visible">
-                    <div className="bg-white dark:bg-zinc-900/50 backdrop-blur-md p-6 rounded-[2rem] border border-zinc-100 dark:border-zinc-800/50 mb-6">
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                            <Tabs value={statusFilter} onValueChange={setStatusFilter} className="w-full lg:w-auto">
-                                <TabsList className="bg-zinc-100/50 dark:bg-zinc-800/50 p-1.5 h-14 rounded-2xl">
-                                    <TabsTrigger value="all" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Barchasi</TabsTrigger>
-                                    <TabsTrigger value="CREATED" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Yangi</TabsTrigger>
-                                    <TabsTrigger value="ESCROW_HOLD" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Escrow</TabsTrigger>
-                                    <TabsTrigger value="DELIVERED" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg">Yetkazilgan</TabsTrigger>
-                                    <TabsTrigger value="DISPUTE" className="rounded-xl px-6 text-xs font-black uppercase tracking-wider data-[state=active]:bg-white dark:data-[state=active]:bg-zinc-700 data-[state=active]:shadow-lg text-red-500">Muammoli</TabsTrigger>
-                                </TabsList>
-                            </Tabs>
-                            <div className="relative w-full lg:w-[400px] group">
-                                <div className="absolute -inset-1 bg-[#3C50E0]/10 rounded-2xl blur opacity-0 group-hover:opacity-100 transition-opacity" />
-                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-400 group-focus-within:text-[#3C50E0] transition-colors z-10" />
-                                <Input
-                                    placeholder="Buyurtma #, Ism yoki Tel..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="pl-12 h-14 rounded-2xl border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/80 font-bold focus:border-[#3C50E0] transition-all relative z-10 shadow-sm"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                    <div className="bg-white dark:bg-zinc-900/40 rounded-[2.5rem] border border-zinc-100 dark:border-zinc-800/50 shadow-[0_8px_30px_rgb(0,0,0,0.02)] overflow-hidden transition-all">
-                        <div className="p-0">
-                            <div className="overflow-x-auto">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow className="bg-zinc-50/30 dark:bg-zinc-900/30 border-b border-zinc-100 dark:border-zinc-800 hover:bg-transparent">
-                                            <TableHead className="py-4 font-black text-[10px] uppercase tracking-[2px] text-zinc-500">Buyurtma ID</TableHead>
-                                            <TableHead className="py-4 font-black text-[10px] uppercase tracking-[2px] text-zinc-500">Mijoz</TableHead>
-                                            <TableHead className="py-4 font-black text-[10px] uppercase tracking-[2px] text-zinc-500">Summa</TableHead>
-                                            <TableHead className="py-4 font-black text-[10px] uppercase tracking-[2px] text-zinc-500">Holat</TableHead>
-                                            <TableHead className="py-4 font-black text-[10px] uppercase tracking-[2px] text-zinc-500">Sana</TableHead>
-                                            <TableHead className="py-4 text-right font-black text-[10px] uppercase tracking-[2px] text-zinc-500">Amallar</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {filteredOrders.length === 0 ? (
-                                            <TableRow>
-                                                <TableCell colSpan={6} className="py-20 text-center opacity-30">
-                                                    <ShoppingBag className="h-12 w-12 mx-auto mb-2 text-zinc-400" />
-                                                    <p className="font-bold uppercase tracking-widest text-xs text-zinc-500">Buyurtmalar topilmadi</p>
-                                                </TableCell>
-                                            </TableRow>
-                                        ) : (
-                                            filteredOrders.map((order: any) => {
-                                                const cfg = statusConfig[order.status as keyof typeof statusConfig] || statusConfig.CREATED;
-                                                return (
-                                                    <TableRow key={order.id} className="group hover:bg-zinc-50 dark:hover:bg-zinc-800/20 transition-colors border-zinc-100 dark:border-zinc-800">
-                                                        <TableCell className="py-4 font-mono font-black text-sm text-[#3C50E0]">
-                                                            #{order.orderNumber}
-                                                        </TableCell>
-                                                        <TableCell className="py-4">
-                                                            <div className="flex items-center gap-3">
-                                                                <Avatar className="h-9 w-9 border border-zinc-200 shadow-sm">
-                                                                    <AvatarImage src={order.user?.avatarUrl} />
-                                                                    <AvatarFallback className="bg-zinc-100 font-bold text-xs">{order.customerName.charAt(0)}</AvatarFallback>
-                                                                </Avatar>
-                                                                <div>
-                                                                    <p className="font-bold text-sm text-zinc-800 dark:text-zinc-100 leading-none mb-1">{order.customerName}</p>
-                                                                    <p className="text-xs text-zinc-500 font-medium">{order.customerPhone}</p>
-                                                                </div>
-                                                            </div>
-                                                        </TableCell>
-                                                        <TableCell className="py-4 font-black text-zinc-800 dark:text-zinc-100">
-                                                            {formatPriceNumber(order.totalAmount)} <span className="text-[10px] text-zinc-400 ml-0.5">{order.currency}</span>
-                                                        </TableCell>
-                                                        <TableCell className="py-4">
-                                                            <Badge className={cn("rounded-lg px-2.5 py-1 text-[10px] font-black uppercase tracking-wider border-0", cfg.color)}>
-                                                                <cfg.icon className="h-3 w-3 mr-1.5" />
-                                                                {cfg.label}
-                                                            </Badge>
-                                                        </TableCell>
-                                                        <TableCell className="py-4 text-xs font-bold text-zinc-500">
-                                                            {new Date(order.createdAt).toLocaleDateString('uz-UZ', { month: 'short', day: 'numeric', year: 'numeric' })}
-                                                        </TableCell>
-                                                        <TableCell className="py-4 text-right">
-                                                            <div className="flex items-center justify-end gap-1">
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    onClick={() => viewDetails(order)}
-                                                                    className="h-9 w-9 rounded-lg hover:bg-[#3C50E0]/10 hover:text-[#3C50E0]"
-                                                                >
-                                                                    <Eye className="h-4.5 w-4.5" />
-                                                                </Button>
-                                                                <DropdownMenu>
-                                                                    <DropdownMenuTrigger asChild>
-                                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg">
-                                                                            <MoreVertical className="h-4.5 w-4.5" />
-                                                                        </Button>
-                                                                    </DropdownMenuTrigger>
-                                                                    <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-2xl border-zinc-200 dark:border-zinc-800">
-                                                                        <DropdownMenuLabel className="font-black text-[10px] uppercase tracking-widest text-zinc-400 p-3">Holatni boshqarish</DropdownMenuLabel>
-                                                                        <DropdownMenuSeparator />
-                                                                        {Object.entries(statusConfig).map(([key, val]) => (
-                                                                            <DropdownMenuItem
-                                                                                key={key}
-                                                                                onClick={() => updateStatus(order.id, key)}
-                                                                                className={cn(
-                                                                                    "flex items-center gap-3 p-3 cursor-pointer",
-                                                                                    order.status === key && "bg-zinc-50 dark:bg-zinc-800"
-                                                                                )}
-                                                                            >
-                                                                                <div className={cn("h-8 w-8 rounded-lg flex items-center justify-center shrink-0", val.color)}>
-                                                                                    <val.icon className="h-4 w-4" />
-                                                                                </div>
-                                                                                <div className="flex-1">
-                                                                                    <p className="font-bold text-xs">{val.label}</p>
-                                                                                    <p className="text-[10px] text-zinc-400 font-medium line-clamp-1">{val.desc}</p>
-                                                                                </div>
-                                                                            </DropdownMenuItem>
-                                                                        ))}
-                                                                    </DropdownMenuContent>
-                                                                </DropdownMenu>
-                                                            </div>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                )
-                                            })
-                                        )}
-                                    </TableBody>
-                                </Table>
-                            </div>
-                        </div>
-                    </div>
-                </Card>
+            {/* Search */}
+            <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                <input
+                    type="text"
+                    placeholder="Buyurtma #, ism yoki telefon..."
+                    value={searchQuery}
+                    onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#0e1829] border border-white/[0.08] text-slate-200 text-sm placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
+                />
             </div>
 
+            {/* Status filter — horizontal scroll */}
+            <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+                {FILTER_TABS.map(tab => {
+                    const count = tab.key === "all" ? orders.length : orders.filter(o => o.status === tab.key).length;
+                    const active = statusFilter === tab.key;
+                    return (
+                        <button
+                            key={tab.key}
+                            onClick={() => { setStatusFilter(tab.key); setPage(1); }}
+                            className={cn(
+                                "flex items-center gap-1.5 h-8 px-3 rounded-xl text-[11px] font-black whitespace-nowrap border transition-all shrink-0",
+                                active
+                                    ? "bg-[#3C50E0] border-[#3C50E0] text-white shadow-lg shadow-[#3C50E0]/20"
+                                    : "bg-white/[0.04] border-white/[0.06] text-slate-500 hover:text-slate-300"
+                            )}
+                        >
+                            {tab.label}
+                            <span className={cn(
+                                "text-[10px] px-1.5 py-0.5 rounded-full font-black",
+                                active ? "bg-white/20" : "bg-white/[0.06]"
+                            )}>
+                                {count}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+
+            {/* Order cards */}
+            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                {filtered.length === 0 ? (
+                    <div className="flex flex-col items-center py-16 gap-3">
+                        <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                            <ShoppingBag className="h-7 w-7 text-slate-700" />
+                        </div>
+                        <p className="text-slate-600 font-bold text-sm">
+                            {searchQuery || statusFilter !== "all" ? "Buyurtma topilmadi" : "Hali buyurtmalar yo'q"}
+                        </p>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-white/[0.04]">
+                        {paginated.map((order: any) => {
+                            const cfg = STATUS_CONFIG[order.status as StatusKey] ?? STATUS_CONFIG.CREATED;
+                            return (
+                                <div key={order.id} className="p-4">
+                                    {/* Top row: order # + date + status */}
+                                    <div className="flex items-start justify-between gap-2 mb-3">
+                                        <div className="flex items-center gap-2">
+                                            {/* Color dot */}
+                                            <div className="h-2 w-2 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: cfg.color }} />
+                                            <span className="text-[12px] font-black text-[#80CAEE] font-mono">
+                                                #{order.orderNumber}
+                                            </span>
+                                        </div>
+                                        <StatusBadge status={order.status} />
+                                    </div>
+
+                                    {/* Customer row */}
+                                    <div className="flex items-center gap-2.5 mb-3">
+                                        <Avatar className="h-9 w-9 shrink-0">
+                                            <AvatarImage src={order.user?.avatarUrl} />
+                                            <AvatarFallback className="bg-white/[0.06] text-slate-400 font-black text-xs">
+                                                {order.customerName?.charAt(0) || "?"}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-[13px] font-black text-slate-100 truncate">{order.customerName}</p>
+                                            <p className="text-[11px] text-slate-500">{order.customerPhone}</p>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                            <p className="text-[13px] font-black text-slate-100">
+                                                {formatPriceNumber(order.totalAmount)}
+                                            </p>
+                                            <p className="text-[10px] text-slate-500 font-bold">{order.currency}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* Bottom row: date + actions */}
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[10px] text-slate-600 font-medium">
+                                            {order.createdAt
+                                                ? formatDistanceToNow(new Date(order.createdAt), { addSuffix: true, locale: uz })
+                                                : "—"}
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                            <StatusMenu order={order} onUpdate={updateStatus} />
+                                            <button
+                                                onClick={() => navigate(`/admin/orders/${order.id}`)}
+                                                className="h-8 w-8 rounded-lg bg-[#3C50E0]/10 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center justify-center transition-colors hover:bg-[#3C50E0]/20"
+                                            >
+                                                <ChevronRight className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {filtered.length > 0 && (
+                    <div className="px-4">
+                        <AdminPagination
+                            total={filtered.length}
+                            page={page}
+                            pageSize={pageSize}
+                            onPageChange={setPage}
+                            onPageSizeChange={s => { setPageSize(s); setPage(1); }}
+                        />
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

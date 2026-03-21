@@ -88,6 +88,9 @@ export function ReelVideoPlayer({
                 onTouchEnd={onTouchEnd}
                 onTouchMove={onTouchMove}
                 onClick={onTap}
+                onContextMenu={(e) => e.preventDefault()}
+                controlsList="nodownload nofullscreen noremoteplayback"
+                disablePictureInPicture
                 className="h-full w-full object-cover"
             />
 

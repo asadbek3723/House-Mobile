@@ -1,59 +1,47 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { ShoppingBag, Trash2, Edit, Search, Filter, MoreVertical, ExternalLink, Package, Save, X, Loader2, ArrowRight, Tag, Boxes } from "lucide-react";
+import {
+    ShoppingBag, Trash2, Edit, Search, Package,
+    Save, X, Loader2, Tag, RefreshCw, Plus,
+    CheckCircle, AlertCircle, ChevronRight
+} from "lucide-react";
+import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 import { cn, formatCurrencySymbol } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export default function ProductsList() {
     const [products, setProducts] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
+    const [stockFilter, setStockFilter] = useState<"all" | "in" | "out">("all");
     const [editingProduct, setEditingProduct] = useState<any>(null);
-    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState<PageSize>(20);
 
-    useEffect(() => {
-        fetchProducts();
-    }, []);
+    useEffect(() => { fetchProducts(); }, []);
 
     const fetchProducts = async () => {
         setLoading(true);
         try {
             const { data, error } = await supabase
-                .from('products')
-                .select('*')
-                .order('id', { ascending: false });
-
+                .from("products")
+                .select("*")
+                .order("id", { ascending: false });
             if (error) throw error;
             setProducts(data || []);
         } catch (error: any) {
-            toast.error("Mahsulotlarni yuklashda xatolik: " + error.message);
+            toast.error("Yuklashda xatolik: " + error.message);
         } finally {
             setLoading(false);
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!window.confirm("Rostdan ham ushbu mahsulotni o'chirmoqchimisiz?")) return;
-
+        if (!window.confirm("Mahsulotni o'chirishni tasdiqlaysizmi?")) return;
         try {
-            const { error } = await supabase.from('products').delete().eq('id', id);
+            const { error } = await supabase.from("products").delete().eq("id", id);
             if (error) throw error;
             toast.success("Mahsulot o'chirildi");
             fetchProducts();
@@ -62,29 +50,23 @@ export default function ProductsList() {
         }
     };
 
-    const handleEdit = (product: any) => {
-        setEditingProduct({ ...product });
-        setIsEditDialogOpen(true);
-    };
-
     const handleSaveEdit = async () => {
         if (!editingProduct) return;
         setIsSaving(true);
         try {
             const { error } = await supabase
-                .from('products')
+                .from("products")
                 .update({
                     title: editingProduct.title,
                     price: editingProduct.price,
                     description: editingProduct.description,
                     category: editingProduct.category,
-                    in_stock: editingProduct.in_stock
+                    in_stock: editingProduct.in_stock,
                 })
-                .eq('id', editingProduct.id);
-
+                .eq("id", editingProduct.id);
             if (error) throw error;
             toast.success("Mahsulot yangilandi");
-            setIsEditDialogOpen(false);
+            setEditingProduct(null);
             fetchProducts();
         } catch (error: any) {
             toast.error("Yangilashda xatolik: " + error.message);
@@ -93,219 +75,333 @@ export default function ProductsList() {
         }
     };
 
-    const toggleStock = async (id: string, currentStatus: boolean) => {
+    const toggleStock = async (id: string, current: boolean) => {
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ in_stock: !currentStatus })
-                .eq('id', id);
-
+            const { error } = await supabase.from("products").update({ in_stock: !current }).eq("id", id);
             if (error) throw error;
-            toast.success("Statut yangilandi");
-            fetchProducts();
+            setProducts(prev => prev.map(p => p.id === id ? { ...p, in_stock: !current } : p));
+            toast.success(current ? "Tugagan deb belgilandi" : "Sotuvda deb belgilandi");
         } catch (error: any) {
             toast.error("Xatolik: " + error.message);
         }
     };
 
-    const filteredProducts = products.filter(p =>
-        (p.title?.toLowerCase() || "").includes(searchQuery.toLowerCase()) ||
-        (p.category?.toLowerCase() || "").includes(searchQuery.toLowerCase()) ||
-        (p.id?.toString() || "").includes(searchQuery)
-    );
+    const filtered = products.filter(p => {
+        const q = searchQuery.toLowerCase();
+        const matchSearch = !q || (p.title?.toLowerCase() || "").includes(q)
+            || (p.category?.toLowerCase() || "").includes(q)
+            || (p.id?.toString() || "").includes(q);
+        const matchStock = stockFilter === "all"
+            || (stockFilter === "in" && p.in_stock)
+            || (stockFilter === "out" && !p.in_stock);
+        return matchSearch && matchStock;
+    });
+
+    const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+    const inStockCount = products.filter(p => p.in_stock).length;
+    const outStockCount = products.filter(p => !p.in_stock).length;
 
     return (
-        <div className="space-y-6">
-            {/* Header Card */}
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between bg-white dark:bg-zinc-900 p-5 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm">
-                <div>
-                    <h2 className="text-2xl font-black text-zinc-800 dark:text-white tracking-tight">Mahsulotlar Ombori</h2>
-                    <p className="text-zinc-500 text-sm font-medium">Platformadagi barcha e'lonlar va mahsulotlar boshqaruvi</p>
+        <div className="space-y-4 pb-6">
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-start justify-between gap-3 mb-5">
+                    <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <ShoppingBag className="h-5 w-5 text-[#3C50E0]" strokeWidth={2} />
+                            <h1 className="text-xl font-black text-slate-100 tracking-tight">Mahsulotlar Ombori</h1>
+                        </div>
+                        <p className="text-slate-500 text-xs">Platformadagi barcha mahsulotlar boshqaruvi</p>
+                    </div>
+                    <button
+                        onClick={fetchProducts}
+                        className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-colors shrink-0"
+                    >
+                        <RefreshCw className="h-4 w-4 text-slate-400" />
+                    </button>
                 </div>
-                <div className="flex items-center gap-3">
-                    <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                        <Input
-                            placeholder="Qidirish..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-[#f7f9fc] dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 pl-10 h-11 w-64 rounded-lg focus-visible:ring-[#3C50E0]/20"
-                        />
+
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            <Package className="h-3.5 w-3.5 text-[#3C50E0]" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Jami</span>
+                        </div>
+                        <p className="text-2xl font-black text-slate-100">{products.length}</p>
+                    </div>
+                    <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            <CheckCircle className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Sotuvda</span>
+                        </div>
+                        <p className="text-2xl font-black text-emerald-400">{inStockCount}</p>
+                    </div>
+                    <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-1.5 mb-1">
+                            <AlertCircle className="h-3.5 w-3.5 text-red-400" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Tugagan</span>
+                        </div>
+                        <p className="text-2xl font-black text-red-400">{outStockCount}</p>
                     </div>
                 </div>
             </div>
 
-            {/* Products Grid / Table */}
-            <div className="rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 overflow-hidden">
-                <div className="max-w-full overflow-x-auto">
-                    <table className="w-full table-auto">
-                        <thead>
-                            <tr className="bg-[#f7f9fc] text-left dark:bg-zinc-800/50">
-                                <th className="min-w-[250px] py-4 px-6 text-xs font-black text-zinc-500 uppercase tracking-[2px]">Mahsulot</th>
-                                <th className="min-w-[150px] py-4 px-6 text-xs font-black text-zinc-500 uppercase tracking-[2px]">Kategoriyam & Narx</th>
-                                <th className="min-w-[120px] py-4 px-6 text-xs font-black text-zinc-500 uppercase tracking-[2px]">Holat</th>
-                                <th className="py-4 px-6 text-right text-xs font-black text-zinc-500 uppercase tracking-[2px]">Amallar</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                            {loading ? (
-                                [1, 2, 3, 4, 5].map(i => (
-                                    <tr key={i} className="animate-pulse">
-                                        <td colSpan={4} className="py-10 px-6 text-center text-zinc-300 dark:text-zinc-700 font-bold uppercase tracking-widest text-[10px]">Ma'lumotlar olinmoqda...</td>
-                                    </tr>
-                                ))
-                            ) : filteredProducts.length === 0 ? (
-                                <tr>
-                                    <td colSpan={4} className="py-24 px-6 text-center">
-                                        <div className="flex flex-col items-center gap-3 opacity-30">
-                                            <Package className="h-12 w-12 text-zinc-400" />
-                                            <p className="text-zinc-500 font-black uppercase tracking-[3px] text-[10px]">Mahsulotlar topilmadi</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredProducts.map((p) => (
-                                    <tr key={p.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-all group">
-                                        <td className="py-5 px-6">
-                                            <div className="flex items-center gap-4">
-                                                <div className="h-14 w-14 rounded-xl bg-[#f1f5f9] dark:bg-zinc-800 border-2 border-transparent group-hover:border-[#3C50E0]/30 transition-all flex items-center justify-center shrink-0 overflow-hidden">
-                                                    <ShoppingBag className="h-6 w-6 text-zinc-300" />
-                                                </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <span className="text-sm font-black text-zinc-800 dark:text-white truncate max-w-[200px]">{p.title}</span>
-                                                    <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest truncate">{p.id.slice(0, 12)}...</span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4 md:py-5 px-4 md:px-6">
-                                            <div className="flex flex-col gap-1.5">
-                                                <span className="text-xs font-black text-[#3C50E0] dark:text-[#80CAEE] uppercase tracking-tighter flex items-center gap-1.5">
-                                                    <Tag className="h-3 w-3" /> {p.category}
-                                                </span>
-                                                <span className="text-sm font-black text-zinc-800 dark:text-white">
-                                                    {p.price?.toLocaleString()} {formatCurrencySymbol(p.currency || "UZS")}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="py-5 px-6">
-                                            <button
-                                                onClick={() => toggleStock(p.id, p.in_stock)}
-                                                className={cn(
-                                                    "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800",
-                                                    p.in_stock
-                                                        ? "bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20"
-                                                        : "bg-red-500/10 text-red-500 border-red-500/20"
-                                                )}
-                                            >
-                                                <div className={cn("h-1.5 w-1.5 rounded-full", p.in_stock ? "bg-[#10B981]" : "bg-red-500")} />
-                                                {p.in_stock ? "Sotuvda" : "Tugagan"}
-                                            </button>
-                                        </td>
-                                        <td className="py-4 md:py-5 px-4 md:px-6 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Button
-                                                    onClick={() => handleEdit(p)}
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-9 w-9 md:h-10 md:w-10 text-zinc-400 hover:text-[#3C50E0] hover:bg-[#3C50E0]/10 rounded-lg transition-colors"
-                                                >
-                                                    <Edit className="h-4 w-4" />
-                                                </Button>
-                                                <Button
-                                                    onClick={() => handleDelete(p.id)}
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-9 w-9 md:h-10 md:w-10 text-zinc-400 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+            {/* Search */}
+            <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                <input
+                    type="text"
+                    placeholder="Nomi, kategoriya yoki ID..."
+                    value={searchQuery}
+                    onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#0e1829] border border-white/[0.08] text-slate-200 text-sm placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
+                />
+            </div>
+
+            {/* Stock filter tabs */}
+            <div className="flex gap-2">
+                {([
+                    { key: "all", label: "Barchasi", count: products.length },
+                    { key: "in",  label: "Sotuvda",  count: inStockCount },
+                    { key: "out", label: "Tugagan",  count: outStockCount },
+                ] as const).map(tab => (
+                    <button
+                        key={tab.key}
+                        onClick={() => { setStockFilter(tab.key); setPage(1); }}
+                        className={cn(
+                            "flex-1 h-9 rounded-xl text-xs font-black transition-all border flex items-center justify-center gap-1.5",
+                            stockFilter === tab.key
+                                ? "bg-[#3C50E0] border-[#3C50E0] text-white shadow-lg shadow-[#3C50E0]/20"
+                                : "bg-white/[0.04] border-white/[0.06] text-slate-500 hover:text-slate-300"
+                        )}
+                    >
+                        {tab.label}
+                        <span className={cn(
+                            "text-[10px] px-1.5 py-0.5 rounded-full font-black",
+                            stockFilter === tab.key ? "bg-white/20" : "bg-white/[0.06]"
+                        )}>
+                            {tab.count}
+                        </span>
+                    </button>
+                ))}
+            </div>
+
+            {/* Product cards */}
+            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                {loading ? (
+                    <div className="divide-y divide-white/[0.04]">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <div key={i} className="flex items-center gap-3 p-4 animate-pulse">
+                                <div className="h-12 w-12 rounded-xl bg-white/[0.06] shrink-0" />
+                                <div className="flex-1 space-y-2">
+                                    <div className="h-3 bg-white/[0.06] rounded w-2/5" />
+                                    <div className="h-2.5 bg-white/[0.04] rounded w-1/3" />
+                                </div>
+                                <div className="h-7 w-16 bg-white/[0.04] rounded-lg shrink-0" />
+                            </div>
+                        ))}
+                    </div>
+                ) : filtered.length === 0 ? (
+                    <div className="flex flex-col items-center py-16 gap-3">
+                        <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                            <Package className="h-7 w-7 text-slate-700" />
+                        </div>
+                        <p className="text-slate-600 font-bold text-sm">Mahsulotlar topilmadi</p>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-white/[0.04]">
+                        {paginated.map((p) => (
+                            <div key={p.id} className="flex items-center gap-3 px-4 py-3.5 group">
+                                {/* Icon */}
+                                <div className="h-12 w-12 rounded-xl bg-white/[0.05] border border-white/[0.06] flex items-center justify-center shrink-0">
+                                    <ShoppingBag className="h-5 w-5 text-slate-500" />
+                                </div>
+
+                                {/* Info */}
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-[13px] font-black text-slate-100 truncate">{p.title}</p>
+                                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                        <span className="flex items-center gap-1 text-[10px] font-bold text-[#80CAEE]">
+                                            <Tag className="h-2.5 w-2.5" />
+                                            {p.category || "—"}
+                                        </span>
+                                        <span className="text-[10px] font-black text-slate-300">
+                                            {p.price?.toLocaleString()} {formatCurrencySymbol(p.currency || "UZS")}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Stock badge + actions */}
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                        onClick={() => toggleStock(p.id, p.in_stock)}
+                                        className={cn(
+                                            "h-6 px-2 rounded-full text-[10px] font-black flex items-center gap-1 border transition-colors",
+                                            p.in_stock
+                                                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
+                                                : "bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20"
+                                        )}
+                                    >
+                                        <div className={cn("h-1.5 w-1.5 rounded-full", p.in_stock ? "bg-emerald-400" : "bg-red-400")} />
+                                        {p.in_stock ? "Sotuvda" : "Tugagan"}
+                                    </button>
+                                    <button
+                                        onClick={() => setEditingProduct({ ...p })}
+                                        className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-[#3C50E0]/15 hover:text-[#3C50E0] flex items-center justify-center transition-colors text-slate-500"
+                                    >
+                                        <Edit className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        onClick={() => handleDelete(p.id)}
+                                        className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-red-500/15 hover:text-red-400 flex items-center justify-center transition-colors text-slate-500"
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {/* Pagination */}
+                {filtered.length > 0 && (
+                    <div className="px-4">
+                        <AdminPagination
+                            total={filtered.length}
+                            page={page}
+                            pageSize={pageSize}
+                            onPageChange={setPage}
+                            onPageSizeChange={s => { setPageSize(s); setPage(1); }}
+                        />
+                    </div>
+                )}
             </div>
 
             {/* Edit Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                <DialogContent className="sm:max-w-[500px] bg-white dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="text-xl font-black text-zinc-800 dark:text-white uppercase tracking-tighter">Mahsulotni tahrirlash</DialogTitle>
+            <Dialog open={!!editingProduct} onOpenChange={o => { if (!o) setEditingProduct(null); }}>
+                <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-[#070d1a] border-white/[0.08] p-0 [&>button]:hidden">
+                    <DialogHeader className="px-5 pt-5 pb-0">
+                        <div className="flex items-center justify-between">
+                            <DialogTitle className="text-base font-black text-slate-100">Mahsulotni tahrirlash</DialogTitle>
+                            <button
+                                onClick={() => setEditingProduct(null)}
+                                className="h-7 w-7 rounded-lg bg-white/[0.05] flex items-center justify-center text-slate-400 hover:text-slate-200"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
                     </DialogHeader>
+
                     {editingProduct && (
-                        <div className="grid gap-5 md:gap-6 py-6 font-medium">
-                            <div className="grid gap-2">
-                                <label className="text-xs font-black text-zinc-500 uppercase tracking-widest ml-1">Mahsulot nomi</label>
-                                <Input
+                        <div className="px-5 py-4 space-y-4">
+                            {/* Product icon preview */}
+                            <div className="flex items-center gap-3 p-3 bg-white/[0.03] rounded-xl border border-white/[0.06]">
+                                <div className="h-10 w-10 rounded-xl bg-[#3C50E0]/10 border border-[#3C50E0]/20 flex items-center justify-center shrink-0">
+                                    <ShoppingBag className="h-5 w-5 text-[#3C50E0]" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-xs font-black text-slate-300 truncate">{editingProduct.title}</p>
+                                    <p className="text-[10px] text-slate-600 font-mono">{editingProduct.id?.slice(0, 16)}…</p>
+                                </div>
+                            </div>
+
+                            {/* Name */}
+                            <div className="space-y-1.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-slate-500">Mahsulot nomi</label>
+                                <input
                                     value={editingProduct.title}
-                                    onChange={(e) => setEditingProduct({ ...editingProduct, title: e.target.value })}
-                                    className="bg-[#f7f9fc] dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 h-11 md:h-12 rounded-lg font-bold"
+                                    onChange={e => setEditingProduct({ ...editingProduct, title: e.target.value })}
+                                    className="w-full h-10 px-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-100 text-sm focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
                                 />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="grid gap-2">
-                                    <label className="text-xs font-black text-zinc-500 uppercase tracking-widest ml-1">Narxi</label>
-                                    <Input
+
+                            {/* Price + Category */}
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1.5">
+                                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-500">Narxi</label>
+                                    <input
                                         type="number"
                                         value={editingProduct.price}
-                                        onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
-                                        className="bg-[#f7f9fc] dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 h-11 md:h-12 rounded-lg font-bold"
+                                        onChange={e => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
+                                        className="w-full h-10 px-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-100 text-sm focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
                                     />
                                 </div>
-                                <div className="grid gap-2">
-                                    <label className="text-xs font-black text-zinc-500 uppercase tracking-widest ml-1">Kategoriya</label>
-                                    <Input
-                                        value={editingProduct.category}
-                                        onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
-                                        className="bg-[#f7f9fc] dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 h-11 md:h-12 rounded-lg font-bold"
+                                <div className="space-y-1.5">
+                                    <label className="text-[11px] font-black uppercase tracking-widest text-slate-500">Kategoriya</label>
+                                    <input
+                                        value={editingProduct.category || ""}
+                                        onChange={e => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                                        className="w-full h-10 px-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-100 text-sm focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
                                     />
                                 </div>
                             </div>
-                            <div className="grid gap-2">
-                                <label className="text-xs font-black uppercase tracking-widest text-zinc-500 ml-1">Holati</label>
-                                <div className="flex items-center gap-4">
-                                    <Button
+
+                            {/* Stock status */}
+                            <div className="space-y-1.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-slate-500">Holati</label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <button
                                         type="button"
-                                        variant={editingProduct.in_stock ? "default" : "outline"}
                                         onClick={() => setEditingProduct({ ...editingProduct, in_stock: true })}
-                                        className="flex-1 h-10 rounded-lg font-bold"
+                                        className={cn(
+                                            "h-10 rounded-xl text-sm font-black border transition-all flex items-center justify-center gap-2",
+                                            editingProduct.in_stock
+                                                ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                                                : "bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300"
+                                        )}
                                     >
+                                        <CheckCircle className="h-4 w-4" />
                                         Sotuvda
-                                    </Button>
-                                    <Button
+                                    </button>
+                                    <button
                                         type="button"
-                                        variant={!editingProduct.in_stock ? "destructive" : "outline"}
                                         onClick={() => setEditingProduct({ ...editingProduct, in_stock: false })}
-                                        className="flex-1 h-10 rounded-lg font-bold"
+                                        className={cn(
+                                            "h-10 rounded-xl text-sm font-black border transition-all flex items-center justify-center gap-2",
+                                            !editingProduct.in_stock
+                                                ? "bg-red-500/15 border-red-500/30 text-red-400"
+                                                : "bg-white/[0.04] border-white/[0.08] text-slate-500 hover:text-slate-300"
+                                        )}
                                     >
+                                        <AlertCircle className="h-4 w-4" />
                                         Tugagan
-                                    </Button>
+                                    </button>
                                 </div>
                             </div>
-                            <div className="grid gap-2">
-                                <label className="text-xs font-black text-zinc-500 uppercase tracking-widest ml-1">Tavsif</label>
+
+                            {/* Description */}
+                            <div className="space-y-1.5">
+                                <label className="text-[11px] font-black uppercase tracking-widest text-slate-500">Tavsif</label>
                                 <textarea
-                                    className="flex min-h-[100px] w-full rounded-lg border border-zinc-200 bg-[#f7f9fc] px-4 py-3 text-sm font-bold dark:bg-zinc-900 dark:border-zinc-800 focus:outline-none focus:ring-2 focus:ring-[#3C50E0]/20"
-                                    value={editingProduct.description}
-                                    onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                                    rows={3}
+                                    value={editingProduct.description || ""}
+                                    onChange={e => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-100 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
                                 />
                             </div>
                         </div>
                     )}
-                    <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)} className="font-black uppercase tracking-widest text-xs h-12 px-8 rounded-lg">Bekor qilish</Button>
-                        <Button
+
+                    <div className="px-5 pb-5 flex gap-2">
+                        <button
+                            onClick={() => setEditingProduct(null)}
+                            className="flex-1 h-11 rounded-xl border border-white/[0.08] text-slate-400 text-sm font-bold transition-colors hover:text-slate-200"
+                        >
+                            Bekor qilish
+                        </button>
+                        <button
                             onClick={handleSaveEdit}
                             disabled={isSaving}
-                            className="bg-[#3C50E0] hover:bg-[#2b3cb5] text-white font-black uppercase tracking-widest text-xs h-12 px-8 rounded-xl shadow-lg shadow-[#3C50E0]/20 min-w-[140px]"
+                            className="flex-1 h-11 rounded-xl bg-[#3C50E0] hover:bg-[#3C50E0]/90 text-white text-sm font-black transition-all shadow-lg shadow-[#3C50E0]/20 disabled:opacity-50 flex items-center justify-center gap-2"
                         >
-                            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                            {isSaving
+                                ? <Loader2 className="h-4 w-4 animate-spin" />
+                                : <Save className="h-4 w-4" />
+                            }
                             Saqlash
-                        </Button>
-                    </DialogFooter>
+                        </button>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

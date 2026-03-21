@@ -13,7 +13,7 @@ export const AdminLayout = () => {
     }, [location.pathname]);
 
     return (
-        <div className="flex h-screen overflow-hidden bg-[#070d1a] text-slate-100">
+        <div className="flex h-screen overflow-hidden bg-[#070d1a] text-slate-100" style={{ fontFamily: "'Inter', 'DM Sans', system-ui, sans-serif" }}>
             {/* Sidebar */}
             <AdminSidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 

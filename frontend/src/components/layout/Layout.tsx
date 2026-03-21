@@ -22,19 +22,28 @@ export const Layout = () => {
     const { isCollapsed, setCollapsed } = useSidebarStore();
     const isAiChatOpen = useAiChatStore((s) => s.isOpen);
     const prevPathname = useRef(location.pathname);
-
+    const locationRef = useRef(location.pathname);
+    useEffect(() => { locationRef.current = location.pathname; }, [location.pathname]);
 
     // YouTube-style Adaptive Sidebar
     useEffect(() => {
         const handleResize = () => {
             const width = window.innerWidth;
             const sidebarStore = useSidebarStore.getState();
+            const isPostDetail = locationRef.current.startsWith("/post/");
 
-            if (width < 1312) {
-                if (!sidebarStore.isCollapsed) sidebarStore.toggleCollapsed();
+            if (isPostDetail) {
+                // On PostDetail: only auto-open on very large screens (>= 1600px)
+                if (width >= 1600) {
+                    if (sidebarStore.isCollapsed) sidebarStore.toggleCollapsed();
+                } else {
+                    if (!sidebarStore.isCollapsed) sidebarStore.toggleCollapsed();
+                }
             } else {
-                if (sidebarStore.isCollapsed) {
-                    sidebarStore.toggleCollapsed();
+                if (width < 1312) {
+                    if (!sidebarStore.isCollapsed) sidebarStore.toggleCollapsed();
+                } else {
+                    if (sidebarStore.isCollapsed) sidebarStore.toggleCollapsed();
                 }
             }
 

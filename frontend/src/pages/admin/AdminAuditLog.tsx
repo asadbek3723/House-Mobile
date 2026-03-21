@@ -1,108 +1,131 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Clock, Download, Search, ShieldCheck } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Helmet } from "react-helmet-async";
+import { cn } from "@/lib/utils";
 
 export default function AdminAuditLog() {
     const [logs, setLogs] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => {
         const fetchLogs = async () => {
             setLoading(true);
             const { data, error } = await supabase
                 .from('supervisor_audit_logs')
-                .select(`
-          *,
-          profiles!supervisor_id(full_name, role)
-        `)
+                .select(`*, profiles!supervisor_id(full_name, role)`)
                 .order('created_at', { ascending: false })
                 .limit(100);
-
-            if (!error && data) {
-                setLogs(data);
-            }
+            if (!error && data) setLogs(data);
             setLoading(false);
         };
-
         fetchLogs();
     }, []);
 
+    const filtered = logs.filter(l =>
+        !searchQuery.trim() ||
+        (l.action_type?.toLowerCase() || "").includes(searchQuery.toLowerCase()) ||
+        (l.profiles?.full_name?.toLowerCase() || "").includes(searchQuery.toLowerCase())
+    );
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 pb-6">
             <Helmet><title>Audit Log - Harakatlar Tarixi</title></Helmet>
 
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-black text-slate-100 flex items-center gap-2">
-                        <ShieldCheck className="text-emerald-500 w-8 h-8" />
-                        Audit Log
-                    </h1>
-                    <p className="text-slate-400">Kim, qachon, nimani o'zgartirganligi tarixi</p>
-                </div>
-                <div className="flex gap-2">
-                    <div className="relative w-64">
-                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
-                        <Input type="text" placeholder="Harakat turi / Qidiruv..." className="pl-9 bg-slate-900 border-slate-700 font-mono text-sm" />
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <ShieldCheck className="h-5 w-5 text-emerald-400" strokeWidth={2} />
+                            <h1 className="text-xl font-black text-slate-100 tracking-tight">Audit Log</h1>
+                        </div>
+                        <p className="text-slate-500 text-xs">Kim, qachon, nimani o'zgartirganligi tarixi</p>
                     </div>
-                    <Button variant="outline" className="border-slate-700 bg-slate-900"><Download className="w-4 h-4" /></Button>
+                    <button className="h-9 w-9 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0">
+                        <Download className="h-4 w-4 text-slate-400" />
+                    </button>
                 </div>
             </div>
 
-            <Card className="bg-slate-900 border-slate-800">
-                <CardHeader>
-                    <CardTitle>Oxirgi harakatlar yozuvi</CardTitle>
-                    <CardDescription>Barcha admin, moderator va supervisor harakatlar chronologik ketma-ketlikda</CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm text-left font-mono">
-                            <thead className="bg-slate-950/50 text-slate-400">
-                                <tr>
-                                    <th className="px-6 py-3 font-semibold">Tugallangan Vaqt</th>
-                                    <th className="px-6 py-3 font-semibold">Ijrochi</th>
-                                    <th className="px-6 py-3 font-semibold">Harakat Turi</th>
-                                    <th className="px-6 py-3 font-semibold">Mo'ljal (Target)</th>
-                                    <th className="px-6 py-3 font-semibold">Sabab / O'zgarish</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-800/50">
-                                {loading ? (
-                                    <tr><td colSpan={5} className="text-center py-8 text-slate-500">Yuklanmoqda...</td></tr>
-                                ) : logs.length === 0 ? (
-                                    <tr><td colSpan={5} className="text-center py-8 text-slate-500">Hech qanday ma'lumot topilmadi</td></tr>
-                                ) : logs.map((log) => (
-                                    <tr key={log.id} className="hover:bg-slate-800/20 transition-colors">
-                                        <td className="px-6 py-4 flex items-center gap-2 text-slate-400 whitespace-nowrap">
-                                            <Clock className="w-4 h-4 text-blue-500" />
-                                            {new Date(log.created_at).toLocaleString('uz-UZ')}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="text-white font-medium">{log.profiles?.full_name || 'System'}</div>
-                                            <div className="text-xs text-slate-500">{log.profiles?.role || 'automatic'}</div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <Badge variant="outline" className="bg-blue-500/10 text-blue-400 border-blue-500/20">
-                                                {log.action_type}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-slate-300">{log.target_type}: {log.target_id?.slice(0, 8)}...</span>
-                                        </td>
-                                        <td className="px-6 py-4 text-slate-500 max-w-xs truncate">
-                                            {log.reason || JSON.stringify(log.target_meta) || '-'}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+            {/* Search */}
+            <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                <input
+                    type="text"
+                    placeholder="Harakat turi / Qidiruv..."
+                    value={searchQuery}
+                    onChange={e => setSearchQuery(e.target.value)}
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#0e1829] border border-white/[0.08] text-slate-200 text-sm placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40 font-mono"
+                />
+            </div>
+
+            {/* Log cards */}
+            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                    <p className="text-sm font-black text-slate-100">Oxirgi harakatlar yozuvi</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Barcha admin, moderator va supervisor harakatlar chronologik ketma-ketlikda</p>
+                </div>
+
+                {loading ? (
+                    <div className="py-16 text-center">
+                        <p className="text-slate-600 text-sm font-bold">Yuklanmoqda...</p>
                     </div>
-                </CardContent>
-            </Card>
+                ) : filtered.length === 0 ? (
+                    <div className="py-16 flex flex-col items-center gap-3">
+                        <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                            <ShieldCheck className="h-7 w-7 text-slate-700" />
+                        </div>
+                        <p className="text-slate-600 text-sm font-bold">Hech qanday ma'lumot topilmadi</p>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-white/[0.04]">
+                        {filtered.map((log) => (
+                            <div key={log.id} className="p-4">
+                                {/* Row 1: actor + time */}
+                                <div className="flex items-center justify-between gap-3 mb-2">
+                                    <div className="flex items-center gap-2">
+                                        <div className="h-7 w-7 rounded-full bg-[#3C50E0]/10 border border-[#3C50E0]/20 flex items-center justify-center shrink-0">
+                                            <span className="text-[9px] font-black text-[#3C50E0]">
+                                                {log.profiles?.full_name?.charAt(0) || "S"}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs font-black text-slate-200 leading-none">
+                                                {log.profiles?.full_name || 'System'}
+                                            </p>
+                                            <p className="text-[10px] text-slate-600 mt-0.5">{log.profiles?.role || 'automatic'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1 shrink-0">
+                                        <Clock className="h-3 w-3 text-blue-400" />
+                                        <span className="text-[10px] text-slate-600 font-mono">
+                                            {new Date(log.created_at).toLocaleDateString('uz-UZ')}
+                                        </span>
+                                    </div>
+                                </div>
+                                {/* Row 2: action + target */}
+                                <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                                        {log.action_type}
+                                    </span>
+                                    {log.target_type && (
+                                        <span className="text-[11px] text-slate-500 font-mono truncate max-w-[160px]">
+                                            {log.target_type}: {log.target_id?.slice(0, 8)}...
+                                        </span>
+                                    )}
+                                </div>
+                                {(log.reason || log.target_meta) && (
+                                    <p className="text-[11px] text-slate-600 mt-1.5 truncate">
+                                        {log.reason || JSON.stringify(log.target_meta)}
+                                    </p>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

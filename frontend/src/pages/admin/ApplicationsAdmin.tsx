@@ -1,33 +1,44 @@
 import { useState, useEffect } from "react";
 import { applicationService } from "@/services/api/applications";
 import {
-    CheckCircle,
-    XCircle,
-    Search,
-    Clock,
-    Phone,
-    Send,
-    Instagram,
-    FileText,
-    BadgeCheck,
-    X as CloseIcon,
-    Store,
-    Film
+    CheckCircle, XCircle, Search, Clock, Phone, Send,
+    Instagram, FileText, BadgeCheck, X as CloseIcon,
+    Store, Film, RefreshCw, ChevronRight
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { uz } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import {
-    Dialog,
-    DialogContent,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 
+const STATUS_CONFIG = {
+    approved: { label: "Tasdiqlandi", color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/20", dot: "bg-emerald-400" },
+    rejected: { label: "Rad etildi",  color: "bg-red-500/15 text-red-400 border-red-500/20",         dot: "bg-red-400"     },
+    pending:  { label: "Kutilmoqda",  color: "bg-amber-500/15 text-amber-400 border-amber-500/20",   dot: "bg-amber-400"   },
+} as const;
+
+const TYPE_CONFIG = {
+    seller:  { label: "Sotuvchi",  color: "bg-blue-500/15 text-blue-400 border-blue-500/20",  Icon: Store },
+    blogger: { label: "Blogger",   color: "bg-purple-500/15 text-purple-400 border-purple-500/20", Icon: Film  },
+} as const;
+
+function getStatus(s: string) { return STATUS_CONFIG[s as keyof typeof STATUS_CONFIG] ?? STATUS_CONFIG.pending; }
+function getType(t: string) { return TYPE_CONFIG[t as keyof typeof TYPE_CONFIG] ?? TYPE_CONFIG.seller; }
+
+const STATUS_TABS = [
+    { key: "all",      label: "Barcha"      },
+    { key: "pending",  label: "Kutilmoqda"  },
+    { key: "approved", label: "Tasdiqlandi" },
+    { key: "rejected", label: "Rad etildi"  },
+] as const;
+
+const TYPE_TABS = [
+    { key: "all",     label: "Hammasi"   },
+    { key: "seller",  label: "Sotuvchi"  },
+    { key: "blogger", label: "Blogger"   },
+] as const;
 
 export default function ApplicationsAdmin() {
     const [loading, setLoading] = useState(true);
@@ -38,10 +49,10 @@ export default function ApplicationsAdmin() {
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [typeFilter, setTypeFilter] = useState("all");
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState<PageSize>(20);
 
-    useEffect(() => {
-        fetchApplications();
-    }, []);
+    useEffect(() => { fetchApplications(); }, []);
 
     const fetchApplications = async () => {
         try {
@@ -49,8 +60,7 @@ export default function ApplicationsAdmin() {
             const data = await applicationService.getAllApplications();
             setApplications(data);
             setFilteredApps(data);
-        } catch (error) {
-            console.error("Fetch apps error:", error);
+        } catch {
             toast.error("Arizalarni yuklashda xatolik");
         } finally {
             setLoading(false);
@@ -58,25 +68,16 @@ export default function ApplicationsAdmin() {
     };
 
     useEffect(() => {
-        let filtered = applications;
-
-        if (searchQuery) {
-            filtered = filtered.filter(app =>
-                app.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                app.phone.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                app.user?.username?.toLowerCase().includes(searchQuery.toLowerCase())
-            );
-        }
-
-        if (statusFilter !== "all") {
-            filtered = filtered.filter(app => app.status === statusFilter);
-        }
-
-        if (typeFilter !== "all") {
-            filtered = filtered.filter(app => app.type === typeFilter);
-        }
-
-        setFilteredApps(filtered);
+        let f = applications;
+        if (searchQuery) f = f.filter(a =>
+            a.fullName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            a.phone?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            a.user?.username?.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+        if (statusFilter !== "all") f = f.filter(a => a.status === statusFilter);
+        if (typeFilter !== "all") f = f.filter(a => a.type === typeFilter);
+        setFilteredApps(f);
+        setPage(1);
     }, [searchQuery, statusFilter, typeFilter, applications]);
 
     const handleAction = async (id: string, status: 'approved' | 'rejected') => {
@@ -91,262 +92,328 @@ export default function ApplicationsAdmin() {
         }
     };
 
-    const getStatusBadge = (status: string) => {
-        switch (status) {
-            case 'approved': return <Badge className="bg-green-500 rounded-full">Tasdiqlandi</Badge>;
-            case 'rejected': return <Badge variant="destructive" className="rounded-full">Rad etildi</Badge>;
-            default: return <Badge variant="outline" className="text-amber-600 border-amber-600 rounded-full">Kutilmoqda</Badge>;
-        }
-    };
+    const paginatedApps = filteredApps.slice((page - 1) * pageSize, page * pageSize);
+
+    const pendingCount = applications.filter(a => a.status === 'pending').length;
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-black tracking-tight">Arizalar boshqaruvi</h1>
-                    <p className="text-muted-foreground">Sotuvchi va Blogger bo'lish uchun kelib tushgan so'rovlar</p>
+        <div className="space-y-4 pb-6">
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <h1 className="text-xl font-black text-slate-100 tracking-tight">Arizalar boshqaruvi</h1>
+                            {pendingCount > 0 && (
+                                <span className="bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                                    {pendingCount}
+                                </span>
+                            )}
+                        </div>
+                        <p className="text-slate-500 text-xs">Sotuvchi va Blogger so'rovlari · {filteredApps.length} ta</p>
+                    </div>
+                    <button
+                        onClick={fetchApplications}
+                        disabled={loading}
+                        className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center shrink-0 transition-colors"
+                    >
+                        <RefreshCw className={cn("h-4 w-4 text-slate-400", loading && "animate-spin")} />
+                    </button>
                 </div>
-                <div className="flex items-center gap-2">
-                    <Button onClick={fetchApplications} variant="outline" size="sm" className="rounded-full">
-                        Yangilash
-                    </Button>
-                </div>
-            </div>
 
-            {/* Filters */}
-            <Card className="p-4 flex flex-col md:flex-row gap-4 bg-[#0e1829] border-white/[0.08] shadow-sm rounded-2xl">
-                <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        placeholder="Ism, telefon yoki username bo'yicha qidirish..."
-                        className="pl-10 h-10 rounded-xl"
+                {/* Search */}
+                <div className="relative mb-3">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                    <input
+                        placeholder="Ism, telefon yoki username bo'yicha qid..."
+                        className="w-full bg-white/[0.05] border border-white/[0.08] text-slate-100 placeholder:text-slate-600 rounded-xl pl-9 pr-4 h-10 text-sm focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
                 </div>
-                <div className="flex gap-2">
-                    <select
-                        className="h-10 px-4 rounded-xl border border-input bg-background text-sm font-medium focus:ring-2 focus:ring-primary outline-none"
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                    >
-                        <option value="all">Barcha holatlar</option>
-                        <option value="pending">Kutilmoqda</option>
-                        <option value="approved">Tasdiqlangan</option>
-                        <option value="rejected">Rad etilgan</option>
-                    </select>
-                    <select
-                        className="h-10 px-4 rounded-xl border border-input bg-background text-sm font-medium focus:ring-2 focus:ring-primary outline-none"
-                        value={typeFilter}
-                        onChange={(e) => setTypeFilter(e.target.value)}
-                    >
-                        <option value="all">Barcha turlar</option>
-                        <option value="seller">Sotuvchilar</option>
-                        <option value="blogger">Bloggerlar</option>
-                    </select>
-                </div>
-            </Card>
 
-            {loading ? (
-                <div className="py-20 flex flex-col items-center gap-4">
-                    <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                    <p className="text-muted-foreground">Arizalar yuklanmoqda...</p>
-                </div>
-            ) : filteredApps.length === 0 ? (
-                <Card className="p-20 text-center flex flex-col items-center gap-4 border-dashed bg-transparent shadow-none">
-                    <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center">
-                        <FileText className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <p className="text-muted-foreground font-medium">Hozircha arizalar mavjud emas</p>
-                </Card>
-            ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {filteredApps.map((app) => (
-                        <Card
-                            key={app.id}
-                            className="p-5 hover:shadow-lg transition-all border border-white/[0.08] bg-[#0e1829] rounded-2xl cursor-pointer group"
-                            onClick={() => { setSelectedApp(app); setDialogOpen(true); }}
+                {/* Status tabs */}
+                <div className="flex items-center gap-1.5 p-1 bg-white/[0.04] rounded-xl mb-2">
+                    {STATUS_TABS.map(tab => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setStatusFilter(tab.key)}
+                            className={cn(
+                                "flex-1 h-7 rounded-lg text-[11px] font-bold transition-all",
+                                statusFilter === tab.key
+                                    ? "bg-[#3C50E0] text-white"
+                                    : "text-slate-500 hover:text-slate-300"
+                            )}
                         >
-                            <div className="flex items-start justify-between mb-4">
-                                <div className="flex items-center gap-3">
-                                    <Avatar className="h-12 w-12 border-2 border-primary/10">
-                                        <AvatarImage src={app.user?.avatarUrl} />
-                                        <AvatarFallback>{app.fullName.charAt(0)}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <h3 className="font-bold text-base group-hover:text-primary transition-colors">{app.fullName}</h3>
-                                        <p className="text-xs text-muted-foreground">@{app.user?.username || 'user'}</p>
-                                    </div>
-                                </div>
-                                <div className="flex flex-col items-end gap-2">
-                                    {getStatusBadge(app.status)}
-                                    <Badge variant="secondary" className="text-[10px] uppercase font-black tracking-widest px-2">
-                                        {app.type === 'seller' ? 'Sotuvchi' : 'Blogger'}
-                                    </Badge>
-                                </div>
-                            </div>
-
-                            <div className="space-y-3 mb-4">
-                                <div className="flex items-center gap-2 text-sm text-slate-400">
-                                    <Phone className="h-4 w-4" />
-                                    <span>{app.phone}</span>
-                                </div>
-                                {app.telegram && (
-                                    <div className="flex items-center gap-2 text-sm text-slate-400">
-                                        <Send className="h-4 w-4" />
-                                        <span>{app.telegram}</span>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="p-3 bg-white/[0.04] rounded-xl text-xs line-clamp-2 italic text-slate-400">
-                                "{app.reason}"
-                            </div>
-
-                            <div className="mt-4 flex items-center justify-between text-[10px] text-muted-foreground font-medium uppercase tracking-widest">
-                                <span>{format(new Date(app.createdAt), "d-MMM, yyyy", { locale: uz })}</span>
-                                <Button variant="ghost" size="sm" className="h-7 px-2 text-[10px] font-bold">
-                                    Batafsil
-                                </Button>
-                            </div>
-                        </Card>
+                            {tab.label}
+                        </button>
                     ))}
                 </div>
-            )}
 
-            {/* Application Detail Dialog */}
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl p-0 overflow-hidden border-none shadow-2xl">
-                    {selectedApp && (
-                        <div className="flex flex-col">
-                            <div className={cn(
-                                "p-8 text-white",
-                                selectedApp.type === 'seller' ? "bg-blue-600" : "bg-amber-500"
-                            )}>
-                                <div className="flex items-start justify-between">
-                                    <div className="flex items-center gap-4">
-                                        <Avatar className="h-20 w-20 border-4 border-white/20 shadow-xl">
-                                            <AvatarImage src={selectedApp.user?.avatarUrl} />
-                                            <AvatarFallback className="text-2xl text-zinc-900 bg-white">{selectedApp.fullName.charAt(0)}</AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <h2 className="text-2xl font-black">{selectedApp.fullName}</h2>
-                                            <p className="opacity-80 font-medium">@{selectedApp.user?.username || 'user'}</p>
-                                            <div className="mt-2 flex gap-2">
-                                                <Badge className="bg-white/20 hover:bg-white/30 border-none text-white rounded-full">
-                                                    {selectedApp.type === 'seller' ? <Store className="h-3 w-3 mr-1" /> : <Film className="h-3 w-3 mr-1" />}
-                                                    {selectedApp.type === 'seller' ? 'Sotuvchi ariza' : 'Blogger ariza'}
-                                                </Badge>
-                                            </div>
+                {/* Type tabs */}
+                <div className="flex items-center gap-2">
+                    {TYPE_TABS.map(tab => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setTypeFilter(tab.key)}
+                            className={cn(
+                                "h-7 px-3 rounded-lg text-[11px] font-bold border transition-all",
+                                typeFilter === tab.key
+                                    ? "bg-white/[0.1] text-slate-100 border-white/[0.2]"
+                                    : "text-slate-500 border-white/[0.06] hover:border-white/[0.12]"
+                            )}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* List */}
+            {loading ? (
+                <div className="space-y-2">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <div key={i} className="animate-pulse bg-[#0e1829] rounded-2xl border border-white/[0.06] p-4 flex gap-3">
+                            <div className="h-11 w-11 rounded-xl bg-white/[0.06] shrink-0" />
+                            <div className="flex-1 space-y-2">
+                                <div className="h-3 bg-white/[0.06] rounded-full w-1/2" />
+                                <div className="h-2.5 bg-white/[0.04] rounded-full w-2/3" />
+                                <div className="h-2 bg-white/[0.03] rounded-full w-full mt-2" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            ) : filteredApps.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3 bg-[#0e1829] rounded-2xl border border-white/[0.06]">
+                    <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                        <FileText className="h-7 w-7 text-slate-700" />
+                    </div>
+                    <p className="text-slate-600 font-bold text-sm">Arizalar topilmadi</p>
+                </div>
+            ) : (
+                <div className="space-y-2">
+                    {paginatedApps.map((app) => {
+                        const st = getStatus(app.status);
+                        const tp = getType(app.type);
+                        const TypeIcon = tp.Icon;
+                        return (
+                            <div
+                                key={app.id}
+                                onClick={() => { setSelectedApp(app); setDialogOpen(true); }}
+                                className="bg-[#0e1829] rounded-2xl border border-white/[0.06] p-4 cursor-pointer hover:border-white/[0.12] active:scale-[0.99] transition-all"
+                            >
+                                {/* Top row */}
+                                <div className="flex items-start gap-3">
+                                    <Avatar className="h-11 w-11 rounded-xl border border-white/[0.08] shrink-0">
+                                        <AvatarImage src={app.user?.avatarUrl} />
+                                        <AvatarFallback className="bg-[#3C50E0]/20 text-[#3C50E0] font-black text-base rounded-xl">
+                                            {app.fullName?.charAt(0)}
+                                        </AvatarFallback>
+                                    </Avatar>
+
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[13px] font-black text-slate-100 truncate">{app.fullName}</span>
+                                            <span className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border shrink-0", st.color)}>
+                                                {st.label}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 mt-0.5">
+                                            <span className="text-[11px] text-slate-600">@{app.user?.username || 'user'}</span>
+                                            <span className="text-slate-700">·</span>
+                                            <span className={cn("text-[10px] font-bold flex items-center gap-1 px-1.5 py-0.5 rounded border", tp.color)}>
+                                                <TypeIcon className="h-2.5 w-2.5" />
+                                                {tp.label}
+                                            </span>
                                         </div>
                                     </div>
-                                    <Button variant="ghost" size="icon" onClick={() => setDialogOpen(false)} className="text-white hover:bg-white/10 rounded-full">
-                                        <CloseIcon className="h-6 w-6" />
-                                    </Button>
-                                </div>
-                            </div>
-
-                            <div className="p-8 space-y-8 bg-[#070d1a]">
-                                {/* Contacts */}
-                                <div className="grid grid-cols-2 gap-6">
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Telefon</p>
-                                        <p className="font-bold flex items-center gap-2">
-                                            <Phone className="h-4 w-4 text-primary" />
-                                            {selectedApp.phone}
-                                        </p>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Telegram</p>
-                                        <p className="font-bold flex items-center gap-2">
-                                            <Send className="h-4 w-4 text-blue-500" />
-                                            {selectedApp.telegram || "Ko'rsatilmagan"}
-                                        </p>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Instagram</p>
-                                        <p className="font-bold flex items-center gap-2">
-                                            <Instagram className="h-4 w-4 text-pink-500" />
-                                            {selectedApp.instagram || "Ko'rsatilmagan"}
-                                        </p>
-                                    </div>
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Sana</p>
-                                        <p className="font-bold flex items-center gap-2 text-zinc-500">
-                                            <Clock className="h-4 w-4" />
-                                            {format(new Date(selectedApp.createdAt), "d MMMM, yyyy", { locale: uz })}
-                                        </p>
-                                    </div>
                                 </div>
 
-                                {/* Type Specific Info */}
-                                <div className="p-6 bg-[#0e1829] rounded-3xl space-y-4 border border-white/[0.08]">
-                                    {selectedApp.type === 'seller' ? (
-                                        <>
-                                            <div>
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Do'kon / Brend nomi</p>
-                                                <p className="font-black text-lg text-primary">{selectedApp.businessName}</p>
-                                            </div>
-                                            <div>
-                                                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Nima sotmoqchi</p>
-                                                <p className="text-sm leading-relaxed">{selectedApp.businessDescription || "Noma'lum"}</p>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Mavzu</p>
-                                                    <p className="font-black text-primary">{selectedApp.contentTheme}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Auditoriya</p>
-                                                    <p className="font-black text-primary">{selectedApp.audienceSize || "Noma'lum"}</p>
-                                                </div>
-                                            </div>
-                                        </>
+                                {/* Contact row */}
+                                <div className="flex items-center gap-3 mt-3 flex-wrap">
+                                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                        <Phone className="h-3 w-3" />
+                                        {app.phone}
+                                    </span>
+                                    {app.telegram && (
+                                        <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                            <Send className="h-3 w-3" />
+                                            {app.telegram}
+                                        </span>
                                     )}
                                 </div>
 
-                                {/* Reason / Letter */}
-                                <div className="space-y-2">
-                                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Ariza sababi / Maqsadi</p>
-                                    <div className="p-6 bg-primary/5 rounded-3xl border border-primary/10 relative italic text-zinc-700 dark:text-zinc-300 leading-relaxed quote shadow-inner">
-                                        "{selectedApp.reason}"
+                                {/* Reason */}
+                                {app.reason && (
+                                    <div className="mt-2.5 bg-white/[0.03] rounded-xl px-3 py-2 text-[11px] text-slate-500 italic line-clamp-2">
+                                        "{app.reason}"
+                                    </div>
+                                )}
+
+                                {/* Bottom row */}
+                                <div className="flex items-center justify-between mt-3">
+                                    <span className="flex items-center gap-1 text-[10px] text-slate-700 font-medium">
+                                        <Clock className="h-3 w-3" />
+                                        {format(new Date(app.createdAt), "d-MMM, yyyy", { locale: uz })}
+                                    </span>
+                                    <span className="flex items-center gap-1 text-[11px] text-[#3C50E0] font-bold">
+                                        Batafsil <ChevronRight className="h-3.5 w-3.5" />
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* Pagination */}
+            {filteredApps.length > 0 && (
+                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.06] px-4 py-3">
+                    <AdminPagination
+                        total={filteredApps.length}
+                        page={page}
+                        pageSize={pageSize}
+                        onPageChange={setPage}
+                        onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
+                    />
+                </div>
+            )}
+
+            {/* Detail Dialog */}
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogContent className="max-w-lg w-[calc(100%-2rem)] max-h-[92vh] overflow-y-auto rounded-2xl p-0 border-white/[0.08] bg-[#070d1a] shadow-2xl">
+                    {selectedApp && (() => {
+                        const st = getStatus(selectedApp.status);
+                        const tp = getType(selectedApp.type);
+                        const TypeIcon = tp.Icon;
+                        return (
+                            <div className="flex flex-col">
+                                {/* Dialog header */}
+                                <div className={cn(
+                                    "p-5 text-white relative",
+                                    selectedApp.type === 'seller' ? "bg-gradient-to-br from-blue-600 to-blue-800" : "bg-gradient-to-br from-purple-600 to-purple-800"
+                                )}>
+                                    <button
+                                        onClick={() => setDialogOpen(false)}
+                                        className="absolute top-4 right-4 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                                    >
+                                        <CloseIcon className="h-4 w-4" />
+                                    </button>
+
+                                    <div className="flex items-center gap-4">
+                                        <Avatar className="h-16 w-16 border-2 border-white/20 shadow-xl rounded-2xl">
+                                            <AvatarImage src={selectedApp.user?.avatarUrl} />
+                                            <AvatarFallback className="text-xl font-black bg-white/20 rounded-2xl">
+                                                {selectedApp.fullName?.charAt(0)}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 min-w-0">
+                                            <h2 className="text-lg font-black truncate">{selectedApp.fullName}</h2>
+                                            <p className="text-white/70 text-sm">@{selectedApp.user?.username || 'user'}</p>
+                                            <div className="flex items-center gap-2 mt-1.5">
+                                                <span className="bg-white/15 text-white text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1">
+                                                    <TypeIcon className="h-2.5 w-2.5" />
+                                                    {tp.label} ariza
+                                                </span>
+                                                <span className={cn("text-[10px] font-black px-2 py-0.5 rounded-full border", st.color)}>
+                                                    {st.label}
+                                                </span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
 
-                                {/* Actions */}
-                                {selectedApp.status === 'pending' ? (
-                                    <div className="flex gap-4 pt-4">
-                                        <Button
-                                            variant="outline"
-                                            className="flex-1 rounded-full h-14 border-red-500 text-red-500 hover:bg-red-500 hover:text-white transition-all font-bold gap-2"
-                                            onClick={() => handleAction(selectedApp.id, 'rejected')}
-                                        >
-                                            <XCircle className="h-5 w-5" />
-                                            Rad etish
-                                        </Button>
-                                        <Button
-                                            className="flex-1 rounded-full h-14 bg-green-500 hover:bg-green-600 shadow-lg shadow-green-500/20 font-bold gap-2"
-                                            onClick={() => handleAction(selectedApp.id, 'approved')}
-                                        >
-                                            <BadgeCheck className="h-5 w-5" />
-                                            Tasdiqlash
-                                        </Button>
+                                {/* Dialog body */}
+                                <div className="p-5 space-y-5">
+                                    {/* Contacts */}
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {[
+                                            { label: "Telefon", value: selectedApp.phone, icon: <Phone className="h-3.5 w-3.5 text-[#3C50E0]" /> },
+                                            { label: "Telegram", value: selectedApp.telegram || "—", icon: <Send className="h-3.5 w-3.5 text-blue-400" /> },
+                                            { label: "Instagram", value: selectedApp.instagram || "—", icon: <Instagram className="h-3.5 w-3.5 text-pink-400" /> },
+                                            { label: "Sana", value: format(new Date(selectedApp.createdAt), "d MMM, yyyy", { locale: uz }), icon: <Clock className="h-3.5 w-3.5 text-slate-500" /> },
+                                        ].map(({ label, value, icon }) => (
+                                            <div key={label} className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.06]">
+                                                <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">{label}</p>
+                                                <p className="font-bold text-[12px] text-slate-200 flex items-center gap-1.5 truncate">
+                                                    {icon} {value}
+                                                </p>
+                                            </div>
+                                        ))}
                                     </div>
-                                ) : (
-                                    <div className={cn(
-                                        "p-6 rounded-3xl flex items-center justify-center gap-3 font-black uppercase tracking-widest",
-                                        selectedApp.status === 'approved' ? "bg-green-100 text-green-700 border border-green-200" : "bg-red-100 text-red-700 border border-red-200"
-                                    )}>
-                                        {selectedApp.status === 'approved' ? <CheckCircle className="h-6 w-6" /> : <XCircle className="h-6 w-6" />}
-                                        {selectedApp.status === 'approved' ? "Ariza tasdiqlangan" : "Ariza rad etilgan"}
+
+                                    {/* Type specific */}
+                                    <div className="bg-[#0e1829] rounded-xl p-4 border border-white/[0.06] space-y-3">
+                                        {selectedApp.type === 'seller' ? (
+                                            <>
+                                                <div>
+                                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Do'kon / Brend nomi</p>
+                                                    <p className="font-black text-base text-[#3C50E0]">{selectedApp.businessName}</p>
+                                                </div>
+                                                {selectedApp.businessDescription && (
+                                                    <div>
+                                                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Nima sotmoqchi</p>
+                                                        <p className="text-sm text-slate-300 leading-relaxed">{selectedApp.businessDescription}</p>
+                                                    </div>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Mavzu</p>
+                                                    <p className="font-black text-purple-400">{selectedApp.contentTheme || "—"}</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Auditoriya</p>
+                                                    <p className="font-black text-purple-400">{selectedApp.audienceSize || "—"}</p>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
+
+                                    {/* Reason */}
+                                    {selectedApp.reason && (
+                                        <div>
+                                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-2">Ariza sababi</p>
+                                            <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 text-sm text-slate-400 italic leading-relaxed">
+                                                "{selectedApp.reason}"
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Actions */}
+                                    {selectedApp.status === 'pending' ? (
+                                        <div className="flex gap-3 pt-1">
+                                            <button
+                                                onClick={() => handleAction(selectedApp.id, 'rejected')}
+                                                className="flex-1 h-12 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 font-black text-sm flex items-center justify-center gap-2 transition-all"
+                                            >
+                                                <XCircle className="h-4 w-4" /> Rad etish
+                                            </button>
+                                            <button
+                                                onClick={() => handleAction(selectedApp.id, 'approved')}
+                                                className="flex-1 h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
+                                            >
+                                                <BadgeCheck className="h-4 w-4" /> Tasdiqlash
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className={cn(
+                                            "h-12 rounded-xl flex items-center justify-center gap-2 font-black text-sm",
+                                            selectedApp.status === 'approved'
+                                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                                                : "bg-red-500/10 text-red-400 border border-red-500/20"
+                                        )}>
+                                            {selectedApp.status === 'approved'
+                                                ? <><CheckCircle className="h-4 w-4" /> Ariza tasdiqlangan</>
+                                                : <><XCircle className="h-4 w-4" /> Ariza rad etilgan</>
+                                            }
+                                        </div>
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        );
+                    })()}
                 </DialogContent>
             </Dialog>
         </div>

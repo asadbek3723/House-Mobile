@@ -1,10 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { ShieldAlert, UserX, AlertTriangle, Fingerprint, ShieldBan, Filter } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { ShieldAlert, UserX, AlertTriangle, Fingerprint, ShieldBan, Filter, ShieldCheck } from "lucide-react";
 import { Helmet } from "react-helmet-async";
+import { cn } from "@/lib/utils";
 
 export default function AdminFraudSecurity() {
     const [alerts, setAlerts] = useState<any[]>([]);
@@ -38,120 +36,121 @@ export default function AdminFraudSecurity() {
             }
             setLoading(false);
         };
-
         fetchAlerts();
     }, []);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 pb-6">
             <Helmet><title>Xavfsizlik va Fraud Center</title></Helmet>
 
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-3xl font-black text-slate-100 flex items-center gap-2">
-                        <ShieldAlert className="text-red-500 w-8 h-8" /> Fraud & Security
-                    </h1>
-                    <p className="text-slate-400">Shubhali harakatlar, ehtimoliy VPN loginlar va bloklangan akkauntlar markazi</p>
-                </div>
-                <Button variant="outline" className="border-slate-700 bg-slate-900 text-slate-300">
-                    <Filter className="w-4 h-4 mr-2" /> Filtrlash
-                </Button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card className="bg-slate-900 border-red-900/50 shadow-[0_0_15px_rgba(220,38,38,0.1)] relative overflow-hidden">
-                    <div className="absolute right-0 top-0 w-24 h-24 bg-red-500/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
-                    <CardContent className="p-6">
-                        <div className="flex items-center gap-4">
-                            <div className="p-3 bg-red-500/20 rounded-lg text-red-500"><AlertTriangle className="w-6 h-6" /></div>
-                            <div>
-                                <p className="text-sm text-red-400/80 uppercase tracking-widest font-semibold">Yangi Alertlar</p>
-                                <h3 className="text-3xl font-black mt-1 text-white">{alerts.filter(a => a.status === 'open').length}</h3>
-                            </div>
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <ShieldAlert className="h-5 w-5 text-red-400" strokeWidth={2} />
+                            <h1 className="text-xl font-black text-slate-100 tracking-tight">Fraud & Security</h1>
                         </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-slate-900 border-amber-900/50">
-                    <CardContent className="p-6">
-                        <div className="flex items-center gap-4">
-                            <div className="p-3 bg-amber-500/20 rounded-lg text-amber-500"><Fingerprint className="w-6 h-6" /></div>
-                            <div>
-                                <p className="text-sm text-amber-400/80 uppercase tracking-widest font-semibold">VPN/Proxy Login</p>
-                                <h3 className="text-3xl font-black mt-1 text-white">{vpnCount}</h3>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                <Card className="bg-slate-900 border-slate-800">
-                    <CardContent className="p-6">
-                        <div className="flex items-center gap-4">
-                            <div className="p-3 bg-slate-800 rounded-lg text-slate-400"><UserX className="w-6 h-6" /></div>
-                            <div>
-                                <p className="text-sm text-slate-500 uppercase tracking-widest font-semibold">Sotuvchi Bloklari</p>
-                                <h3 className="text-3xl font-black mt-1 text-white">{blockedSellers}</h3>
-                            </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <Card className="bg-slate-900 border-slate-800">
-                <CardHeader>
-                    <CardTitle>Shubhali Harakatlar (Fraud Alerts)</CardTitle>
-                    <CardDescription>Tizim tomonidan avtomat aniqlangan nosimmetrik harakatlar</CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm text-left">
-                            <thead className="bg-slate-950/50 text-slate-400">
-                                <tr>
-                                    <th className="px-6 py-3 font-semibold">Sana</th>
-                                    <th className="px-6 py-3 font-semibold">Foydalanuvchi</th>
-                                    <th className="px-6 py-3 font-semibold">Qoidabuzarlik Sababi (Reason)</th>
-                                    <th className="px-6 py-3 font-semibold">Holat</th>
-                                    <th className="px-6 py-3 font-semibold">Harakat</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-800/50">
-                                {loading ? (
-                                    <tr><td colSpan={5} className="text-center py-8 text-slate-500">Yuklanmoqda...</td></tr>
-                                ) : alerts.length === 0 ? (
-                                    <tr><td colSpan={5} className="text-center py-8 text-slate-500">Alertlar mavjud emas</td></tr>
-                                ) : alerts.map((alert) => (
-                                    <tr key={alert.id} className="hover:bg-slate-800/20">
-                                        <td className="px-6 py-4 text-slate-400 font-mono">
-                                            {new Date(alert.created_at).toLocaleString('uz-UZ')}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="text-white font-medium">{alert.profiles?.full_name || 'Noma\'lum'}</div>
-                                            <div className="text-xs text-slate-500 font-mono">{alert.profiles?.phone || alert.user_id?.slice(0, 8)}</div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-slate-300 bg-slate-800 px-2 py-1 rounded font-mono text-xs border border-slate-700">
-                                                {alert.reason_code}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <Badge variant="outline" className={alert.status === 'open' ? 'border-red-500/50 text-red-500 bg-red-500/10' : 'border-emerald-500/50 text-emerald-500 bg-emerald-500/10'}>
-                                                {alert.status.toUpperCase()}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            {alert.status === 'open' && (
-                                                <Button size="sm" variant="destructive" className="bg-red-900 hover:bg-red-800 text-red-100 w-full">
-                                                    <ShieldBan className="w-4 h-4 mr-2" /> Bloklash
-                                                </Button>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                        <p className="text-slate-500 text-xs">Shubhali harakatlar, ehtimoliy VPN loginlar va bloklangan akkauntlar markazi</p>
                     </div>
-                </CardContent>
-            </Card>
+                    <button className="h-9 px-3 rounded-xl bg-white/[0.05] border border-white/[0.08] text-slate-400 text-xs font-black flex items-center gap-1.5 shrink-0">
+                        <Filter className="h-3.5 w-3.5" /> Filtrlash
+                    </button>
+                </div>
+            </div>
+
+            {/* Alert count — big */}
+            <div className="bg-[#0e1829] rounded-2xl border border-red-500/20 p-5 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent" />
+                <div className="relative flex items-center gap-4">
+                    <div className="h-14 w-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+                        <AlertTriangle className="h-7 w-7 text-red-400" />
+                    </div>
+                    <div>
+                        <p className="text-[10px] font-black text-red-400/80 uppercase tracking-widest mb-0.5">Yangi Alertlar</p>
+                        <p className="text-4xl font-black text-white">{alerts.filter(a => a.status === 'open').length}</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* VPN + Sellers 2-col */}
+            <div className="grid grid-cols-2 gap-3">
+                <div className="bg-[#0e1829] rounded-2xl border border-amber-500/20 p-4">
+                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-3">
+                        <Fingerprint className="h-5 w-5 text-amber-400" />
+                    </div>
+                    <p className="text-[10px] font-black text-amber-400/80 uppercase tracking-widest mb-1">VPN/Proxy Login</p>
+                    <p className="text-3xl font-black text-white">{vpnCount}</p>
+                </div>
+                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4">
+                    <div className="h-10 w-10 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center mb-3">
+                        <UserX className="h-5 w-5 text-slate-400" />
+                    </div>
+                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Sotuvchi Bloklari</p>
+                    <p className="text-3xl font-black text-white">{blockedSellers}</p>
+                </div>
+            </div>
+
+            {/* Alerts list */}
+            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                    <p className="text-sm font-black text-slate-100">Shubhali Harakatlar (Fraud Alerts)</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Tizim tomonidan avtomat aniqlangan nosimmetrik harakatlar</p>
+                </div>
+
+                {loading ? (
+                    <div className="py-16 text-center">
+                        <p className="text-slate-600 text-sm font-bold">Yuklanmoqda...</p>
+                    </div>
+                ) : alerts.length === 0 ? (
+                    <div className="py-16 flex flex-col items-center gap-3">
+                        <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                            <ShieldCheck className="h-7 w-7 text-slate-700" />
+                        </div>
+                        <p className="text-slate-600 text-sm font-bold">Alertlar mavjud emas</p>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-white/[0.04]">
+                        {alerts.map((alert) => (
+                            <div key={alert.id} className="p-4">
+                                <div className="flex items-start justify-between gap-3 mb-2.5">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-black text-slate-100">
+                                            {alert.profiles?.full_name || "Noma'lum"}
+                                        </p>
+                                        <p className="text-[11px] text-slate-600 font-mono mt-0.5">
+                                            {alert.profiles?.phone || alert.user_id?.slice(0, 8)}
+                                        </p>
+                                    </div>
+                                    <span className={cn(
+                                        "text-[10px] font-black px-2 py-0.5 rounded-lg border shrink-0",
+                                        alert.status === 'open'
+                                            ? "bg-red-500/10 text-red-400 border-red-500/20"
+                                            : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                                    )}>
+                                        {alert.status.toUpperCase()}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-[10px] font-mono font-bold text-slate-500 bg-white/[0.04] border border-white/[0.04] px-2 py-0.5 rounded-lg">
+                                            {alert.reason_code}
+                                        </span>
+                                        <span className="text-[10px] text-slate-700">
+                                            {new Date(alert.created_at).toLocaleDateString('uz-UZ')}
+                                        </span>
+                                    </div>
+                                    {alert.status === 'open' && (
+                                        <button className="h-7 px-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 text-[10px] font-black flex items-center gap-1 transition-colors shrink-0">
+                                            <ShieldBan className="h-3 w-3" /> Bloklash
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

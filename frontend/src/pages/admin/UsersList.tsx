@@ -3,11 +3,11 @@ import { supabase } from "@/lib/supabase";
 import { authApi } from "@/services/api/auth";
 import { useAuthStore } from "@/store/authStore";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search, MoreVertical, Ban, CheckCircle, Shield, ShieldCheck, Mail, Calendar, UserPlus, ArrowRight, Users, Trash2, AlertTriangle } from "lucide-react";
+import { Search, MoreVertical, Ban, CheckCircle, Shield, ShieldCheck, UserPlus, ArrowRight, Users, Trash2, AlertTriangle, Calendar } from "lucide-react";
+import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { SupabaseProfile } from "@/types/api";
 import { toast } from "sonner";
 import {
@@ -28,6 +28,17 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+const ROLE_CONFIG = {
+    super_admin: { label: 'Super Admin', color: 'bg-[#3C50E0]/15 text-[#3C50E0] border-[#3C50E0]/25', dot: 'bg-[#3C50E0]' },
+    blogger:     { label: 'Blogger 🌟', color: 'bg-amber-500/15 text-amber-400 border-amber-500/25', dot: 'bg-amber-400' },
+    seller:      { label: 'Sotuvchi 🏪', color: 'bg-blue-500/15 text-blue-400 border-blue-500/25', dot: 'bg-blue-400' },
+    user:        { label: 'User', color: 'bg-white/[0.06] text-slate-400 border-white/[0.1]', dot: 'bg-slate-500' },
+} as const;
+
+function getRoleConfig(role: string) {
+    return ROLE_CONFIG[role as keyof typeof ROLE_CONFIG] ?? ROLE_CONFIG.user;
+}
+
 export default function UsersList() {
     const { user: currentUser } = useAuthStore();
     const [users, setUsers] = useState<SupabaseProfile[]>([]);
@@ -38,6 +49,8 @@ export default function UsersList() {
     const [isDeleting, setIsDeleting] = useState(false);
     const [filterTab, setFilterTab] = useState<'all' | 'bloggers' | 'sellers'>('all');
     const [searchParams] = useSearchParams();
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState<PageSize>(20);
 
     useEffect(() => {
         const role = searchParams.get('role');
@@ -46,24 +59,16 @@ export default function UsersList() {
         else setFilterTab('all');
     }, [searchParams]);
 
-    useEffect(() => {
-        fetchUsers();
-    }, []);
+    useEffect(() => { fetchUsers(); }, []);
 
     const fetchUsers = async () => {
         setLoading(true);
         try {
-            // Selecting '*' to be resilient to missing columns
-            const { data, error } = await supabase
-                .from('profiles')
-                .select('*')
-                .order('id', { ascending: false });
-
+            const { data, error } = await supabase.from('profiles').select('*').order('id', { ascending: false });
             if (error) throw error;
             setUsers(data || []);
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Noma'lum xatolik";
-            toast.error("Foydalanuvchilarni yuklashda xatolik: " + message);
+            toast.error("Foydalanuvchilarni yuklashda xatolik: " + (error instanceof Error ? error.message : "Noma'lum xatolik"));
         } finally {
             setLoading(false);
         }
@@ -72,29 +77,21 @@ export default function UsersList() {
     const toggleBlock = async (id: string, isBlockedNow: boolean) => {
         try {
             await authApi.toggleBlock(id, !isBlockedNow);
-
-            if (!isBlockedNow) {
-                toast.success("Foydalanuvchi muvaffaqiyatli bloklandi");
-            } else {
-                toast.success("Foydalanuvchi blokdan chiqarildi");
-            }
-
+            toast.success(isBlockedNow ? "Foydalanuvchi blokdan chiqarildi" : "Foydalanuvchi bloklandi");
             fetchUsers();
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Noma'lum xatolik";
-            toast.error("Bloklashda xatolik: " + message);
+            toast.error("Bloklashda xatolik: " + (error instanceof Error ? error.message : "Noma'lum xatolik"));
         }
     };
 
     const handleUpdateRole = async (userId: string, newRole: string) => {
-        // Prevent admin from removing their own super_admin role
         if (userId === currentUser?.id && currentUser?.role === 'super_admin' && newRole !== 'super_admin') {
-            toast.error("O'z super_admin rolingizni o'zgartira olmaysiz. Bu sizni admin paneldan chiqarib yuboradi.");
+            toast.error("O'z super_admin rolingizni o'zgartira olmaysiz.");
             return;
         }
         try {
             await authApi.updateUserRole(userId, newRole);
-            toast.success("Foydalanuvchi roli muvaffaqiyatli yangilandi");
+            toast.success("Foydalanuvchi roli yangilandi");
             fetchUsers();
         } catch (error: any) {
             toast.error("Rolni yangilashda xatolik: " + error.message);
@@ -103,281 +100,261 @@ export default function UsersList() {
 
     const handleDeleteUser = async () => {
         if (!userToDelete) return;
-
         setIsDeleting(true);
         try {
             await authApi.deleteUser(userToDelete);
-
-            toast.success("Foydalanuvchi muvaffaqiyatli o'chirildi");
+            toast.success("Foydalanuvchi o'chirildi");
             setDeleteDialogOpen(false);
             setUserToDelete(null);
             fetchUsers();
         } catch (error: unknown) {
-            const message = error instanceof Error ? error.message : "Noma'lum xatolik";
-            toast.error("O'chirishda xatolik: " + message);
+            toast.error("O'chirishda xatolik: " + (error instanceof Error ? error.message : "Noma'lum xatolik"));
         } finally {
             setIsDeleting(false);
         }
     };
 
-    const openDeleteDialog = (userId: string) => {
-        setUserToDelete(userId);
-        setDeleteDialogOpen(true);
-    };
-
     const filteredUsers = users.filter(u => {
         const matchesSearch = u.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
             u.email?.toLowerCase().includes(searchQuery.toLowerCase());
-
         if (filterTab === 'bloggers') return matchesSearch && u.role === 'blogger';
         if (filterTab === 'sellers') return matchesSearch && u.role === 'seller';
         return matchesSearch;
     });
 
+    const paginatedUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
+
+    const tabs = [
+        { key: 'all', label: 'Barcha', activeClass: 'bg-[#3C50E0] text-white' },
+        { key: 'bloggers', label: 'Bloggerlar', activeClass: 'bg-amber-500 text-white' },
+        { key: 'sellers', label: 'Sotuvchilar', activeClass: 'bg-blue-600 text-white' },
+    ] as const;
+
     return (
-        <div className="space-y-6">
-            {/* Page Header */}
-            <div className="flex flex-col gap-4 bg-[#0e1829] p-5 md:p-6 rounded-xl border border-white/[0.08] shadow-sm">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="space-y-4 pb-6">
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 md:px-6 md:py-6 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-start justify-between gap-3 mb-4">
                     <div>
-                        <h2 className="text-2xl font-black text-slate-100 tracking-tight">Foydalanuvchilar Paneli</h2>
-                        <p className="text-slate-400 text-sm font-medium">Platforma foydalanuvchilarini to'liq boshqarish va kuzatish</p>
+                        <h2 className="text-xl md:text-2xl font-black text-slate-100 tracking-tight leading-tight">
+                            Foydalanuvchilar Paneli
+                        </h2>
+                        <p className="text-slate-500 text-xs md:text-sm font-medium mt-0.5">
+                            {filteredUsers.length} foydalanuvchi
+                        </p>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                            <Input
-                                placeholder="Search users..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-white/[0.05] border-white/[0.1] text-slate-100 placeholder:text-slate-500 pl-10 h-11 w-64 rounded-lg focus-visible:ring-[#3C50E0]/20"
-                            />
+                    <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1.5 bg-white/[0.06] px-3 py-1.5 rounded-full border border-white/[0.08]">
+                            <Users className="h-3.5 w-3.5 text-[#3C50E0]" />
+                            <span className="text-xs font-black text-slate-300">{users.length}</span>
                         </div>
                     </div>
                 </div>
 
-                {/* Role Tabs */}
-                <div className="flex items-center gap-1 p-1 bg-white/[0.05] rounded-lg w-fit mt-2">
-                    <Button
-                        variant={filterTab === 'all' ? "default" : "ghost"}
-                        size="sm"
-                        onClick={() => setFilterTab('all')}
-                        className={cn("h-8 px-4 font-bold text-xs uppercase tracking-wider", filterTab === 'all' && "bg-[#3C50E0] hover:bg-[#3C50E0]/90")}
-                    >
-                        Barcha
-                    </Button>
-                    <Button
-                        variant={filterTab === 'bloggers' ? "default" : "ghost"}
-                        size="sm"
-                        onClick={() => setFilterTab('bloggers')}
-                        className={cn("h-8 px-4 font-bold text-xs uppercase tracking-wider", filterTab === 'bloggers' && "bg-amber-500 hover:bg-amber-600")}
-                    >
-                        Bloggerlar
-                    </Button>
-                    <Button
-                        variant={filterTab === 'sellers' ? "default" : "ghost"}
-                        size="sm"
-                        onClick={() => setFilterTab('sellers')}
-                        className={cn("h-8 px-4 font-bold text-xs uppercase tracking-wider", filterTab === 'sellers' && "bg-blue-600 hover:bg-blue-700")}
-                    >
-                        Sotuvchilar
-                    </Button>
+                {/* Search */}
+                <div className="relative mb-4">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                    <Input
+                        placeholder="Qidirish..."
+                        value={searchQuery}
+                        onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+                        className="bg-white/[0.05] border-white/[0.08] text-slate-100 placeholder:text-slate-600 pl-9 h-10 rounded-xl focus-visible:ring-[#3C50E0]/30 text-sm"
+                    />
                 </div>
-            </div>
 
-            {/* Users Table Card */}
-            <div className="rounded-lg border border-white/[0.08] bg-[#0e1829] shadow-sm overflow-hidden">
-                <div className="max-w-full overflow-x-auto">
-                    <table className="w-full table-auto">
-                        <thead>
-                            <tr className="bg-white/[0.04] text-left">
-                                <th className="min-w-[220px] py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-[2px]">Foydalanuvchi</th>
-                                <th className="min-w-[150px] py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-[2px]">Rol & Holat</th>
-                                <th className="min-w-[120px] py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-[2px]">Sana</th>
-                                <th className="py-4 px-6 text-right text-xs font-black text-slate-500 uppercase tracking-[2px]">Amallar</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/[0.06]">
-                            {loading ? (
-                                [1, 2, 3, 4, 5].map(i => (
-                                    <tr key={i} className="animate-pulse">
-                                        <td colSpan={4} className="py-8 px-6 text-center text-slate-600 font-bold uppercase tracking-widest text-[10px]">Yuklanmoqda...</td>
-                                    </tr>
-                                ))
-                            ) : filteredUsers.length === 0 ? (
-                                <tr>
-                                    <td colSpan={4} className="py-20 px-6 text-center">
-                                        <div className="flex flex-col items-center gap-2 opacity-50">
-                                            <Users className="h-10 w-10 text-zinc-300" />
-                                            <p className="text-zinc-500 font-bold uppercase tracking-widest text-xs">Foydalanuvchilar topilmadi</p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredUsers.map((u) => (
-                                    <tr key={u.id} className="hover:bg-white/[0.03] transition-colors group">
-                                        <td className="py-4 md:py-5 px-4 md:px-6">
-                                            <div className="flex items-center gap-4">
-                                                <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-white/[0.06] border-2 border-transparent group-hover:border-[#3C50E0]/30 transition-all flex items-center justify-center shrink-0 overflow-hidden">
-                                                    {u.avatar_url ? (
-                                                        <img src={u.avatar_url} alt="" className="h-full w-full object-cover" />
-                                                    ) : (
-                                                        <span className="text-xl font-black text-[#3C50E0]">{u.full_name?.charAt(0) || '?'}</span>
-                                                    )}
-                                                </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <span className="text-sm font-black text-slate-100 truncate">{u.full_name}</span>
-                                                    <span className="text-[11px] text-slate-500 font-medium truncate flex items-center gap-1">
-                                                        <Mail className="h-3 w-3" /> {u.email}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-5 px-6">
-                                            <div className="flex flex-col gap-2">
-                                                <div className="flex items-center gap-2">
-                                                    <span className={cn(
-                                                        "text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md border",
-                                                        u.role === 'super_admin'
-                                                            ? "bg-[#3C50E0]/10 text-[#3C50E0] border-[#3C50E0]/20"
-                                                            : u.role === 'blogger'
-                                                                ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                                                                : u.role === 'seller'
-                                                                    ? "bg-blue-500/10 text-blue-600 border-blue-500/20"
-                                                                    : "bg-white/[0.06] text-slate-400 border-white/[0.1]"
-                                                    )}>
-                                                        {u.role === 'blogger' ? 'Blogger 🌟' : u.role === 'seller' ? 'Sotuvchi 🏪' : u.role}
-                                                    </span>
-                                                </div>
-                                                <span className={cn(
-                                                    "text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5",
-                                                    u.is_blocked ? "text-red-500" : "text-green-500"
-                                                )}>
-                                                    <div className={cn("h-1.5 w-1.5 rounded-full", u.is_blocked ? "bg-red-500" : "bg-green-500")} />
-                                                    {u.is_blocked ? "Bloklangan" : "Aktiv"}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="py-4 md:py-5 px-4 md:px-6">
-                                            <div className="flex items-center gap-2 text-slate-500">
-                                                <Calendar className="h-3.5 w-3.5" />
-                                                <span className="text-xs font-bold">
-                                                    {new Date(u.created_at || Date.now()).toLocaleDateString()}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td className="py-5 px-6 text-right">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Link to={`/admin/users/${u.id}`}>
-                                                    <Button variant="ghost" size="icon" className="h-9 w-9 text-zinc-400 hover:text-[#3C50E0] hover:bg-[#3C50E0]/10 rounded-lg">
-                                                        <ArrowRight className="h-4 w-4" />
-                                                    </Button>
-                                                </Link>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hover:bg-white/[0.06] text-slate-400">
-                                                            <MoreVertical className="h-4 w-4" />
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end" className="w-56 bg-[#0e1829] border-white/[0.08] shadow-xl p-1.5 rounded-xl">
-                                                        <DropdownMenuItem asChild>
-                                                            <Link to={`/admin/users/${u.id}`} className="hover:bg-white/[0.06] rounded-lg cursor-pointer px-4 py-2.5 text-sm font-bold flex items-center gap-3 text-slate-200">
-                                                                <UserPlus className="h-4 w-4 text-[#3C50E0]" /> Profilni ko'rish
-                                                            </Link>
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
-                                                        <DropdownMenuItem
-                                                            onClick={() => toggleBlock(u.id, u.is_blocked)}
-                                                            className={cn(
-                                                                "rounded-lg cursor-pointer px-4 py-2.5 text-sm font-black flex items-center gap-3",
-                                                                u.is_blocked ? "text-green-600 hover:bg-green-50 dark:hover:bg-green-950/20" : "text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/20"
-                                                            )}
-                                                        >
-                                                            {u.is_blocked ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
-                                                            {u.is_blocked ? "Blokdan yechish" : "Bloklash"}
-                                                        </DropdownMenuItem>
-                                                        {u.role !== 'super_admin' && (
-                                                            <>
-                                                                <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
-                                                                <DropdownMenuItem
-                                                                    onClick={() => handleUpdateRole(u.id, u.role === 'blogger' ? 'user' : 'blogger')}
-                                                                    className={cn(
-                                                                        "rounded-lg cursor-pointer px-4 py-2.5 text-sm font-black flex items-center gap-3",
-                                                                        u.role === 'blogger' ? "text-red-600 hover:bg-red-50" : "text-amber-600 hover:bg-amber-50"
-                                                                    )}
-                                                                >
-                                                                    <Shield className="h-4 w-4" />
-                                                                    {u.role === 'blogger' ? "Bloggerlikdan olish" : "Blogger qilish"}
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
-                                                                <DropdownMenuItem
-                                                                    onClick={() => handleUpdateRole(u.id, u.role === 'seller' ? 'user' : 'seller')}
-                                                                    className={cn(
-                                                                        "rounded-lg cursor-pointer px-4 py-2.5 text-sm font-black flex items-center gap-3",
-                                                                        u.role === 'seller' ? "text-red-600 hover:bg-red-50" : "text-blue-600 hover:bg-blue-50"
-                                                                    )}
-                                                                >
-                                                                    <ShieldCheck className="h-4 w-4" />
-                                                                    {u.role === 'seller' ? "Sotuvchilikdan olish" : "Rasmiy sotuvchi qilish"}
-                                                                </DropdownMenuItem>
-                                                            </>
-                                                        )}
-                                                        {u.role !== 'super_admin' && (
-                                                            <>
-                                                                <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
-                                                                <DropdownMenuItem
-                                                                    onClick={() => openDeleteDialog(u.id)}
-                                                                    className="rounded-lg cursor-pointer px-4 py-2.5 text-sm font-black flex items-center gap-3 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                    O'chirish
-                                                                </DropdownMenuItem>
-                                                            </>
-                                                        )}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
+                {/* Tabs */}
+                <div className="flex items-center gap-1.5 p-1 bg-white/[0.04] rounded-xl">
+                    {tabs.map(tab => (
+                        <button
+                            key={tab.key}
+                            onClick={() => { setFilterTab(tab.key); setPage(1); }}
+                            className={cn(
+                                "flex-1 h-8 rounded-lg text-xs font-black uppercase tracking-wide transition-all",
+                                filterTab === tab.key
+                                    ? tab.activeClass + " shadow-sm"
+                                    : "text-slate-500 hover:text-slate-300"
                             )}
-                        </tbody>
-                    </table>
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
                 </div>
             </div>
 
-            {/* Delete Confirmation Dialog */}
+            {/* User List */}
+            <div className="space-y-2">
+                {loading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="animate-pulse bg-[#0e1829] rounded-2xl border border-white/[0.06] px-4 py-4 flex items-center gap-3">
+                            <div className="h-11 w-11 rounded-xl bg-white/[0.06] shrink-0" />
+                            <div className="flex-1 space-y-2">
+                                <div className="h-3 bg-white/[0.06] rounded-full w-1/2" />
+                                <div className="h-2.5 bg-white/[0.04] rounded-full w-2/3" />
+                            </div>
+                            <div className="h-7 w-16 bg-white/[0.06] rounded-lg" />
+                        </div>
+                    ))
+                ) : filteredUsers.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-16 gap-3 bg-[#0e1829] rounded-2xl border border-white/[0.06]">
+                        <Users className="h-10 w-10 text-slate-700" />
+                        <p className="text-slate-600 font-bold text-sm">Foydalanuvchilar topilmadi</p>
+                    </div>
+                ) : (
+                    paginatedUsers.map((u) => {
+                        const roleConf = getRoleConfig(u.role);
+                        return (
+                            <div
+                                key={u.id}
+                                className="bg-[#0e1829] rounded-2xl border border-white/[0.06] px-4 py-3.5 flex items-center gap-3 hover:border-white/[0.12] transition-all active:scale-[0.99]"
+                            >
+                                {/* Avatar */}
+                                <div className="h-11 w-11 rounded-xl bg-white/[0.06] border border-white/[0.08] flex items-center justify-center shrink-0 overflow-hidden">
+                                    {u.avatar_url ? (
+                                        <img src={u.avatar_url} alt="" className="h-full w-full object-cover" />
+                                    ) : (
+                                        <span className="text-lg font-black text-[#3C50E0]">{u.full_name?.charAt(0) || '?'}</span>
+                                    )}
+                                </div>
+
+                                {/* Info */}
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-[13px] font-black text-slate-100 truncate">{u.full_name || 'Nomsiz'}</span>
+                                        <span className={cn(
+                                            "text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border shrink-0",
+                                            roleConf.color
+                                        )}>
+                                            {roleConf.label}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2 mt-0.5">
+                                        <span className="text-[11px] text-slate-600 truncate max-w-[140px]">{u.email}</span>
+                                        <span className="text-slate-700">·</span>
+                                        <span className={cn(
+                                            "text-[10px] font-bold flex items-center gap-1 shrink-0",
+                                            u.is_blocked ? "text-red-500" : "text-emerald-500"
+                                        )}>
+                                            <div className={cn("h-1.5 w-1.5 rounded-full shrink-0", u.is_blocked ? "bg-red-500" : "bg-emerald-500")} />
+                                            {u.is_blocked ? "Bloklangan" : "Aktiv"}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 mt-0.5 text-slate-700">
+                                        <Calendar className="h-2.5 w-2.5" />
+                                        <span className="text-[10px] font-medium">
+                                            {new Date(u.created_at || Date.now()).toLocaleDateString('uz-UZ')}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Actions */}
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <Link to={`/admin/users/${u.id}`}>
+                                        <button className="h-8 w-8 rounded-xl bg-[#3C50E0]/10 hover:bg-[#3C50E0]/20 flex items-center justify-center transition-colors">
+                                            <ArrowRight className="h-3.5 w-3.5 text-[#3C50E0]" />
+                                        </button>
+                                    </Link>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <button className="h-8 w-8 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center transition-colors">
+                                                <MoreVertical className="h-3.5 w-3.5 text-slate-400" />
+                                            </button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="end" className="w-52 bg-[#0e1829] border-white/[0.08] shadow-2xl p-1.5 rounded-xl">
+                                            <DropdownMenuItem asChild>
+                                                <Link to={`/admin/users/${u.id}`} className="hover:bg-white/[0.06] rounded-lg cursor-pointer px-3 py-2.5 text-sm font-bold flex items-center gap-3 text-slate-200">
+                                                    <UserPlus className="h-4 w-4 text-[#3C50E0]" /> Profilni ko'rish
+                                                </Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
+                                            <DropdownMenuItem
+                                                onClick={() => toggleBlock(u.id, u.is_blocked)}
+                                                className={cn(
+                                                    "rounded-lg cursor-pointer px-3 py-2.5 text-sm font-black flex items-center gap-3",
+                                                    u.is_blocked ? "text-emerald-500 hover:bg-emerald-950/30" : "text-orange-500 hover:bg-orange-950/30"
+                                                )}
+                                            >
+                                                {u.is_blocked ? <CheckCircle className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                                                {u.is_blocked ? "Blokdan yechish" : "Bloklash"}
+                                            </DropdownMenuItem>
+                                            {u.role !== 'super_admin' && (
+                                                <>
+                                                    <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleUpdateRole(u.id, u.role === 'blogger' ? 'user' : 'blogger')}
+                                                        className={cn(
+                                                            "rounded-lg cursor-pointer px-3 py-2.5 text-sm font-black flex items-center gap-3",
+                                                            u.role === 'blogger' ? "text-red-500 hover:bg-red-950/30" : "text-amber-500 hover:bg-amber-950/30"
+                                                        )}
+                                                    >
+                                                        <Shield className="h-4 w-4" />
+                                                        {u.role === 'blogger' ? "Bloggerlikdan olish" : "Blogger qilish"}
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleUpdateRole(u.id, u.role === 'seller' ? 'user' : 'seller')}
+                                                        className={cn(
+                                                            "rounded-lg cursor-pointer px-3 py-2.5 text-sm font-black flex items-center gap-3",
+                                                            u.role === 'seller' ? "text-red-500 hover:bg-red-950/30" : "text-blue-500 hover:bg-blue-950/30"
+                                                        )}
+                                                    >
+                                                        <ShieldCheck className="h-4 w-4" />
+                                                        {u.role === 'seller' ? "Sotuvchilikdan olish" : "Sotuvchi qilish"}
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator className="bg-white/[0.08] my-1" />
+                                                    <DropdownMenuItem
+                                                        onClick={() => { setUserToDelete(u.id); setDeleteDialogOpen(true); }}
+                                                        className="rounded-lg cursor-pointer px-3 py-2.5 text-sm font-black flex items-center gap-3 text-red-500 hover:bg-red-950/30"
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                        O'chirish
+                                                    </DropdownMenuItem>
+                                                </>
+                                            )}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
+            </div>
+
+            {/* Pagination */}
+            {filteredUsers.length > 0 && (
+                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.06] px-4 py-3">
+                    <AdminPagination
+                        total={filteredUsers.length}
+                        page={page}
+                        pageSize={pageSize}
+                        onPageChange={setPage}
+                        onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
+                    />
+                </div>
+            )}
+
+            {/* Delete Dialog */}
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <AlertDialogContent>
+                <AlertDialogContent className="bg-[#0e1829] border-white/[0.08] mx-4 rounded-2xl">
                     <AlertDialogHeader>
-                        <AlertDialogTitle className="flex items-center gap-2 text-red-600">
+                        <AlertDialogTitle className="flex items-center gap-2 text-red-500">
                             <AlertTriangle className="h-5 w-5" />
                             Foydalanuvchini o'chirish
                         </AlertDialogTitle>
-                        <AlertDialogDescription className="pt-2">
-                            Ushbu amalni qaytarib bo'lmaydi. Foydalanuvchining barcha ma'lumotlari,
-                            mahsulotlari, commentlari va boshqa bog'liq ma'lumotlar butunlay o'chib ketadi.
-                            <br /><br />
-                            <strong>Davom etasizmi?</strong>
+                        <AlertDialogDescription className="text-slate-400 pt-1">
+                            Bu amalni qaytarib bo'lmaydi. Barcha ma'lumotlar butunlay o'chib ketadi. Davom etasizmi?
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel disabled={isDeleting}>
+                    <AlertDialogFooter className="gap-2">
+                        <AlertDialogCancel disabled={isDeleting} className="bg-white/[0.05] border-white/[0.08] text-slate-300 hover:bg-white/[0.08]">
                             Bekor qilish
                         </AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleDeleteUser}
-                            disabled={isDeleting}
-                            className="bg-red-600 hover:bg-red-700"
-                        >
+                        <AlertDialogAction onClick={handleDeleteUser} disabled={isDeleting} className="bg-red-600 hover:bg-red-700">
                             {isDeleting ? (
                                 <div className="flex items-center gap-2">
                                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                                     O'chirilmoqda...
                                 </div>
-                            ) : (
-                                "O'chirish"
-                            )}
+                            ) : "O'chirish"}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

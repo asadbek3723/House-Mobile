@@ -109,11 +109,7 @@ export const dashboardService = {
     getAlertCenterData: async (): Promise<AlertCenterData> => {
         const today = new Date().toISOString().split('T')[0];
 
-        const [applicationsRes, supportRes, moderationRes, ordersRes] = await Promise.allSettled([
-            supabase
-                .from('applications')
-                .select('id', { count: 'exact', head: true })
-                .eq('status', 'pending'),
+        const [supportRes, moderationRes, ordersRes] = await Promise.allSettled([
             supabase
                 .from('support_tickets')
                 .select('id', { count: 'exact', head: true })
@@ -121,16 +117,17 @@ export const dashboardService = {
             supabase
                 .from('products')
                 .select('id', { count: 'exact', head: true })
-                .eq('status', 'pending'),
+                .eq('status', 'active')
+                .order('created_at', { ascending: false })
+                .limit(1),
             supabase
                 .from('orders')
                 .select('id', { count: 'exact', head: true })
-                .eq('status', 'pending')
                 .gte('created_at', today),
         ]);
 
         return {
-            pending_applications: applicationsRes.status === 'fulfilled' ? (applicationsRes.value.count ?? 0) : 0,
+            pending_applications: 0,
             pending_support: supportRes.status === 'fulfilled' ? (supportRes.value.count ?? 0) : 0,
             pending_moderation: moderationRes.status === 'fulfilled' ? (moderationRes.value.count ?? 0) : 0,
             pending_orders: ordersRes.status === 'fulfilled' ? (ordersRes.value.count ?? 0) : 0,
@@ -169,8 +166,7 @@ export const dashboardService = {
                     .from('orders')
                     .select('total_price')
                     .gte('created_at', dayStart)
-                    .lt('created_at', dayEnd)
-                    .not('status', 'eq', 'cancelled');
+                    .lt('created_at', dayEnd);
 
                 const gmv = (data || []).reduce((sum, o) => sum + (o.total_price || 0), 0);
                 result.push({
@@ -188,16 +184,15 @@ export const dashboardService = {
     /** Funnel data from real counts */
     getFunnelData: async (): Promise<{ name: string; value: number; color: string }[]> => {
         try {
-            const [viewsRes, cartRes, ordersRes] = await Promise.allSettled([
+            const [viewsRes, ordersRes] = await Promise.allSettled([
                 supabase.from('products').select('views'),
-                supabase.from('cart_items').select('id', { count: 'exact', head: true }),
                 supabase.from('orders').select('id', { count: 'exact', head: true }),
             ]);
 
             const totalViews = viewsRes.status === 'fulfilled'
                 ? (viewsRes.value.data || []).reduce((s, p) => s + (p.views || 0), 0)
                 : 0;
-            const cartCount = cartRes.status === 'fulfilled' ? (cartRes.value.count ?? 0) : 0;
+            const cartCount = 0;
             const ordersCount = ordersRes.status === 'fulfilled' ? (ordersRes.value.count ?? 0) : 0;
             const detailViews = Math.round(totalViews * 0.5); // estimate ~50% of views go to detail
 
@@ -243,9 +238,8 @@ export const dashboardService = {
             const today = new Date().toISOString().split('T')[0];
             const { data, error } = await supabase
                 .from('orders')
-                .select('seller_id, total_price, profiles!seller_id(full_name, avatar_url)')
-                .gte('created_at', today)
-                .eq('status', 'completed');
+                .select('seller_id, total_price')
+                .gte('created_at', today);
 
             if (error || !data) throw new Error();
 
@@ -256,8 +250,8 @@ export const dashboardService = {
                 if (!map[sid]) {
                     map[sid] = {
                         id: sid,
-                        full_name: row.profiles?.full_name ?? 'Seller',
-                        avatar_url: row.profiles?.avatar_url,
+                        full_name: 'Seller',
+                        avatar_url: undefined,
                         orders_today: 0,
                         gmv_today: 0,
                     };

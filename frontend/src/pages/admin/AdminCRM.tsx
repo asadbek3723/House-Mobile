@@ -1,23 +1,20 @@
 import { useState, useEffect } from "react";
 import { Users, MapPin, UserCheck, UserMinus, ShieldCheck } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Helmet } from "react-helmet-async";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { cn } from "@/lib/utils";
 
 export default function AdminCRM() {
     const [segments, setSegments] = useState<any[]>([]);
     const [geoData, setGeoData] = useState<any[]>([]);
 
     useEffect(() => {
-        // In a real app, fetches from analytical tables. Mocking for UI demonstration.
         setSegments([
             { name: "Yangi Mijozlar", icon: Users, count: 4200, percent: "18%", color: "text-blue-400", bg: "bg-blue-500/10" },
             { name: "Faol Mijozlar", icon: UserCheck, count: 12500, percent: "54%", color: "text-emerald-400", bg: "bg-emerald-500/10" },
-            { name: "VIP (Juda faol)", icon: ShieldCheck, count: 1800, percent: "8%", color: "text-purple-400", bg: "bg-purple-500/10" },
-            { name: "Yo'qotish xavfi bor", icon: UserMinus, count: 4800, percent: "20%", color: "text-amber-400", bg: "bg-amber-500/10" }
+            { name: "VIP (Juda Faol)", icon: ShieldCheck, count: 1800, percent: "8%", color: "text-purple-400", bg: "bg-purple-500/10" },
+            { name: "Yo'qotish xavfi bor", icon: UserMinus, count: 4800, percent: "20%", color: "text-amber-400", bg: "bg-amber-500/10" },
         ]);
-
         setGeoData([
             { region: "Toshkent sh.", users: 8500 },
             { region: "Samarqand v.", users: 3200 },
@@ -31,100 +28,103 @@ export default function AdminCRM() {
     }, []);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 pb-6">
             <Helmet><title>CRM va User Segment - Admin</title></Helmet>
 
-            <div>
-                <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <Users className="text-blue-500 w-8 h-8" /> CRM & User Segmentation
-                </h1>
-                <p className="text-slate-500 dark:text-slate-400">Foydalanuvchilar holati, retention va geo-analiz</p>
+            {/* Header */}
+            <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
+                <div className="flex items-center gap-2 mb-0.5">
+                    <Users className="h-5 w-5 text-[#3C50E0]" strokeWidth={2} />
+                    <h1 className="text-xl font-black text-slate-100 tracking-tight">CRM & User Segmentation</h1>
+                </div>
+                <p className="text-slate-500 text-xs">Foydalanuvchilar holati, retention va geo-analiz</p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Segments 2×2 */}
+            <div className="grid grid-cols-2 gap-3">
                 {segments.map((seg, idx) => (
-                    <Card key={idx} className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-                        <CardContent className="p-6">
-                            <div className="flex justify-between items-start mb-4">
-                                <div className={`p-3 rounded-lg ${seg.bg} ${seg.color}`}>
-                                    <seg.icon className="w-6 h-6" />
-                                </div>
-                                <Badge variant="outline" className="border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300">
-                                    {seg.percent}
-                                </Badge>
+                    <div key={idx} className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4">
+                        <div className="flex items-start justify-between mb-3">
+                            <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center", seg.bg)}>
+                                <seg.icon className={cn("h-4.5 w-4.5", seg.color)} />
                             </div>
-                            <h3 className="text-2xl font-black text-slate-900 dark:text-white">{seg.count.toLocaleString()}</h3>
-                            <p className="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-1">{seg.name}</p>
-                        </CardContent>
-                    </Card>
+                            <span className="text-[10px] font-black text-slate-500 bg-white/[0.04] border border-white/[0.06] px-2 py-0.5 rounded-lg">
+                                {seg.percent}
+                            </span>
+                        </div>
+                        <p className="text-2xl font-black text-slate-100 leading-none mb-1">
+                            {seg.count.toLocaleString()}
+                        </p>
+                        <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
+                            {seg.name}
+                        </p>
+                    </div>
                 ))}
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2"><MapPin className="text-emerald-500 w-5 h-5" /> Geo Analitika</CardTitle>
-                        <CardDescription>Viloyatlar kesimida faol foydalanuvchilar soni</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="h-[350px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={geoData} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
-                                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#1e293b" />
-                                    <XAxis type="number" tick={{ fill: '#64748b' }} axisLine={false} tickLine={false} />
-                                    <YAxis dataKey="region" type="category" tick={{ fill: '#cbd5e1', fontSize: 12 }} axisLine={false} tickLine={false} width={100} />
-                                    <Tooltip cursor={{ fill: 'rgba(30, 41, 59, 0.5)' }} contentStyle={{ backgroundColor: 'rgba(15, 23, 42, 0.9)', borderColor: '#1e293b' }} />
-                                    <Bar dataKey="users" radius={[0, 4, 4, 0]}>
-                                        {geoData.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={index === 0 ? '#3B82F6' : '#64748b'} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </CardContent>
-                </Card>
+            {/* Geo Chart */}
+            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                    <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-emerald-400" />
+                        <p className="text-sm font-black text-slate-100">Geo Analitika</p>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Viloyatlar kesimida faol foydalanuvchilar soni</p>
+                </div>
+                <div className="px-2 py-4 h-[260px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={geoData} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#ffffff06" />
+                            <XAxis
+                                type="number"
+                                tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }}
+                                axisLine={false} tickLine={false}
+                            />
+                            <YAxis
+                                dataKey="region" type="category"
+                                tick={{ fill: '#64748b', fontSize: 9, fontWeight: 700 }}
+                                axisLine={false} tickLine={false} width={80}
+                            />
+                            <Tooltip
+                                contentStyle={{ backgroundColor: '#0e1829', borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 11 }}
+                                cursor={{ fill: 'rgba(255,255,255,0.02)' }}
+                            />
+                            <Bar dataKey="users" radius={[0, 4, 4, 0]}>
+                                {geoData.map((_, index) => (
+                                    <Cell key={`cell-${index}`} fill={index === 0 ? '#3C50E0' : '#1e2a3a'} />
+                                ))}
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+            </div>
 
-                <Card className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-                    <CardHeader>
-                        <CardTitle>Retention (Qaytish) Ko'rsatkichi</CardTitle>
-                        <CardDescription>Oylik aktivlik guruhlari kesimida</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-6 mt-4">
-                            <div>
-                                <div className="flex justify-between items-center text-sm mb-1">
-                                    <span className="text-slate-700 dark:text-slate-300">1-oy (Yangi foydalanuvchilar qaytishi)</span>
-                                    <span className="font-bold text-emerald-400">42%</span>
-                                </div>
-                                <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full bg-emerald-500 rounded-full" style={{ width: '42%' }}></div>
-                                </div>
+            {/* Retention */}
+            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                    <p className="text-sm font-black text-slate-100">Retention (Qaytish) Ko'rsatkichi</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">Oylik aktivlik guruhlari kesimida</p>
+                </div>
+                <div className="p-4 space-y-4">
+                    {[
+                        { label: "1-oy (Yangi foydalanuvchilar qaytishi)", pct: 42, colorBar: "bg-emerald-500", colorText: "text-emerald-400" },
+                        { label: "3-oy (Doimiy mijozga aylanishi)", pct: 28, colorBar: "bg-blue-500", colorText: "text-blue-400" },
+                        { label: "6-oy (Sodiq mijozlar)", pct: 15, colorBar: "bg-purple-500", colorText: "text-purple-400" },
+                    ].map((r, i) => (
+                        <div key={i}>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-xs font-bold text-slate-400 flex-1 mr-3 truncate">{r.label}</span>
+                                <span className={cn("text-xs font-black shrink-0", r.colorText)}>{r.pct}%</span>
                             </div>
-                            <div>
-                                <div className="flex justify-between items-center text-sm mb-1">
-                                    <span className="text-slate-700 dark:text-slate-300">3-oy (Doimiy mijozga aylanishi)</span>
-                                    <span className="font-bold text-blue-400">28%</span>
-                                </div>
-                                <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full bg-blue-500 rounded-full" style={{ width: '28%' }}></div>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="flex justify-between items-center text-sm mb-1">
-                                    <span className="text-slate-700 dark:text-slate-300">6-oy (Sodiq mijozlar)</span>
-                                    <span className="font-bold text-purple-400">15%</span>
-                                </div>
-                                <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full bg-purple-500 rounded-full" style={{ width: '15%' }}></div>
-                                </div>
+                            <div className="h-1.5 bg-white/[0.04] rounded-full overflow-hidden">
+                                <div className={cn("h-full rounded-full", r.colorBar)} style={{ width: `${r.pct}%` }} />
                             </div>
                         </div>
-                        <p className="text-xs text-slate-500 mt-8 text-center bg-slate-100 dark:bg-slate-100 dark:bg-slate-800/20 p-4 rounded-lg">
-                            Statistika kunlik cron funksiyalar (mv_retention) tomonidan hisoblanadi.
-                        </p>
-                    </CardContent>
-                </Card>
+                    ))}
+                    <p className="text-[10px] text-slate-600 text-center bg-white/[0.02] p-3 rounded-xl border border-white/[0.04]">
+                        Statistika kunlik cron funksiyalar (mv_retention) tomonidan hisoblanadi.
+                    </p>
+                </div>
             </div>
         </div>
     );
