@@ -23,6 +23,8 @@ import {
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Helmet } from "react-helmet-async";
+import { ExportModal } from "@/components/admin/ExportModal";
+import { getExportFilename } from "@/lib/exportUtils";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -140,6 +142,8 @@ export default function Dashboard() {
     const [hourlyData, setHourlyData] = useState<any[]>([]);
     const [pulseUsers, setPulseUsers] = useState(0);
     const [aiCostToday] = useState("—");
+    const [exportOpen, setExportOpen] = useState(false);
+    const [period, setPeriod] = useState<7 | 30 | 90>(30);
 
     const [systemServices] = useState<SystemService[]>([
         { name: 'Supabase DB', status: 'ok', latency: 18, uptime: 99.98 },
@@ -212,9 +216,32 @@ export default function Dashboard() {
     const overallHealth: 'ok' | 'warn' | 'down' = systemServices.some(s => s.status === 'down')
         ? 'down' : systemServices.some(s => s.status === 'warn') ? 'warn' : 'ok';
 
+    const dashboardExportRows = [
+        { ko_rsatkich: "Bugungi GMV ($)", qiymat: today_gmv },
+        { ko_rsatkich: "Platforma Daromadi ($)", qiymat: today_revenue },
+        { ko_rsatkich: "Yangi Buyurtmalar", qiymat: today_orders },
+        { ko_rsatkich: "Kutilayotgan Arizalar", qiymat: alerts.pending_applications },
+        { ko_rsatkich: "Kutilayotgan Buyurtmalar", qiymat: alerts.pending_orders },
+        { ko_rsatkich: "Kutilayotgan Moderatsiya", qiymat: alerts.pending_moderation },
+        { ko_rsatkich: "Kritik Ogohlantirishlar", qiymat: urgent_alerts },
+    ];
+
     return (
         <div className="space-y-5">
             <Helmet><title>Dashboard — House Admin</title></Helmet>
+
+            <ExportModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                title="Dashboard Hisoboti"
+                subtitle="Command Center — asosiy ko'rsatkichlar"
+                filename={getExportFilename("dashboard")}
+                columns={[
+                    { key: "ko_rsatkich", label: "Ko'rsatkich", width: 32 },
+                    { key: "qiymat", label: "Qiymat", width: 20 },
+                ]}
+                rows={dashboardExportRows}
+            />
 
             {/* Error Notice */}
             {errorMsg && (
@@ -261,7 +288,24 @@ export default function Dashboard() {
                         </span>
                     </div>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-wrap gap-2 shrink-0 items-center">
+                    {/* Period Filter */}
+                    <div className="flex gap-1 bg-white/[0.03] border border-white/[0.06] rounded-lg p-0.5">
+                        {([7, 30, 90] as const).map((p) => (
+                            <button
+                                key={p}
+                                onClick={() => setPeriod(p)}
+                                className={cn(
+                                    "px-3 py-1.5 rounded-md text-[11px] font-bold transition-all",
+                                    period === p
+                                        ? "bg-indigo-500/20 text-indigo-300"
+                                        : "text-slate-500 hover:text-slate-300"
+                                )}
+                            >
+                                {p} kun
+                            </button>
+                        ))}
+                    </div>
                     <Button
                         size="sm" variant="ghost"
                         disabled={refreshing}
@@ -273,8 +317,8 @@ export default function Dashboard() {
                     </Button>
                     <Button
                         size="sm" variant="ghost"
-                        onClick={() => navigate('/admin/financial')}
-                        className="h-8 px-3 text-[12px] text-slate-400 hover:text-slate-200 border border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05] gap-1.5"
+                        onClick={() => setExportOpen(true)}
+                        className="h-8 px-3 text-[12px] text-[#3C50E0] hover:text-[#3C50E0] border border-[#3C50E0]/20 bg-[#3C50E0]/10 hover:bg-[#3C50E0]/20 gap-1.5"
                     >
                         <Download className="h-3.5 w-3.5" />
                         Hisobot
@@ -346,7 +390,7 @@ export default function Dashboard() {
                             <span className="flex items-center gap-1.5 text-[11px] text-slate-600"><span className="w-3 h-0.5 bg-emerald-400 inline-block rounded-full" />Daromad</span>
                         </div>
                     </PanelHeader>
-                    <div className="p-4 h-[240px]">
+                    <div className="p-4 h-[240px] lg:h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <ComposedChart data={revenueData} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                                 <defs>
@@ -479,7 +523,7 @@ export default function Dashboard() {
                     <PanelHeader>
                         <PanelTitle><Activity className="h-3.5 w-3.5 text-indigo-400" />Soatlik Faollik</PanelTitle>
                     </PanelHeader>
-                    <div className="p-4 h-[200px]">
+                    <div className="p-4 h-[200px] lg:h-[260px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={hourlyData} margin={{ top: 0, right: 0, left: -30, bottom: 0 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.04)" />

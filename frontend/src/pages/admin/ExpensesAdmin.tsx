@@ -57,7 +57,7 @@ function OverviewTab() {
 
     return (
         <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
                 {cards.map(({ label, value, sub, Icon, color }) => (
                     <div key={label} className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-3.5">
                         <div className="h-8 w-8 rounded-xl flex items-center justify-center mb-2.5" style={{ backgroundColor: color + "20" }}>

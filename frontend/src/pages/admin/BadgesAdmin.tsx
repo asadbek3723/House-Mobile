@@ -219,7 +219,7 @@ export default function BadgesAdmin() {
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
                     {STAT_CARDS(badges, stats).map(({ label, value, Icon, color }) => (
                         <div key={label} className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
                             <div className="flex items-center gap-2 mb-1">

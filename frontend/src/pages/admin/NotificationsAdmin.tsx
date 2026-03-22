@@ -94,56 +94,60 @@ export default function NotificationsAdmin() {
                         <p className="text-sm font-black text-slate-100">Yangi Xabar Yuborish</p>
                     </div>
                 </div>
-                <div className="p-4 space-y-3">
-                    <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Sarlavha</label>
-                        <input
-                            value={title}
-                            onChange={e => setTitle(e.target.value)}
-                            placeholder="Xabar mavzusi..."
-                            className={inputCls}
-                        />
-                    </div>
-                    <div>
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Xabar matni</label>
-                        <textarea
-                            value={message}
-                            onChange={e => setMessage(e.target.value)}
-                            placeholder="Xabarni shu yerga yozing..."
-                            rows={3}
-                            className="w-full rounded-xl bg-[#070d1a] border border-white/[0.08] text-slate-200 text-sm px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40 placeholder-slate-600 resize-none"
-                        />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
+                <div className="p-4 space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 lg:items-start">
+                    <div className="lg:space-y-3">
                         <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Turi</label>
-                            <select value={type} onChange={e => setType(e.target.value as any)} className={selectCls}>
-                                <option value="info">Ma'lumot (Info)</option>
-                                <option value="warning">Ogohlantirish</option>
-                                <option value="error">Xatolik</option>
-                                <option value="success">Muvaffaqiyat</option>
-                            </select>
+                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Sarlavha</label>
+                            <input
+                                value={title}
+                                onChange={e => setTitle(e.target.value)}
+                                placeholder="Xabar mavzusi..."
+                                className={inputCls}
+                            />
                         </div>
                         <div>
-                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Maqsad</label>
-                            <select value={target} onChange={e => setTarget(e.target.value as any)} className={selectCls}>
-                                <option value="all">Barcha foydalanuvchilar</option>
-                                <option value="admin">Faqat adminlar</option>
-                                <option value="seller">Sotuvchilar</option>
-                            </select>
+                            <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Xabar matni</label>
+                            <textarea
+                                value={message}
+                                onChange={e => setMessage(e.target.value)}
+                                placeholder="Xabarni shu yerga yozing..."
+                                rows={3}
+                                className="w-full rounded-xl bg-[#070d1a] border border-white/[0.08] text-slate-200 text-sm px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40 placeholder-slate-600 resize-none"
+                            />
                         </div>
                     </div>
-                    <button
-                        onClick={handleSend}
-                        disabled={sendMutation.isPending}
-                        className="w-full h-11 rounded-2xl bg-[#3C50E0] hover:bg-[#2b3cb5] text-white text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
-                    >
-                        {sendMutation.isPending
-                            ? <Loader2 className="h-4 w-4 animate-spin" />
-                            : <SendIcon className="h-4 w-4" />
-                        }
-                        Xabarni yuborish
-                    </button>
+                    <div className="space-y-3 mt-3 lg:mt-0">
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Turi</label>
+                                <select value={type} onChange={e => setType(e.target.value as any)} className={selectCls}>
+                                    <option value="info">Ma'lumot (Info)</option>
+                                    <option value="warning">Ogohlantirish</option>
+                                    <option value="error">Xatolik</option>
+                                    <option value="success">Muvaffaqiyat</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Maqsad</label>
+                                <select value={target} onChange={e => setTarget(e.target.value as any)} className={selectCls}>
+                                    <option value="all">Barcha foydalanuvchilar</option>
+                                    <option value="admin">Faqat adminlar</option>
+                                    <option value="seller">Sotuvchilar</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button
+                            onClick={handleSend}
+                            disabled={sendMutation.isPending}
+                            className="w-full h-11 rounded-2xl bg-[#3C50E0] hover:bg-[#2b3cb5] text-white text-sm font-black flex items-center justify-center gap-2 disabled:opacity-50 transition-colors"
+                        >
+                            {sendMutation.isPending
+                                ? <Loader2 className="h-4 w-4 animate-spin" />
+                                : <SendIcon className="h-4 w-4" />
+                            }
+                            Xabarni yuborish
+                        </button>
+                    </div>
                 </div>
             </div>
 

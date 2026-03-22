@@ -200,19 +200,15 @@ export default function SupervisorsAdmin() {
     // ── Supervisors — fetch all profiles with role in select, filter client-side
     // NOTE: PostgREST reserves "role" as a URL keyword so .eq('role','supervisor')
     //       produces a 400. Workaround: include role in select, filter client-side.
-    const { data: allProfiles = [], isLoading: svLoading, refetch } = useQuery({
+    const { data: supervisors = [], isLoading: svLoading, refetch } = useQuery({
         queryKey: ["admin-supervisors"],
         queryFn: async () => {
             const { data, error } = await supabase
-                .from("profiles")
-                .select("id, full_name, username, email, avatar_url, created_at, is_blocked, role")
-                .order("created_at", { ascending: false });
+                .rpc("get_profiles_with_role", { role_filter: "supervisor" });
             if (error) throw error;
-            return data || [];
+            return (data || []).map((p: any) => ({ ...p, role: p.user_role }));
         },
     });
-
-    const supervisors = allProfiles.filter((p: any) => p.role === "supervisor");
 
     const filtered = supervisors.filter((sv: any) => {
         if (!search.trim()) return true;
@@ -220,7 +216,7 @@ export default function SupervisorsAdmin() {
         return (
             sv.full_name?.toLowerCase().includes(q) ||
             sv.username?.toLowerCase().includes(q) ||
-            sv.email?.toLowerCase().includes(q)
+            sv.phone?.toLowerCase().includes(q)
         );
     });
 
@@ -307,7 +303,7 @@ export default function SupervisorsAdmin() {
                 </div>
 
                 {/* Stats row */}
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
                     <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
                         <div className="flex items-center gap-2 mb-1">
                             <Shield className="h-3.5 w-3.5 text-[#3C50E0]" strokeWidth={2.5} />
@@ -324,6 +320,24 @@ export default function SupervisorsAdmin() {
                             {supervisors.filter((s: any) => !s.is_blocked).length}
                         </p>
                     </div>
+                    <div className="hidden lg:block bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-2 mb-1">
+                            <Shield className="h-3.5 w-3.5 text-red-400" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Bloklangan</span>
+                        </div>
+                        <p className="text-2xl font-black text-slate-100">
+                            {supervisors.filter((s: any) => s.is_blocked).length}
+                        </p>
+                    </div>
+                    <div className="hidden lg:block bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
+                        <div className="flex items-center gap-2 mb-1">
+                            <Shield className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.5} />
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Moderator</span>
+                        </div>
+                        <p className="text-2xl font-black text-slate-100">
+                            {supervisors.filter((s: any) => s.role === 'moderator').length}
+                        </p>
+                    </div>
                 </div>
             </div>
 
@@ -332,15 +346,15 @@ export default function SupervisorsAdmin() {
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <input
                     type="text"
-                    placeholder="Ism, username yoki email..."
+                    placeholder="Ism, username yoki telefon..."
                     value={search}
                     onChange={e => { setSearch(e.target.value); setPage(1); }}
                     className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#0e1829] border border-white/[0.08] text-slate-200 text-sm placeholder-slate-600 focus:outline-none focus:ring-1 focus:ring-[#3C50E0]/40"
                 />
             </div>
 
-            {/* List */}
-            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+            {/* ── Mobile List (unchanged) ── */}
+            <div className="lg:hidden bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
                 {svLoading ? (
                     <div className="space-y-px">
                         {Array.from({ length: 4 }).map((_, i) => (
@@ -368,11 +382,7 @@ export default function SupervisorsAdmin() {
                             const isSelected = selectedSupervisor?.id === sv.id;
                             return (
                                 <div key={sv.id}>
-                                    {/* Card */}
-                                    <div className={cn(
-                                        "p-4 transition-colors",
-                                        isSelected && "bg-white/[0.02]"
-                                    )}>
+                                    <div className={cn("p-4 transition-colors", isSelected && "bg-white/[0.02]")}>
                                         <div className="flex items-center gap-3">
                                             <div className="relative shrink-0">
                                                 <Avatar className="h-11 w-11">
@@ -381,65 +391,37 @@ export default function SupervisorsAdmin() {
                                                         {sv.full_name?.charAt(0) || "S"}
                                                     </AvatarFallback>
                                                 </Avatar>
-                                                <div className={cn(
-                                                    "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0e1829]",
-                                                    sv.is_blocked ? "bg-red-500" : "bg-emerald-500"
-                                                )} />
+                                                <div className={cn("absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0e1829]", sv.is_blocked ? "bg-red-500" : "bg-emerald-500")} />
                                             </div>
-
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-[13px] font-black text-slate-100 truncate">
-                                                    {sv.full_name || sv.username}
-                                                </p>
+                                                <p className="text-[13px] font-black text-slate-100 truncate">{sv.full_name || sv.username}</p>
                                                 <p className="text-[11px] text-slate-500 truncate">@{sv.username}</p>
                                             </div>
-
                                             <div className="flex items-center gap-1.5 shrink-0">
-                                                <button
-                                                    onClick={() => setSelectedSupervisor(isSelected ? null : sv)}
-                                                    className={cn(
-                                                        "h-8 px-3 rounded-lg text-[11px] font-black flex items-center gap-1 transition-colors",
-                                                        isSelected
-                                                            ? "bg-[#3C50E0]/20 text-[#3C50E0] border border-[#3C50E0]/30"
-                                                            : "bg-white/[0.05] text-slate-400 border border-white/[0.08] hover:text-slate-200"
-                                                    )}
-                                                >
-                                                    <ClipboardList className="h-3 w-3" />
-                                                    Log
+                                                <button onClick={() => setSelectedSupervisor(isSelected ? null : sv)}
+                                                    className={cn("h-8 px-3 rounded-lg text-[11px] font-black flex items-center gap-1 transition-colors",
+                                                        isSelected ? "bg-[#3C50E0]/20 text-[#3C50E0] border border-[#3C50E0]/30" : "bg-white/[0.05] text-slate-400 border border-white/[0.08] hover:text-slate-200")}>
+                                                    <ClipboardList className="h-3 w-3" /> Log
                                                 </button>
-                                                <button
-                                                    onClick={() => setDemoteTarget(sv)}
-                                                    className="h-8 w-8 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center transition-colors hover:bg-red-500/20"
-                                                >
+                                                <button onClick={() => setDemoteTarget(sv)}
+                                                    className="h-8 w-8 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center hover:bg-red-500/20">
                                                     <UserX className="h-3.5 w-3.5" />
                                                 </button>
                                             </div>
                                         </div>
-
-                                        {/* Info row */}
                                         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
-                                            <span className="flex items-center gap-1 text-[10px] text-slate-500">
-                                                <Mail className="h-3 w-3" />
-                                                {sv.email || "—"}
-                                            </span>
+                                            {sv.phone && <span className="flex items-center gap-1 text-[10px] text-slate-500"><Mail className="h-3 w-3" />{sv.phone}</span>}
                                             <span className="flex items-center gap-1 text-[10px] text-slate-500">
                                                 <Calendar className="h-3 w-3" />
-                                                {sv.created_at
-                                                    ? formatDistanceToNow(new Date(sv.created_at), { addSuffix: true, locale: uz })
-                                                    : "—"
-                                                }
+                                                {sv.updated_at ? formatDistanceToNow(new Date(sv.updated_at), { addSuffix: true, locale: uz }) : "—"}
                                             </span>
                                         </div>
                                     </div>
-
-                                    {/* Expanded logs */}
                                     {isSelected && (
                                         <div className="px-4 pb-4 border-t border-white/[0.04] pt-3">
                                             <div className="flex items-center gap-2 mb-3">
                                                 <ClipboardList className="h-3.5 w-3.5 text-slate-500" />
-                                                <p className="text-[11px] font-black text-slate-500 uppercase tracking-wider">
-                                                    Harakatlar tarixi
-                                                </p>
+                                                <p className="text-[11px] font-black text-slate-500 uppercase tracking-wider">Harakatlar tarixi</p>
                                             </div>
                                             <SupervisorLogs supervisorId={sv.id} />
                                         </div>
@@ -449,19 +431,161 @@ export default function SupervisorsAdmin() {
                         })}
                     </div>
                 )}
-
-                {/* Pagination */}
                 {filtered.length > 0 && (
                     <div className="px-4">
-                        <AdminPagination
-                            total={filtered.length}
-                            page={page}
-                            pageSize={pageSize}
-                            onPageChange={setPage}
-                            onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
-                        />
+                        <AdminPagination total={filtered.length} page={page} pageSize={pageSize}
+                            onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
                     </div>
                 )}
+            </div>
+
+            {/* ── Desktop Table ── */}
+            <div className="hidden lg:block space-y-4">
+                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                    {svLoading ? (
+                        <div className="py-20 flex flex-col items-center gap-3">
+                            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#3C50E0] border-t-transparent" />
+                            <p className="text-slate-500 text-sm font-bold">Yuklanmoqda...</p>
+                        </div>
+                    ) : filtered.length === 0 ? (
+                        <div className="py-24 flex flex-col items-center gap-3">
+                            <div className="h-16 w-16 rounded-2xl bg-white/[0.04] flex items-center justify-center">
+                                <Shield className="h-8 w-8 text-slate-700" />
+                            </div>
+                            <p className="text-slate-500 font-bold">{search ? "Supervisor topilmadi" : "Hali supervisorlar yo'q"}</p>
+                            <button onClick={() => setAssignOpen(true)}
+                                className="mt-1 h-9 px-5 rounded-xl bg-[#3C50E0]/10 border border-[#3C50E0]/20 text-[#3C50E0] text-[11px] font-black flex items-center gap-2 hover:bg-[#3C50E0]/20 transition-all">
+                                <Plus className="h-3.5 w-3.5" /> Birinchi supervisorni tayinlash
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            <table className="w-full">
+                                <thead>
+                                    <tr className="border-b border-white/[0.06]">
+                                        <th className="w-10 text-left text-[10px] font-black text-slate-600 uppercase tracking-wider px-5 py-4">#</th>
+                                        <th className="text-left text-[10px] font-black text-slate-600 uppercase tracking-wider px-4 py-4">Supervisor</th>
+                                        <th className="text-left text-[10px] font-black text-slate-600 uppercase tracking-wider px-4 py-4">Telefon</th>
+                                        <th className="text-center text-[10px] font-black text-slate-600 uppercase tracking-wider px-4 py-4">Holat</th>
+                                        <th className="text-left text-[10px] font-black text-slate-600 uppercase tracking-wider px-4 py-4">Oxirgi faollik</th>
+                                        <th className="text-center text-[10px] font-black text-slate-600 uppercase tracking-wider px-4 py-4">Amallar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {paginated.map((sv: any, idx: number) => {
+                                        const isSelected = selectedSupervisor?.id === sv.id;
+                                        return (
+                                            <>
+                                                <tr key={sv.id}
+                                                    className={cn("border-b border-white/[0.04] transition-colors group",
+                                                        isSelected ? "bg-[#3C50E0]/[0.04]" : "hover:bg-white/[0.02]")}>
+                                                    {/* # */}
+                                                    <td className="px-5 py-4 text-[11px] font-bold text-slate-600">
+                                                        {(page - 1) * pageSize + idx + 1}
+                                                    </td>
+                                                    {/* Name */}
+                                                    <td className="px-4 py-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="relative shrink-0">
+                                                                <Avatar className="h-10 w-10 rounded-xl">
+                                                                    <AvatarImage src={sv.avatar_url} />
+                                                                    <AvatarFallback className="bg-[#3C50E0]/20 text-[#3C50E0] font-black text-sm rounded-xl">
+                                                                        {sv.full_name?.charAt(0) || "S"}
+                                                                    </AvatarFallback>
+                                                                </Avatar>
+                                                                <div className={cn("absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0e1829]",
+                                                                    sv.is_blocked ? "bg-red-500" : "bg-emerald-500")} />
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-[13px] font-black text-slate-100 leading-none mb-0.5">
+                                                                    {sv.full_name || sv.username}
+                                                                </p>
+                                                                <p className="text-[11px] text-slate-500">@{sv.username}</p>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    {/* Phone */}
+                                                    <td className="px-4 py-4">
+                                                        <span className="text-[12px] font-bold text-slate-400 flex items-center gap-1.5">
+                                                            <Mail className="h-3 w-3 text-slate-600 shrink-0" />
+                                                            {sv.phone || "—"}
+                                                        </span>
+                                                    </td>
+                                                    {/* Status */}
+                                                    <td className="px-4 py-4 text-center">
+                                                        <span className={cn(
+                                                            "text-[9px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border",
+                                                            sv.is_blocked
+                                                                ? "text-red-400 bg-red-500/10 border-red-500/20"
+                                                                : "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                                                        )}>
+                                                            {sv.is_blocked ? "Bloklangan" : "Faol"}
+                                                        </span>
+                                                    </td>
+                                                    {/* Updated */}
+                                                    <td className="px-4 py-4">
+                                                        <span className="text-[11px] text-slate-500 font-bold flex items-center gap-1.5">
+                                                            <Clock className="h-3 w-3 shrink-0" />
+                                                            {sv.updated_at ? formatDistanceToNow(new Date(sv.updated_at), { addSuffix: true, locale: uz }) : "—"}
+                                                        </span>
+                                                    </td>
+                                                    {/* Actions */}
+                                                    <td className="px-4 py-4">
+                                                        <div className="flex items-center justify-center gap-2">
+                                                            <button
+                                                                onClick={() => setSelectedSupervisor(isSelected ? null : sv)}
+                                                                className={cn(
+                                                                    "h-8 px-3 rounded-lg text-[11px] font-black flex items-center gap-1.5 border transition-all",
+                                                                    isSelected
+                                                                        ? "bg-[#3C50E0]/20 text-[#3C50E0] border-[#3C50E0]/30"
+                                                                        : "bg-white/[0.04] text-slate-400 border-white/[0.08] hover:text-slate-200 hover:bg-white/[0.07]"
+                                                                )}
+                                                            >
+                                                                <ClipboardList className="h-3.5 w-3.5" />
+                                                                {isSelected ? "Yopish" : "Log"}
+                                                            </button>
+                                                            <button
+                                                                onClick={() => setDemoteTarget(sv)}
+                                                                className="h-8 px-3 rounded-lg text-[11px] font-black flex items-center gap-1.5 border bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20 transition-all"
+                                                            >
+                                                                <UserX className="h-3.5 w-3.5" />
+                                                                Rolni olish
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                {/* Inline log panel */}
+                                                {isSelected && (
+                                                    <tr key={`${sv.id}-logs`} className="border-b border-white/[0.04]">
+                                                        <td colSpan={6} className="px-6 py-5 bg-[#070d1a]">
+                                                            <div className="flex items-center gap-2 mb-4">
+                                                                <div className="h-7 w-7 rounded-lg bg-[#3C50E0]/10 border border-[#3C50E0]/20 flex items-center justify-center">
+                                                                    <ClipboardList className="h-3.5 w-3.5 text-[#3C50E0]" />
+                                                                </div>
+                                                                <p className="text-[11px] font-black text-slate-400 uppercase tracking-wider">
+                                                                    {sv.full_name || sv.username} — Harakatlar tarixi
+                                                                </p>
+                                                            </div>
+                                                            <SupervisorLogs supervisorId={sv.id} />
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+
+                            {/* Desktop pagination */}
+                            {filtered.length > pageSize && (
+                                <div className="px-5 py-3 border-t border-white/[0.04]">
+                                    <AdminPagination total={filtered.length} page={page} pageSize={pageSize}
+                                        onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
 
             {/* ── Assign dialog ─────────────────────────────────────────────────── */}

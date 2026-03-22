@@ -4,8 +4,10 @@ import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 import {
     ShoppingBag, Loader2, Clock, CheckCircle2, Truck,
     Search, Eye, PackageCheck, PackageX, RefreshCw,
-    ShieldCheck, AlertTriangle, ChevronDown, ChevronRight,
+    ShieldCheck, AlertTriangle, ChevronDown, ChevronRight, Download,
 } from "lucide-react";
+import { ExportModal } from "@/components/admin/ExportModal";
+import { getExportFilename } from "@/lib/exportUtils";
 import { useNavigate } from "react-router-dom";
 import { cn, formatPriceNumber } from "@/lib/utils";
 import { toast } from "sonner";
@@ -96,6 +98,7 @@ export default function OrdersAdmin() {
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [refreshing, setRefreshing] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState<PageSize>(20);
 
@@ -154,9 +157,39 @@ export default function OrdersAdmin() {
         );
     }
 
+    const EXPORT_COLUMNS = [
+        { key: "orderNumber", label: "Buyurtma #", width: 16 },
+        { key: "customerName", label: "Mijoz", width: 22 },
+        { key: "customerPhone", label: "Telefon", width: 16 },
+        { key: "totalAmount", label: "Summa", width: 14 },
+        { key: "currency", label: "Valyuta", width: 10 },
+        { key: "status", label: "Holat", width: 16 },
+        { key: "createdAt", label: "Sana", width: 22 },
+    ];
+
+    const exportRows = filtered.map(o => ({
+        orderNumber: o.orderNumber ? `#${o.orderNumber}` : "—",
+        customerName: o.customerName || "—",
+        customerPhone: o.customerPhone || "—",
+        totalAmount: o.totalAmount ?? 0,
+        currency: o.currency || "—",
+        status: STATUS_CONFIG[o.status as StatusKey]?.label ?? o.status ?? "—",
+        createdAt: o.createdAt ? new Date(o.createdAt).toLocaleDateString("uz-UZ") : "—",
+    }));
+
     return (
         <div className="space-y-4 pb-6">
             <Helmet><title>Buyurtmalar | House Admin</title></Helmet>
+
+            <ExportModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                title="Buyurtmalar Hisoboti"
+                subtitle={`Jami ${filtered.length} ta buyurtma`}
+                filename={getExportFilename("buyurtmalar")}
+                columns={EXPORT_COLUMNS}
+                rows={exportRows}
+            />
 
             {/* Header */}
             <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
@@ -168,13 +201,22 @@ export default function OrdersAdmin() {
                         </div>
                         <p className="text-slate-500 text-xs">Barcha tranzaktsiya va yetkazib berishlar</p>
                     </div>
-                    <button
-                        onClick={handleRefresh}
-                        disabled={refreshing}
-                        className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-colors shrink-0"
-                    >
-                        <RefreshCw className={cn("h-4 w-4 text-slate-400", refreshing && "animate-spin")} />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setExportOpen(true)}
+                            className="h-9 px-3 rounded-xl bg-[#3C50E0]/10 hover:bg-[#3C50E0]/20 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center gap-1.5 text-[11px] font-black transition-colors shrink-0"
+                        >
+                            <Download className="h-3.5 w-3.5" />
+                            Eksport
+                        </button>
+                        <button
+                            onClick={handleRefresh}
+                            disabled={refreshing}
+                            className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-colors shrink-0"
+                        >
+                            <RefreshCw className={cn("h-4 w-4 text-slate-400", refreshing && "animate-spin")} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Stats grid */}
@@ -243,9 +285,11 @@ export default function OrdersAdmin() {
                 })}
             </div>
 
-            {/* Order cards */}
+            {/* Order list */}
             <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
-                {filtered.length === 0 ? (
+
+                {/* ── EMPTY state ── */}
+                {filtered.length === 0 && (
                     <div className="flex flex-col items-center py-16 gap-3">
                         <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
                             <ShoppingBag className="h-7 w-7 text-slate-700" />
@@ -254,77 +298,145 @@ export default function OrdersAdmin() {
                             {searchQuery || statusFilter !== "all" ? "Buyurtma topilmadi" : "Hali buyurtmalar yo'q"}
                         </p>
                     </div>
-                ) : (
-                    <div className="divide-y divide-white/[0.04]">
-                        {paginated.map((order: any) => {
-                            const cfg = STATUS_CONFIG[order.status as StatusKey] ?? STATUS_CONFIG.CREATED;
-                            return (
-                                <div key={order.id} className="p-4">
-                                    {/* Top row: order # + date + status */}
-                                    <div className="flex items-start justify-between gap-2 mb-3">
-                                        <div className="flex items-center gap-2">
-                                            {/* Color dot */}
-                                            <div className="h-2 w-2 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: cfg.color }} />
-                                            <span className="text-[12px] font-black text-[#80CAEE] font-mono">
-                                                #{order.orderNumber}
-                                            </span>
-                                        </div>
-                                        <StatusBadge status={order.status} />
-                                    </div>
-
-                                    {/* Customer row */}
-                                    <div className="flex items-center gap-2.5 mb-3">
-                                        <Avatar className="h-9 w-9 shrink-0">
-                                            <AvatarImage src={order.user?.avatarUrl} />
-                                            <AvatarFallback className="bg-white/[0.06] text-slate-400 font-black text-xs">
-                                                {order.customerName?.charAt(0) || "?"}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-[13px] font-black text-slate-100 truncate">{order.customerName}</p>
-                                            <p className="text-[11px] text-slate-500">{order.customerPhone}</p>
-                                        </div>
-                                        <div className="text-right shrink-0">
-                                            <p className="text-[13px] font-black text-slate-100">
-                                                {formatPriceNumber(order.totalAmount)}
-                                            </p>
-                                            <p className="text-[10px] text-slate-500 font-bold">{order.currency}</p>
-                                        </div>
-                                    </div>
-
-                                    {/* Bottom row: date + actions */}
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[10px] text-slate-600 font-medium">
-                                            {order.createdAt
-                                                ? formatDistanceToNow(new Date(order.createdAt), { addSuffix: true, locale: uz })
-                                                : "—"}
-                                        </span>
-                                        <div className="flex items-center gap-1.5">
-                                            <StatusMenu order={order} onUpdate={updateStatus} />
-                                            <button
-                                                onClick={() => navigate(`/admin/orders/${order.id}`)}
-                                                className="h-8 w-8 rounded-lg bg-[#3C50E0]/10 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center justify-center transition-colors hover:bg-[#3C50E0]/20"
-                                            >
-                                                <ChevronRight className="h-4 w-4" />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
                 )}
 
                 {filtered.length > 0 && (
-                    <div className="px-4">
-                        <AdminPagination
-                            total={filtered.length}
-                            page={page}
-                            pageSize={pageSize}
-                            onPageChange={setPage}
-                            onPageSizeChange={s => { setPageSize(s); setPage(1); }}
-                        />
-                    </div>
+                    <>
+                        {/* ══ MOBILE card list ══════════════════════════════════ */}
+                        <div className="lg:hidden divide-y divide-white/[0.04]">
+                            {paginated.map((order: any) => {
+                                const cfg = STATUS_CONFIG[order.status as StatusKey] ?? STATUS_CONFIG.CREATED;
+                                return (
+                                    <div key={order.id} className="p-4">
+                                        <div className="flex items-start justify-between gap-2 mb-3">
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-2 w-2 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: cfg.color }} />
+                                                <span className="text-[12px] font-black text-[#80CAEE] font-mono">#{order.orderNumber}</span>
+                                            </div>
+                                            <StatusBadge status={order.status} />
+                                        </div>
+                                        <div className="flex items-center gap-2.5 mb-3">
+                                            <Avatar className="h-9 w-9 shrink-0">
+                                                <AvatarImage src={order.user?.avatarUrl} />
+                                                <AvatarFallback className="bg-white/[0.06] text-slate-400 font-black text-xs">
+                                                    {order.customerName?.charAt(0) || "?"}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-[13px] font-black text-slate-100 truncate">{order.customerName}</p>
+                                                <p className="text-[11px] text-slate-500">{order.customerPhone}</p>
+                                            </div>
+                                            <div className="text-right shrink-0">
+                                                <p className="text-[13px] font-black text-slate-100">{formatPriceNumber(order.totalAmount)}</p>
+                                                <p className="text-[10px] text-slate-500 font-bold">{order.currency}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] text-slate-600 font-medium">
+                                                {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { addSuffix: true, locale: uz }) : "—"}
+                                            </span>
+                                            <div className="flex items-center gap-1.5">
+                                                <StatusMenu order={order} onUpdate={updateStatus} />
+                                                <button
+                                                    onClick={() => navigate(`/admin/orders/${order.id}`)}
+                                                    className="h-8 w-8 rounded-lg bg-[#3C50E0]/10 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center justify-center transition-colors hover:bg-[#3C50E0]/20"
+                                                >
+                                                    <ChevronRight className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* ══ DESKTOP table ═════════════════════════════════════ */}
+                        <div className="hidden lg:block">
+                            <table className="w-full">
+                                <thead>
+                                    <tr className="border-b border-white/[0.06]">
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-40">Buyurtma #</th>
+                                        <th className="text-left px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Xaridor</th>
+                                        <th className="text-left px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-36">Summa</th>
+                                        <th className="text-left px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-44">Sana</th>
+                                        <th className="text-center px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-40">Holat</th>
+                                        <th className="text-right px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-28">Amallar</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/[0.04]">
+                                    {paginated.map((order: any) => {
+                                        const cfg = STATUS_CONFIG[order.status as StatusKey] ?? STATUS_CONFIG.CREATED;
+                                        return (
+                                            <tr key={order.id} className="group hover:bg-white/[0.02] transition-colors">
+                                                {/* Order # */}
+                                                <td className="px-5 py-3.5">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: cfg.color }} />
+                                                        <span className="text-[12px] font-bold text-[#80CAEE] font-mono">#{order.orderNumber}</span>
+                                                    </div>
+                                                </td>
+                                                {/* Customer */}
+                                                <td className="px-4 py-3.5">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <Avatar className="h-8 w-8 shrink-0">
+                                                            <AvatarImage src={order.user?.avatarUrl} />
+                                                            <AvatarFallback className="bg-white/[0.06] text-slate-400 font-black text-xs">
+                                                                {order.customerName?.charAt(0) || "?"}
+                                                            </AvatarFallback>
+                                                        </Avatar>
+                                                        <div className="min-w-0">
+                                                            <p className="text-[13px] font-semibold text-slate-100 truncate">{order.customerName}</p>
+                                                            <p className="text-[11px] text-slate-500">{order.customerPhone}</p>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                {/* Amount */}
+                                                <td className="px-4 py-3.5">
+                                                    <span className="text-[13px] font-semibold text-slate-100 tabular-nums">
+                                                        {formatPriceNumber(order.totalAmount)}
+                                                    </span>
+                                                    <span className="text-[11px] text-slate-600 ml-1">{order.currency}</span>
+                                                </td>
+                                                {/* Date */}
+                                                <td className="px-4 py-3.5">
+                                                    <span className="text-[12px] text-slate-400">
+                                                        {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { addSuffix: true, locale: uz }) : "—"}
+                                                    </span>
+                                                </td>
+                                                {/* Status */}
+                                                <td className="px-4 py-3.5 text-center">
+                                                    <StatusBadge status={order.status} />
+                                                </td>
+                                                {/* Actions */}
+                                                <td className="px-5 py-3.5">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <StatusMenu order={order} onUpdate={updateStatus} />
+                                                        <button
+                                                            onClick={() => navigate(`/admin/orders/${order.id}`)}
+                                                            className="h-8 w-8 rounded-lg bg-[#3C50E0]/10 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center justify-center transition-colors hover:bg-[#3C50E0]/20"
+                                                        >
+                                                            <ChevronRight className="h-4 w-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Pagination */}
+                        <div className="px-4 lg:px-5">
+                            <AdminPagination
+                                total={filtered.length}
+                                page={page}
+                                pageSize={pageSize}
+                                onPageChange={setPage}
+                                onPageSizeChange={s => { setPageSize(s); setPage(1); }}
+                            />
+                        </div>
+                    </>
                 )}
             </div>
         </div>

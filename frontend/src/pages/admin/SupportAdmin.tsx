@@ -92,7 +92,7 @@ export default function SupportAdmin({ type }: SupportAdminProps) {
                 </div>
 
                 {/* Stats 3-col */}
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-3 gap-3 lg:gap-4">
                     {[
                         { icon: Inbox, label: "Jami", value: stats?.total || 0, color: "#3B82F6" },
                         { icon: Clock, label: "Kutayotgan", value: stats?.pending || 0, color: "#F59E0B" },
@@ -439,7 +439,7 @@ export default function SupportAdmin({ type }: SupportAdminProps) {
                     ))}
                 </div>
 
-                {/* Tickets as cards */}
+                {/* Tickets */}
                 <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
                     {tickets.length === 0 ? (
                         <div className="py-16 flex flex-col items-center gap-3">
@@ -447,35 +447,92 @@ export default function SupportAdmin({ type }: SupportAdminProps) {
                             <p className="text-slate-600 text-sm font-bold">Tiketlar topilmadi</p>
                         </div>
                     ) : (
-                        <div className="divide-y divide-white/[0.04]">
-                            {tickets.map((ticket) => (
-                                <div key={ticket.id} className="p-4">
-                                    <div className="flex items-start justify-between gap-3 mb-2">
-                                        <div>
-                                            <span className="text-xs font-black text-[#3C50E0]">{ticket.ticket_number}</span>
-                                            <p className="text-sm font-black text-slate-100 mt-0.5">{ticket.issue_title}</p>
-                                            <p className="text-[10px] text-slate-500 mt-0.5">{ticket.user?.full_name || 'Unknown'}</p>
+                        <>
+                            {/* Mobile cards */}
+                            <div className="lg:hidden divide-y divide-white/[0.04]">
+                                {tickets.map((ticket) => (
+                                    <div key={ticket.id} className="p-4">
+                                        <div className="flex items-start justify-between gap-3 mb-2">
+                                            <div>
+                                                <span className="text-xs font-black text-[#3C50E0]">{ticket.ticket_number}</span>
+                                                <p className="text-sm font-black text-slate-100 mt-0.5">{ticket.issue_title}</p>
+                                                <p className="text-[10px] text-slate-500 mt-0.5">{ticket.user?.full_name || 'Unknown'}</p>
+                                            </div>
+                                            <div className="flex gap-1 shrink-0">
+                                                <button className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-300 hover:bg-white/[0.06] transition-all">
+                                                    <Edit className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button onClick={() => deleteMutation.mutate(ticket.id)} className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all">
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
                                         </div>
-                                        <div className="flex gap-1 shrink-0">
-                                            <button className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-300 hover:bg-white/[0.06] transition-all">
-                                                <Edit className="h-3.5 w-3.5" />
-                                            </button>
-                                            <button onClick={() => deleteMutation.mutate(ticket.id)} className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all">
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </button>
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <span className={cn("text-[9px] font-black uppercase px-1.5 py-0.5 rounded border", PRIORITY_CLS[ticket.priority] || PRIORITY_CLS.low)}>
+                                                {ticket.priority}
+                                            </span>
+                                            <span className={cn("text-[9px] font-black uppercase px-1.5 py-0.5 rounded border", STATUS_CLS[ticket.status] || STATUS_CLS.open)}>
+                                                {ticket.status}
+                                            </span>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className={cn("text-[9px] font-black uppercase px-1.5 py-0.5 rounded border", PRIORITY_CLS[ticket.priority] || PRIORITY_CLS.low)}>
-                                            {ticket.priority}
-                                        </span>
-                                        <span className={cn("text-[9px] font-black uppercase px-1.5 py-0.5 rounded border", STATUS_CLS[ticket.status] || STATUS_CLS.open)}>
-                                            {ticket.status}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+
+                            {/* Desktop table */}
+                            <div className="hidden lg:block">
+                                <table className="w-full">
+                                    <thead>
+                                        <tr className="border-b border-white/[0.06]">
+                                            <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Tiket</th>
+                                            <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Muammo</th>
+                                            <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Foydalanuvchi</th>
+                                            <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Ustuvorlik</th>
+                                            <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Holat</th>
+                                            <th className="text-right px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Amallar</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-white/[0.04]">
+                                        {tickets.map((ticket) => (
+                                            <tr key={ticket.id} className="group hover:bg-white/[0.02] transition-colors">
+                                                <td className="px-5 py-3.5">
+                                                    <span className="text-[11px] font-black text-[#3C50E0] font-mono">{ticket.ticket_number}</span>
+                                                </td>
+                                                <td className="px-5 py-3.5">
+                                                    <p className="text-[13px] font-bold text-slate-100 truncate max-w-[280px]">{ticket.issue_title}</p>
+                                                </td>
+                                                <td className="px-5 py-3.5">
+                                                    <span className="text-[12px] text-slate-500 flex items-center gap-1.5">
+                                                        <User className="h-3 w-3" />
+                                                        {ticket.user?.full_name || 'Unknown'}
+                                                    </span>
+                                                </td>
+                                                <td className="px-5 py-3.5">
+                                                    <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded border", PRIORITY_CLS[ticket.priority] || PRIORITY_CLS.low)}>
+                                                        {ticket.priority}
+                                                    </span>
+                                                </td>
+                                                <td className="px-5 py-3.5">
+                                                    <span className={cn("text-[9px] font-black uppercase px-2 py-0.5 rounded border", STATUS_CLS[ticket.status] || STATUS_CLS.open)}>
+                                                        {ticket.status}
+                                                    </span>
+                                                </td>
+                                                <td className="px-5 py-3.5">
+                                                    <div className="flex items-center gap-1.5 justify-end">
+                                                        <button className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-300 hover:bg-white/[0.06] transition-all">
+                                                            <Edit className="h-3.5 w-3.5" />
+                                                        </button>
+                                                        <button onClick={() => deleteMutation.mutate(ticket.id)} className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all">
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
                     )}
                 </div>
             </div>

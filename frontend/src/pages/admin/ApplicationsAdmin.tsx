@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { applicationService } from "@/services/api/applications";
 import {
-    CheckCircle, XCircle, Search, Clock, Phone, Send,
-    Instagram, FileText, BadgeCheck, X as CloseIcon,
+    XCircle, Search, Clock, Phone,
+    FileText, BadgeCheck,
     Store, Film, RefreshCw, ChevronRight
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -10,7 +11,6 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { uz } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 
 const STATUS_CONFIG = {
@@ -41,11 +41,10 @@ const TYPE_TABS = [
 ] as const;
 
 export default function ApplicationsAdmin() {
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
     const [applications, setApplications] = useState<any[]>([]);
     const [filteredApps, setFilteredApps] = useState<any[]>([]);
-    const [selectedApp, setSelectedApp] = useState<any | null>(null);
-    const [dialogOpen, setDialogOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState("all");
     const [typeFilter, setTypeFilter] = useState("all");
@@ -86,7 +85,6 @@ export default function ApplicationsAdmin() {
             await applicationService.updateApplicationStatus(id, status);
             toast.success(status === 'approved' ? "Ariza tasdiqlandi" : "Ariza rad etildi", { id: "app-action" });
             setApplications(prev => prev.map(a => a.id === id ? { ...a, status } : a));
-            setDialogOpen(false);
         } catch (error: any) {
             toast.error(error.message || "Xatolik yuz berdi", { id: "app-action" });
         }
@@ -191,79 +189,171 @@ export default function ApplicationsAdmin() {
                     <p className="text-slate-600 font-bold text-sm">Arizalar topilmadi</p>
                 </div>
             ) : (
-                <div className="space-y-2">
-                    {paginatedApps.map((app) => {
-                        const st = getStatus(app.status);
-                        const tp = getType(app.type);
-                        const TypeIcon = tp.Icon;
-                        return (
-                            <div
-                                key={app.id}
-                                onClick={() => { setSelectedApp(app); setDialogOpen(true); }}
-                                className="bg-[#0e1829] rounded-2xl border border-white/[0.06] p-4 cursor-pointer hover:border-white/[0.12] active:scale-[0.99] transition-all"
-                            >
-                                {/* Top row */}
-                                <div className="flex items-start gap-3">
-                                    <Avatar className="h-11 w-11 rounded-xl border border-white/[0.08] shrink-0">
-                                        <AvatarImage src={app.user?.avatarUrl} />
-                                        <AvatarFallback className="bg-[#3C50E0]/20 text-[#3C50E0] font-black text-base rounded-xl">
-                                            {app.fullName?.charAt(0)}
-                                        </AvatarFallback>
-                                    </Avatar>
+                <>
+                    {/* Mobile cards */}
+                    <div className="grid grid-cols-1 gap-3 lg:hidden">
+                        {paginatedApps.map((app) => {
+                            const st = getStatus(app.status);
+                            const tp = getType(app.type);
+                            const TypeIcon = tp.Icon;
+                            return (
+                                <div
+                                    key={app.id}
+                                    onClick={() => navigate(`/admin/applications/${app.id}`)}
+                                    className="bg-[#0e1829] rounded-2xl border border-white/[0.06] p-4 cursor-pointer hover:border-white/[0.12] active:scale-[0.99] transition-all"
+                                >
+                                    {/* Top row */}
+                                    <div className="flex items-start gap-3">
+                                        <Avatar className="h-11 w-11 rounded-xl border border-white/[0.08] shrink-0">
+                                            <AvatarImage src={app.user?.avatarUrl} />
+                                            <AvatarFallback className="bg-[#3C50E0]/20 text-[#3C50E0] font-black text-base rounded-xl">
+                                                {app.fullName?.charAt(0)}
+                                            </AvatarFallback>
+                                        </Avatar>
 
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="text-[13px] font-black text-slate-100 truncate">{app.fullName}</span>
-                                            <span className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border shrink-0", st.color)}>
-                                                {st.label}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-1.5 mt-0.5">
-                                            <span className="text-[11px] text-slate-600">@{app.user?.username || 'user'}</span>
-                                            <span className="text-slate-700">·</span>
-                                            <span className={cn("text-[10px] font-bold flex items-center gap-1 px-1.5 py-0.5 rounded border", tp.color)}>
-                                                <TypeIcon className="h-2.5 w-2.5" />
-                                                {tp.label}
-                                            </span>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[13px] font-black text-slate-100 truncate">{app.fullName}</span>
+                                                <span className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border shrink-0", st.color)}>
+                                                    {st.label}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                <span className="text-[11px] text-slate-600">@{app.user?.username || 'user'}</span>
+                                                <span className="text-slate-700">·</span>
+                                                <span className={cn("text-[10px] font-bold flex items-center gap-1 px-1.5 py-0.5 rounded border", tp.color)}>
+                                                    <TypeIcon className="h-2.5 w-2.5" />
+                                                    {tp.label}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Contact row */}
-                                <div className="flex items-center gap-3 mt-3 flex-wrap">
-                                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                                        <Phone className="h-3 w-3" />
-                                        {app.phone}
-                                    </span>
-                                    {app.telegram && (
+                                    {/* Contact row */}
+                                    <div className="flex items-center gap-3 mt-3 flex-wrap">
                                         <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                                            <Send className="h-3 w-3" />
-                                            {app.telegram}
+                                            <Phone className="h-3 w-3" />
+                                            {app.phone}
                                         </span>
-                                    )}
-                                </div>
-
-                                {/* Reason */}
-                                {app.reason && (
-                                    <div className="mt-2.5 bg-white/[0.03] rounded-xl px-3 py-2 text-[11px] text-slate-500 italic line-clamp-2">
-                                        "{app.reason}"
+                                        {app.telegram && (
+                                            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                                                <Send className="h-3 w-3" />
+                                                {app.telegram}
+                                            </span>
+                                        )}
                                     </div>
-                                )}
 
-                                {/* Bottom row */}
-                                <div className="flex items-center justify-between mt-3">
-                                    <span className="flex items-center gap-1 text-[10px] text-slate-700 font-medium">
-                                        <Clock className="h-3 w-3" />
-                                        {format(new Date(app.createdAt), "d-MMM, yyyy", { locale: uz })}
-                                    </span>
-                                    <span className="flex items-center gap-1 text-[11px] text-[#3C50E0] font-bold">
-                                        Batafsil <ChevronRight className="h-3.5 w-3.5" />
-                                    </span>
+                                    {/* Reason */}
+                                    {app.reason && (
+                                        <div className="mt-2.5 bg-white/[0.03] rounded-xl px-3 py-2 text-[11px] text-slate-500 italic line-clamp-2">
+                                            "{app.reason}"
+                                        </div>
+                                    )}
+
+                                    {/* Bottom row */}
+                                    <div className="flex items-center justify-between mt-3">
+                                        <span className="flex items-center gap-1 text-[10px] text-slate-700 font-medium">
+                                            <Clock className="h-3 w-3" />
+                                            {format(new Date(app.createdAt), "d-MMM, yyyy", { locale: uz })}
+                                        </span>
+                                        <span className="flex items-center gap-1 text-[11px] text-[#3C50E0] font-bold">
+                                            Batafsil <ChevronRight className="h-3.5 w-3.5" />
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        );
-                    })}
-                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* Desktop Table */}
+                    <div className="hidden lg:block bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                        <table className="w-full">
+                            <thead>
+                                <tr className="border-b border-white/[0.06]">
+                                    <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Ariza beruvchi</th>
+                                    <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Turi</th>
+                                    <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Holat</th>
+                                    <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Telefon</th>
+                                    <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Sana</th>
+                                    <th className="text-right px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Amallar</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/[0.04]">
+                                {paginatedApps.map((app) => {
+                                    const st = getStatus(app.status);
+                                    const tp = getType(app.type);
+                                    const TypeIcon = tp.Icon;
+                                    return (
+                                        <tr key={app.id} className="group hover:bg-white/[0.02] transition-colors">
+                                            <td className="px-5 py-3.5">
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar className="h-9 w-9 rounded-xl border border-white/[0.08] shrink-0">
+                                                        <AvatarImage src={app.user?.avatarUrl} />
+                                                        <AvatarFallback className="bg-[#3C50E0]/20 text-[#3C50E0] font-black text-sm rounded-xl">
+                                                            {app.fullName?.charAt(0)}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <div>
+                                                        <p className="text-[13px] font-bold text-slate-100">{app.fullName}</p>
+                                                        <p className="text-[11px] text-slate-600">@{app.user?.username || 'user'}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className={cn("text-[10px] font-bold flex items-center gap-1.5 w-fit px-2 py-1 rounded-lg border", tp.color)}>
+                                                    <TypeIcon className="h-3 w-3" />
+                                                    {tp.label}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border", st.color)}>
+                                                    {st.label}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className="text-[12px] text-slate-500 flex items-center gap-1.5">
+                                                    <Phone className="h-3 w-3" />
+                                                    {app.phone}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className="text-[11px] text-slate-600">
+                                                    {format(new Date(app.createdAt), "d-MMM, yyyy", { locale: uz })}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <div className="flex items-center gap-2 justify-end">
+                                                    {app.status === 'pending' && (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleAction(app.id, 'rejected')}
+                                                                className="h-7 px-2.5 rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 text-[11px] font-bold transition-all flex items-center gap-1"
+                                                            >
+                                                                <XCircle className="h-3 w-3" /> Rad
+                                                            </button>
+                                                            <button
+                                                                onClick={() => handleAction(app.id, 'approved')}
+                                                                className="h-7 px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/25 text-[11px] font-bold transition-all flex items-center gap-1"
+                                                            >
+                                                                <BadgeCheck className="h-3 w-3" /> Tasdiqlash
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                    <button
+                                                        onClick={() => navigate(`/admin/applications/${app.id}`)}
+                                                        className="h-7 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.08] text-slate-400 text-[11px] font-bold transition-all flex items-center gap-1"
+                                                    >
+                                                        <ChevronRight className="h-3.5 w-3.5" /> Batafsil
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
             )}
 
             {/* Pagination */}
@@ -279,143 +369,6 @@ export default function ApplicationsAdmin() {
                 </div>
             )}
 
-            {/* Detail Dialog */}
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="max-w-lg w-[calc(100%-2rem)] max-h-[92vh] overflow-y-auto rounded-2xl p-0 border-white/[0.08] bg-[#070d1a] shadow-2xl">
-                    {selectedApp && (() => {
-                        const st = getStatus(selectedApp.status);
-                        const tp = getType(selectedApp.type);
-                        const TypeIcon = tp.Icon;
-                        return (
-                            <div className="flex flex-col">
-                                {/* Dialog header */}
-                                <div className={cn(
-                                    "p-5 text-white relative",
-                                    selectedApp.type === 'seller' ? "bg-gradient-to-br from-blue-600 to-blue-800" : "bg-gradient-to-br from-purple-600 to-purple-800"
-                                )}>
-                                    <button
-                                        onClick={() => setDialogOpen(false)}
-                                        className="absolute top-4 right-4 h-8 w-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-                                    >
-                                        <CloseIcon className="h-4 w-4" />
-                                    </button>
-
-                                    <div className="flex items-center gap-4">
-                                        <Avatar className="h-16 w-16 border-2 border-white/20 shadow-xl rounded-2xl">
-                                            <AvatarImage src={selectedApp.user?.avatarUrl} />
-                                            <AvatarFallback className="text-xl font-black bg-white/20 rounded-2xl">
-                                                {selectedApp.fullName?.charAt(0)}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1 min-w-0">
-                                            <h2 className="text-lg font-black truncate">{selectedApp.fullName}</h2>
-                                            <p className="text-white/70 text-sm">@{selectedApp.user?.username || 'user'}</p>
-                                            <div className="flex items-center gap-2 mt-1.5">
-                                                <span className="bg-white/15 text-white text-[10px] font-black px-2 py-0.5 rounded-full flex items-center gap-1">
-                                                    <TypeIcon className="h-2.5 w-2.5" />
-                                                    {tp.label} ariza
-                                                </span>
-                                                <span className={cn("text-[10px] font-black px-2 py-0.5 rounded-full border", st.color)}>
-                                                    {st.label}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Dialog body */}
-                                <div className="p-5 space-y-5">
-                                    {/* Contacts */}
-                                    <div className="grid grid-cols-2 gap-3">
-                                        {[
-                                            { label: "Telefon", value: selectedApp.phone, icon: <Phone className="h-3.5 w-3.5 text-[#3C50E0]" /> },
-                                            { label: "Telegram", value: selectedApp.telegram || "—", icon: <Send className="h-3.5 w-3.5 text-blue-400" /> },
-                                            { label: "Instagram", value: selectedApp.instagram || "—", icon: <Instagram className="h-3.5 w-3.5 text-pink-400" /> },
-                                            { label: "Sana", value: format(new Date(selectedApp.createdAt), "d MMM, yyyy", { locale: uz }), icon: <Clock className="h-3.5 w-3.5 text-slate-500" /> },
-                                        ].map(({ label, value, icon }) => (
-                                            <div key={label} className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.06]">
-                                                <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">{label}</p>
-                                                <p className="font-bold text-[12px] text-slate-200 flex items-center gap-1.5 truncate">
-                                                    {icon} {value}
-                                                </p>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Type specific */}
-                                    <div className="bg-[#0e1829] rounded-xl p-4 border border-white/[0.06] space-y-3">
-                                        {selectedApp.type === 'seller' ? (
-                                            <>
-                                                <div>
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Do'kon / Brend nomi</p>
-                                                    <p className="font-black text-base text-[#3C50E0]">{selectedApp.businessName}</p>
-                                                </div>
-                                                {selectedApp.businessDescription && (
-                                                    <div>
-                                                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Nima sotmoqchi</p>
-                                                        <p className="text-sm text-slate-300 leading-relaxed">{selectedApp.businessDescription}</p>
-                                                    </div>
-                                                )}
-                                            </>
-                                        ) : (
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div>
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Mavzu</p>
-                                                    <p className="font-black text-purple-400">{selectedApp.contentTheme || "—"}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-1">Auditoriya</p>
-                                                    <p className="font-black text-purple-400">{selectedApp.audienceSize || "—"}</p>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Reason */}
-                                    {selectedApp.reason && (
-                                        <div>
-                                            <p className="text-[9px] font-black uppercase tracking-widest text-slate-600 mb-2">Ariza sababi</p>
-                                            <div className="bg-white/[0.03] border border-white/[0.06] rounded-xl p-4 text-sm text-slate-400 italic leading-relaxed">
-                                                "{selectedApp.reason}"
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Actions */}
-                                    {selectedApp.status === 'pending' ? (
-                                        <div className="flex gap-3 pt-1">
-                                            <button
-                                                onClick={() => handleAction(selectedApp.id, 'rejected')}
-                                                className="flex-1 h-12 rounded-xl border border-red-500/40 text-red-400 hover:bg-red-500/10 font-black text-sm flex items-center justify-center gap-2 transition-all"
-                                            >
-                                                <XCircle className="h-4 w-4" /> Rad etish
-                                            </button>
-                                            <button
-                                                onClick={() => handleAction(selectedApp.id, 'approved')}
-                                                className="flex-1 h-12 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
-                                            >
-                                                <BadgeCheck className="h-4 w-4" /> Tasdiqlash
-                                            </button>
-                                        </div>
-                                    ) : (
-                                        <div className={cn(
-                                            "h-12 rounded-xl flex items-center justify-center gap-2 font-black text-sm",
-                                            selectedApp.status === 'approved'
-                                                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                                : "bg-red-500/10 text-red-400 border border-red-500/20"
-                                        )}>
-                                            {selectedApp.status === 'approved'
-                                                ? <><CheckCircle className="h-4 w-4" /> Ariza tasdiqlangan</>
-                                                : <><XCircle className="h-4 w-4" /> Ariza rad etilgan</>
-                                            }
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })()}
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }

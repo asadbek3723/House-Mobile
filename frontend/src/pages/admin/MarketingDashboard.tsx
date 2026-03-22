@@ -125,8 +125,8 @@ export default function MarketingDashboard() {
                 <p className="text-slate-500 text-xs">Ekosistema o'sishi va faollik statistikasi</p>
             </div>
 
-            {/* Stats 2×2 */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Stats 2×2 → 4-col on desktop */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
                 {STAT_CARDS.map(({ label, value, sub, Icon, color, accent, alert }) => (
                     <div key={label} className={cn(
                         "relative bg-[#0e1829] rounded-2xl border overflow-hidden p-4",

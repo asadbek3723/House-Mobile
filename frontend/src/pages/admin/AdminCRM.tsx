@@ -40,10 +40,10 @@ export default function AdminCRM() {
                 <p className="text-slate-500 text-xs">Foydalanuvchilar holati, retention va geo-analiz</p>
             </div>
 
-            {/* Segments 2×2 */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Segments — 2-col mobile, 4-col desktop */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
                 {segments.map((seg, idx) => (
-                    <div key={idx} className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4">
+                    <div key={idx} className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4 lg:p-5">
                         <div className="flex items-start justify-between mb-3">
                             <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center", seg.bg)}>
                                 <seg.icon className={cn("h-4.5 w-4.5", seg.color)} />
@@ -52,7 +52,7 @@ export default function AdminCRM() {
                                 {seg.percent}
                             </span>
                         </div>
-                        <p className="text-2xl font-black text-slate-100 leading-none mb-1">
+                        <p className="text-2xl lg:text-3xl font-black text-slate-100 leading-none mb-1">
                             {seg.count.toLocaleString()}
                         </p>
                         <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-tight">
@@ -62,68 +62,71 @@ export default function AdminCRM() {
                 ))}
             </div>
 
-            {/* Geo Chart */}
-            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-3.5 border-b border-white/[0.04]">
-                    <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-emerald-400" />
-                        <p className="text-sm font-black text-slate-100">Geo Analitika</p>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Viloyatlar kesimida faol foydalanuvchilar soni</p>
-                </div>
-                <div className="px-2 py-4 h-[260px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={geoData} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
-                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#ffffff06" />
-                            <XAxis
-                                type="number"
-                                tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }}
-                                axisLine={false} tickLine={false}
-                            />
-                            <YAxis
-                                dataKey="region" type="category"
-                                tick={{ fill: '#64748b', fontSize: 9, fontWeight: 700 }}
-                                axisLine={false} tickLine={false} width={80}
-                            />
-                            <Tooltip
-                                contentStyle={{ backgroundColor: '#0e1829', borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 11 }}
-                                cursor={{ fill: 'rgba(255,255,255,0.02)' }}
-                            />
-                            <Bar dataKey="users" radius={[0, 4, 4, 0]}>
-                                {geoData.map((_, index) => (
-                                    <Cell key={`cell-${index}`} fill={index === 0 ? '#3C50E0' : '#1e2a3a'} />
-                                ))}
-                            </Bar>
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
-
-            {/* Retention */}
-            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-3.5 border-b border-white/[0.04]">
-                    <p className="text-sm font-black text-slate-100">Retention (Qaytish) Ko'rsatkichi</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Oylik aktivlik guruhlari kesimida</p>
-                </div>
-                <div className="p-4 space-y-4">
-                    {[
-                        { label: "1-oy (Yangi foydalanuvchilar qaytishi)", pct: 42, colorBar: "bg-emerald-500", colorText: "text-emerald-400" },
-                        { label: "3-oy (Doimiy mijozga aylanishi)", pct: 28, colorBar: "bg-blue-500", colorText: "text-blue-400" },
-                        { label: "6-oy (Sodiq mijozlar)", pct: 15, colorBar: "bg-purple-500", colorText: "text-purple-400" },
-                    ].map((r, i) => (
-                        <div key={i}>
-                            <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-xs font-bold text-slate-400 flex-1 mr-3 truncate">{r.label}</span>
-                                <span className={cn("text-xs font-black shrink-0", r.colorText)}>{r.pct}%</span>
-                            </div>
-                            <div className="h-1.5 bg-white/[0.04] rounded-full overflow-hidden">
-                                <div className={cn("h-full rounded-full", r.colorBar)} style={{ width: `${r.pct}%` }} />
-                            </div>
+            {/* Geo Chart + Retention — side by side on desktop */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                {/* Geo Chart */}
+                <div className="lg:col-span-3 bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                    <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                        <div className="flex items-center gap-2">
+                            <MapPin className="h-4 w-4 text-emerald-400" />
+                            <p className="text-sm font-black text-slate-100">Geo Analitika</p>
                         </div>
-                    ))}
-                    <p className="text-[10px] text-slate-600 text-center bg-white/[0.02] p-3 rounded-xl border border-white/[0.04]">
-                        Statistika kunlik cron funksiyalar (mv_retention) tomonidan hisoblanadi.
-                    </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Viloyatlar kesimida faol foydalanuvchilar soni</p>
+                    </div>
+                    <div className="px-2 py-4 h-[260px] lg:h-[300px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={geoData} layout="vertical" margin={{ top: 0, right: 10, left: 0, bottom: 0 }}>
+                                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#ffffff06" />
+                                <XAxis
+                                    type="number"
+                                    tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }}
+                                    axisLine={false} tickLine={false}
+                                />
+                                <YAxis
+                                    dataKey="region" type="category"
+                                    tick={{ fill: '#64748b', fontSize: 9, fontWeight: 700 }}
+                                    axisLine={false} tickLine={false} width={80}
+                                />
+                                <Tooltip
+                                    contentStyle={{ backgroundColor: '#0e1829', borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 11 }}
+                                    cursor={{ fill: 'rgba(255,255,255,0.02)' }}
+                                />
+                                <Bar dataKey="users" radius={[0, 4, 4, 0]}>
+                                    {geoData.map((_, index) => (
+                                        <Cell key={`cell-${index}`} fill={index === 0 ? '#3C50E0' : '#1e2a3a'} />
+                                    ))}
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                {/* Retention */}
+                <div className="lg:col-span-2 bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                    <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                        <p className="text-sm font-black text-slate-100">Retention Ko'rsatkichi</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Oylik aktivlik guruhlari kesimida</p>
+                    </div>
+                    <div className="p-4 lg:p-5 space-y-5">
+                        {[
+                            { label: "1-oy (Yangi foydalanuvchilar qaytishi)", pct: 42, colorBar: "bg-emerald-500", colorText: "text-emerald-400" },
+                            { label: "3-oy (Doimiy mijozga aylanishi)", pct: 28, colorBar: "bg-blue-500", colorText: "text-blue-400" },
+                            { label: "6-oy (Sodiq mijozlar)", pct: 15, colorBar: "bg-purple-500", colorText: "text-purple-400" },
+                        ].map((r, i) => (
+                            <div key={i}>
+                                <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-bold text-slate-400 flex-1 mr-3 leading-snug">{r.label}</span>
+                                    <span className={cn("text-lg font-black shrink-0", r.colorText)}>{r.pct}%</span>
+                                </div>
+                                <div className="h-2 bg-white/[0.04] rounded-full overflow-hidden">
+                                    <div className={cn("h-full rounded-full transition-all", r.colorBar)} style={{ width: `${r.pct}%` }} />
+                                </div>
+                            </div>
+                        ))}
+                        <p className="text-[10px] text-slate-600 text-center bg-white/[0.02] p-3 rounded-xl border border-white/[0.04] mt-2">
+                            Statistika kunlik cron funksiyalar tomonidan hisoblanadi.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>

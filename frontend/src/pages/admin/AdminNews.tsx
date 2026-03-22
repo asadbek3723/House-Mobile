@@ -100,7 +100,7 @@ const AdminNews: FC = () => {
                 </div>
 
                 {/* Stats */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2 lg:gap-4">
                     <div className="bg-white/[0.04] rounded-xl p-3 border border-white/[0.04]">
                         <div className="flex items-center gap-1.5 mb-1">
                             <Newspaper className="h-3.5 w-3.5 text-[#3C50E0]" strokeWidth={2.5} />
@@ -162,16 +162,104 @@ const AdminNews: FC = () => {
                         <p className="text-slate-600 font-bold text-sm">Yangiliklar topilmadi</p>
                     </div>
                 ) : (
-                    <div className="divide-y divide-white/[0.04]">
-                        {paginated.map(p => (
-                            <PostCard
-                                key={p.id}
-                                post={p}
-                                onEdit={() => setEditingPost({ ...p })}
-                                onDelete={() => handleDelete(p.id)}
-                            />
-                        ))}
-                    </div>
+                    <>
+                        {/* Mobile card list */}
+                        <div className="divide-y divide-white/[0.04] lg:hidden">
+                            {paginated.map(p => (
+                                <PostCard
+                                    key={p.id}
+                                    post={p}
+                                    onEdit={() => setEditingPost({ ...p })}
+                                    onDelete={() => handleDelete(p.id)}
+                                />
+                            ))}
+                        </div>
+
+                        {/* Desktop table */}
+                        <div className="hidden lg:block">
+                            <table className="w-full">
+                                <thead>
+                                    <tr className="border-b border-white/[0.06]">
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Sarlavha</th>
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Muallif</th>
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Kategoriya</th>
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Ko'rishlar</th>
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Sana</th>
+                                        <th className="text-right px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Amallar</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/[0.04]">
+                                    {paginated.map(p => (
+                                        <tr key={p.id} className="group hover:bg-white/[0.02] transition-colors">
+                                            <td className="px-5 py-3.5">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="h-10 w-10 rounded-xl bg-white/[0.05] border border-white/[0.06] overflow-hidden shrink-0 flex items-center justify-center">
+                                                        {p.mediaUrl ? (
+                                                            p.mediaType === "video" ? (
+                                                                <div className="h-full w-full bg-purple-500/10 flex items-center justify-center">
+                                                                    <Film className="h-4 w-4 text-purple-400" />
+                                                                </div>
+                                                            ) : (
+                                                                <img src={p.mediaUrl} alt="" className="h-full w-full object-cover" onError={e => { e.currentTarget.style.display = "none"; }} />
+                                                            )
+                                                        ) : (
+                                                            <Newspaper className="h-4 w-4 text-slate-600" />
+                                                        )}
+                                                    </div>
+                                                    <p className="text-[13px] font-bold text-slate-100 truncate max-w-[240px]">
+                                                        {p.title || p.content?.slice(0, 40) || "Sarlavsiz"}
+                                                    </p>
+                                                </div>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className="text-[12px] text-slate-500 flex items-center gap-1.5">
+                                                    <User className="h-3 w-3" />
+                                                    {p.author?.fullName || "—"}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                {p.category ? (
+                                                    <span className="text-[10px] font-bold text-[#80CAEE] flex items-center gap-1">
+                                                        <Tag className="h-3 w-3" />
+                                                        {p.category}
+                                                    </span>
+                                                ) : <span className="text-slate-700">—</span>}
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className="text-[12px] text-slate-500 flex items-center gap-1.5">
+                                                    <Eye className="h-3 w-3" />
+                                                    {p.views || 0}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <span className="text-[11px] text-slate-600">
+                                                    {p.created_at
+                                                        ? formatDistanceToNow(new Date(p.created_at), { addSuffix: true, locale: uz })
+                                                        : "—"}
+                                                </span>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <div className="flex items-center gap-1.5 justify-end">
+                                                    <button
+                                                        onClick={() => setEditingPost({ ...p })}
+                                                        className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-[#3C50E0]/15 hover:text-[#3C50E0] flex items-center justify-center transition-colors text-slate-500"
+                                                    >
+                                                        <Edit className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(p.id)}
+                                                        className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-red-500/15 hover:text-red-400 flex items-center justify-center transition-colors text-slate-500"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
                 )}
 
                 {filtered.length > 0 && (

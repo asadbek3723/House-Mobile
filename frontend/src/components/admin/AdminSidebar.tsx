@@ -1,11 +1,12 @@
 import { useState } from "react";
 import {
     LayoutDashboard, Users, ShoppingBag, Clapperboard, Settings,
-    LogOut, BarChart3, Bell, ShieldCheck, Mail, MessageSquare,
+    LogOut, BarChart3, Bell, ShieldCheck,
     HelpCircle, X, Newspaper, ChevronRight, FileText, Sparkles,
     Package, Megaphone, BadgeCheck, Shield, TrendingDown,
     Activity, History, FileSpreadsheet, Search, ShieldBan,
-    DotSquare, Circle
+    Store, Tag, Star, Percent, Zap, Image, Video, Wallet,
+    RotateCcw, Map, Sliders, ReceiptText
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
@@ -49,13 +50,25 @@ const navStructure: NavGroup[] = [
         ],
     },
     {
+        key: "sellers",
+        icon: Store,
+        label: "Sotuvchilar",
+        children: [
+            { icon: Store, label: "Sotuvchilar", path: "/admin/sellers" },
+            { icon: Video, label: "Bloggerlar", path: "/admin/bloggers" },
+            { icon: Megaphone, label: "Reklama kampaniyalar", path: "/admin/ad-campaigns" },
+        ],
+    },
+    {
         key: "content",
         icon: Package,
         label: "Kontent",
         children: [
             { icon: ShoppingBag, label: "Mahsulotlar", path: "/admin/products" },
+            { icon: Tag, label: "Kategoriyalar", path: "/admin/categories" },
             { icon: Clapperboard, label: "Reels", path: "/admin/reels" },
             { icon: Newspaper, label: "Yangiliklar", path: "/admin/news" },
+            { icon: Star, label: "Sharhlar", path: "/admin/reviews" },
             { icon: ShieldCheck, label: "Moderatsiya", path: "/admin/moderation" },
         ],
     },
@@ -66,9 +79,21 @@ const navStructure: NavGroup[] = [
         children: [
             { icon: ShoppingBag, label: "Buyurtmalar", path: "/admin/orders" },
             { icon: FileSpreadsheet, label: "Hisobotlar", path: "/admin/financial" },
+            { icon: Wallet, label: "Chiqimlar", path: "/admin/withdrawals" },
+            { icon: RotateCcw, label: "Qaytarishlar", path: "/admin/refunds" },
             { icon: Sparkles, label: "Monetizatsiya", path: "/admin/monetization" },
             { icon: Megaphone, label: "Marketing", path: "/admin/marketing" },
             { icon: TrendingDown, label: "Harajatlar", path: "/admin/expenses" },
+        ],
+    },
+    {
+        key: "sales-tools",
+        icon: Percent,
+        label: "Savdo vositalari",
+        children: [
+            { icon: Percent, label: "Promo kodlar", path: "/admin/promo-codes" },
+            { icon: Zap, label: "Flash savdolar", path: "/admin/flash-sales" },
+            { icon: Image, label: "Bannerlar", path: "/admin/banners" },
         ],
     },
     {
@@ -79,6 +104,7 @@ const navStructure: NavGroup[] = [
             { icon: BarChart3, label: "Umumiy", path: "/admin/analytics" },
             { icon: Search, label: "Qidiruv", path: "/admin/search-analytics" },
             { icon: Users, label: "CRM", path: "/admin/crm" },
+            { icon: Map, label: "Mintaqalar", path: "/admin/regions" },
         ],
     },
     {
@@ -91,9 +117,8 @@ const navStructure: NavGroup[] = [
             { icon: History, label: "Audit Log", path: "/admin/audit-log" },
             { icon: Bell, label: "Bildirishnomalar", path: "/admin/notifications" },
             { icon: Megaphone, label: "Push / SMS", path: "/admin/push-sms" },
-            { icon: MessageSquare, label: "Xabarlar", path: "/admin/messages" },
             { icon: HelpCircle, label: "Yordam", path: "/admin/support" },
-            { icon: Settings, label: "Sozlamalar", path: "/admin/settings" },
+            { icon: Sliders, label: "Platforma sozlamalari", path: "/admin/config" },
         ],
     },
 ];

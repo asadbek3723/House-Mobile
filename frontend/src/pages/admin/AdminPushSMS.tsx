@@ -76,7 +76,7 @@ export default function AdminPushSMS() {
                         <p className="text-sm font-black text-slate-100">Yangi Xabar Yuborish</p>
                     </div>
                 </div>
-                <form onSubmit={handleSend} className="p-4 space-y-4">
+                <form onSubmit={handleSend} className="p-4 space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 lg:items-start">
                     {type === 'push' && (
                         <div>
                             <label className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1.5 block">Sarlavha</label>

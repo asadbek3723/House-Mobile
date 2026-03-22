@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { BarChart3, TrendingUp, Users, ShoppingBag, Eye, Loader2 } from "lucide-react";
+import { BarChart3, TrendingUp, Users, ShoppingBag, Eye, Loader2, Download } from "lucide-react";
+import { ExportModal } from "@/components/admin/ExportModal";
+import { getExportFilename } from "@/lib/exportUtils";
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
     ResponsiveContainer, BarChart, Bar, Cell, PieChart, Pie
@@ -11,6 +13,7 @@ const COLORS = ['#3C50E0', '#80CAEE', '#10B981', '#FFB81C', '#E11D48', '#6366F1'
 
 export default function Analytics() {
     const [loading, setLoading] = useState(true);
+    const [exportOpen, setExportOpen] = useState(false);
     const [trafficData, setTrafficData] = useState<any[]>([]);
     const [categoryDistribution, setCategoryDistribution] = useState<any[]>([]);
     const [metrics, setMetrics] = useState({
@@ -110,13 +113,41 @@ export default function Analytics() {
         },
     ];
 
+    const analyticsExportRows = [
+        { ko_rsatkich: "Jami Ko'rishlar", qiymat: metrics.totalViews },
+        { ko_rsatkich: "Jami Mahsulotlar", qiymat: metrics.totalProducts },
+        { ko_rsatkich: "Jami Foydalanuvchilar", qiymat: metrics.totalUsers },
+        { ko_rsatkich: "Konversiya darajasi (%)", qiymat: metrics.conversionRate },
+    ];
+
     return (
         <div className="space-y-4 pb-6">
+            <ExportModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                title="Analitika Hisoboti"
+                subtitle="Platforma ko'rsatkichlari"
+                filename={getExportFilename("analitika")}
+                columns={[
+                    { key: "ko_rsatkich", label: "Ko'rsatkich", width: 30 },
+                    { key: "qiymat", label: "Qiymat", width: 20 },
+                ]}
+                rows={analyticsExportRows}
+            />
             {/* Header */}
             <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
-                <div className="flex items-center gap-2 mb-0.5">
-                    <BarChart3 className="h-5 w-5 text-[#3C50E0]" strokeWidth={2} />
-                    <h1 className="text-xl font-black text-slate-100 tracking-tight">Analitika Markazi</h1>
+                <div className="flex items-center justify-between gap-3 mb-0.5">
+                    <div className="flex items-center gap-2">
+                        <BarChart3 className="h-5 w-5 text-[#3C50E0]" strokeWidth={2} />
+                        <h1 className="text-xl font-black text-slate-100 tracking-tight">Analitika Markazi</h1>
+                    </div>
+                    <button
+                        onClick={() => setExportOpen(true)}
+                        className="h-9 px-3 rounded-xl bg-[#3C50E0]/10 hover:bg-[#3C50E0]/20 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center gap-1.5 text-[11px] font-black transition-colors shrink-0"
+                    >
+                        <Download className="h-3.5 w-3.5" />
+                        Eksport
+                    </button>
                 </div>
                 <p className="text-slate-500 text-xs">Platforma rivojlanishi va foydalanuvchi faolligi ko'rsatkichlari</p>
             </div>
@@ -140,71 +171,74 @@ export default function Analytics() {
                 ))}
             </div>
 
-            {/* Traffic Overview Chart */}
-            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-3.5 border-b border-white/[0.04]">
-                    <div className="flex items-center gap-2">
-                        <TrendingUp className="h-4 w-4 text-[#3C50E0]" />
-                        <p className="text-sm font-black text-slate-100">Traffic Overview</p>
+            {/* Traffic + Category — side by side on desktop */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {/* Traffic Overview Chart */}
+                <div className="lg:col-span-2 bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                    <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                        <div className="flex items-center gap-2">
+                            <TrendingUp className="h-4 w-4 text-[#3C50E0]" />
+                            <p className="text-sm font-black text-slate-100">Traffic Overview</p>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-0.5">So'nggi 7 kunlik ko'rishlar</p>
                     </div>
-                    <p className="text-[11px] text-slate-500 mt-0.5">So'nggi 7 kunlik ko'rishlar</p>
-                </div>
-                <div className="px-2 pt-4 pb-2 h-[200px]">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={trafficData}>
-                            <defs>
-                                <linearGradient id="viewsGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#3C50E0" stopOpacity={0.3} />
-                                    <stop offset="95%" stopColor="#3C50E0" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff06" />
-                            <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }} axisLine={false} tickLine={false} />
-                            <YAxis tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }} axisLine={false} tickLine={false} width={28} />
-                            <Tooltip contentStyle={{ backgroundColor: '#0e1829', borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 11 }} />
-                            <Area type="monotone" dataKey="views" name="Ko'rishlar" stroke="#3C50E0" strokeWidth={2} fill="url(#viewsGrad)" dot={false} />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
-
-            {/* Category Distribution */}
-            <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-3.5 border-b border-white/[0.04]">
-                    <p className="text-sm font-black text-slate-100">Category Distribution</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">Kategoriyalar bo'yicha mahsulot taqsimoti</p>
-                </div>
-                <div className="p-4 flex items-center gap-4">
-                    <div className="h-[160px] w-[160px] shrink-0">
+                    <div className="px-2 pt-4 pb-2 h-[200px] lg:h-[280px]">
                         <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={categoryDistribution}
-                                    cx="50%" cy="50%"
-                                    innerRadius={40} outerRadius={70}
-                                    paddingAngle={4}
-                                    dataKey="value"
-                                >
-                                    {categoryDistribution.map((_, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                    ))}
-                                </Pie>
+                            <AreaChart data={trafficData}>
+                                <defs>
+                                    <linearGradient id="viewsGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#3C50E0" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="#3C50E0" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff06" />
+                                <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }} axisLine={false} tickLine={false} />
+                                <YAxis tick={{ fill: '#475569', fontSize: 9, fontWeight: 700 }} axisLine={false} tickLine={false} width={28} />
                                 <Tooltip contentStyle={{ backgroundColor: '#0e1829', borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 11 }} />
-                            </PieChart>
+                                <Area type="monotone" dataKey="views" name="Ko'rishlar" stroke="#3C50E0" strokeWidth={2} fill="url(#viewsGrad)" dot={false} />
+                            </AreaChart>
                         </ResponsiveContainer>
                     </div>
-                    <div className="flex-1 space-y-2">
-                        {categoryDistribution.map((c, i) => (
-                            <div key={i} className="flex items-center justify-between">
-                                <div className="flex items-center gap-1.5">
-                                    <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                                    <span className="text-[10px] font-bold text-slate-500 uppercase truncate max-w-[80px]">{c.name}</span>
+                </div>
+
+                {/* Category Distribution */}
+                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
+                    <div className="px-4 py-3.5 border-b border-white/[0.04]">
+                        <p className="text-sm font-black text-slate-100">Category Distribution</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">Kategoriyalar bo'yicha mahsulot taqsimoti</p>
+                    </div>
+                    <div className="p-4 flex flex-col items-center gap-4">
+                        <div className="h-[160px] w-[160px]">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={categoryDistribution}
+                                        cx="50%" cy="50%"
+                                        innerRadius={40} outerRadius={70}
+                                        paddingAngle={4}
+                                        dataKey="value"
+                                    >
+                                        {categoryDistribution.map((_, index) => (
+                                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip contentStyle={{ backgroundColor: '#0e1829', borderColor: 'rgba(255,255,255,0.08)', borderRadius: 12, fontSize: 11 }} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        </div>
+                        <div className="w-full space-y-2">
+                            {categoryDistribution.map((c, i) => (
+                                <div key={i} className="flex items-center justify-between">
+                                    <div className="flex items-center gap-1.5">
+                                        <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+                                        <span className="text-[10px] font-bold text-slate-500 uppercase truncate max-w-[100px]">{c.name}</span>
+                                    </div>
+                                    <span className="text-xs font-black text-slate-300">
+                                        {metrics.totalProducts > 0 ? Math.round((c.value / metrics.totalProducts) * 100) : 0}%
+                                    </span>
                                 </div>
-                                <span className="text-xs font-black text-slate-300">
-                                    {metrics.totalProducts > 0 ? Math.round((c.value / metrics.totalProducts) * 100) : 0}%
-                                </span>
-                            </div>
-                        ))}
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -215,7 +249,7 @@ export default function Analytics() {
                     <p className="text-sm font-black text-slate-100">Sales Goal Performance</p>
                     <p className="text-[11px] text-slate-500 mt-0.5">Kunlik savdo maqsadlari</p>
                 </div>
-                <div className="px-2 pt-4 pb-2 h-[180px]">
+                <div className="px-2 pt-4 pb-2 h-[180px] lg:h-[240px]">
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={trafficData}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff06" />

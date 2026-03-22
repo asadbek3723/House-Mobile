@@ -11,6 +11,8 @@ import {
 import { Helmet } from "react-helmet-async";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { ExportModal } from "@/components/admin/ExportModal";
+import { getExportFilename } from "@/lib/exportUtils";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 interface DayData {
@@ -69,6 +71,7 @@ export default function AdminFinancial() {
     const [chartData, setChartData] = useState<DayData[]>([]);
     const [loading, setLoading] = useState(true);
     const [activeChart, setActiveChart] = useState<"bar" | "area">("bar");
+    const [exportOpen, setExportOpen] = useState(false);
 
     useEffect(() => { loadAll(); }, []);
 
@@ -183,19 +186,12 @@ export default function AdminFinancial() {
         );
     }
 
-    // ── CSV export ────────────────────────────────────────────────────────────
-    const handleExportCSV = () => {
-        const headers = ["Sana", "GMV (so'm)", "Daromad (so'm)"];
-        const rows = chartData.map(r => [r.rawDate, r.gmv, r.revenue]);
-        const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
-        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = `moliya_hisoboti_${new Date().toISOString().split("T")[0]}.csv`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    };
+    // ── Export columns ────────────────────────────────────────────────────────
+    const EXPORT_COLUMNS = [
+        { key: "rawDate", label: "Sana" },
+        { key: "gmv",     label: "GMV (so'm)" },
+        { key: "revenue", label: "Daromad (so'm)" },
+    ];
 
     // ── Render ────────────────────────────────────────────────────────────────
     if (loading) {
@@ -206,7 +202,7 @@ export default function AdminFinancial() {
                     <div className="h-3 w-72 bg-white/[0.04] rounded mb-5" />
                     <div className="h-10 bg-white/[0.04] rounded-xl" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
                     {Array.from({ length: 4 }).map((_, i) => (
                         <div key={i} className="bg-[#0e1829] rounded-2xl border border-white/[0.06] h-24 animate-pulse" />
                     ))}
@@ -258,6 +254,15 @@ export default function AdminFinancial() {
     return (
         <div className="space-y-4 pb-6">
             <Helmet><title>Moliyaviy Hisobotlar | Admin</title></Helmet>
+            <ExportModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                title="Moliyaviy Hisobot"
+                subtitle={`So'nggi 30 kun · ${chartData.length} ta yozuv`}
+                filename={getExportFilename("moliya")}
+                columns={EXPORT_COLUMNS}
+                rows={chartData}
+            />
 
             {/* Header */}
             <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
@@ -277,12 +282,12 @@ export default function AdminFinancial() {
                             <RefreshCw className="h-4 w-4 text-slate-400" />
                         </button>
                         <button
-                            onClick={handleExportCSV}
+                            onClick={() => setExportOpen(true)}
                             disabled={chartData.length === 0}
-                            className="h-9 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-[11px] font-black flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                            className="h-9 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] text-slate-400 text-[11px] font-black flex items-center gap-1.5 transition-colors disabled:opacity-40"
                         >
                             <Download className="h-3.5 w-3.5" />
-                            CSV
+                            Eksport
                         </button>
                     </div>
                 </div>
@@ -308,8 +313,8 @@ export default function AdminFinancial() {
                 </div>
             </div>
 
-            {/* Stats 2×2 */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Stats 2×2 → 4-col on desktop */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
                 {STAT_CARDS.map(({ label, value, sub, Icon, color, accent }) => (
                     <div key={label} className={cn("relative bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4 overflow-hidden")}>
                         <div className={cn("absolute inset-0 bg-gradient-to-br opacity-60 to-transparent", accent)} />
@@ -364,7 +369,7 @@ export default function AdminFinancial() {
                         </div>
                     </div>
 
-                    <div className="px-2 pt-4 pb-2 h-[240px]">
+                    <div className="px-2 pt-4 pb-2 h-[240px] lg:h-[320px]">
                         <ResponsiveContainer width="100%" height="100%">
                             {activeChart === "bar" ? (
                                 <BarChart data={chartData} barGap={2} barCategoryGap="30%">

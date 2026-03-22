@@ -55,7 +55,6 @@ const MyVideos = lazy(() => import("./pages/MyVideos"));
 const WatchLater = lazy(() => import("./pages/WatchLater"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Blocked = lazy(() => import("./pages/Blocked"));
-const Messages = lazy(() => import("./pages/Messages"));
 const MyOrders = lazy(() => import("./pages/MyOrders"));
 const ApplySeller = lazy(() => import("./pages/ApplySeller"));
 const ApplyBlogger = lazy(() => import("./pages/ApplyBlogger"));
@@ -71,6 +70,7 @@ const AdminUserProfile = lazy(() => import("./pages/admin/AdminUserProfile"));
 const SupportAdmin = lazy(() => import("./pages/admin/SupportAdmin"));
 const AdminNews = lazy(() => import("./pages/admin/AdminNews"));
 const ApplicationsAdmin = lazy(() => import("./pages/admin/ApplicationsAdmin"));
+const ApplicationDetail = lazy(() => import("./pages/admin/ApplicationDetail"));
 const SellerDashboard = lazy(() => import("./pages/admin/SellerDashboard"));
 const SellerOrders = lazy(() => import("./pages/admin/SellerOrders"));
 const SellerInventory = lazy(() => import("./pages/admin/SellerInventory"));
@@ -99,6 +99,20 @@ const AdminSearchAnalytics = lazy(() => import("./pages/admin/AdminSearchAnalyti
 const AdminFraudSecurity = lazy(() => import("./pages/admin/AdminFraudSecurity"));
 const AdminCRM = lazy(() => import("./pages/admin/AdminCRM"));
 const AdminPushSMS = lazy(() => import("./pages/admin/AdminPushSMS"));
+const SellersAdmin = lazy(() => import("./pages/admin/SellersAdmin"));
+const SellerDetail = lazy(() => import("./pages/admin/SellerDetail"));
+const CategoriesAdmin = lazy(() => import("./pages/admin/CategoriesAdmin"));
+const ReviewsAdmin = lazy(() => import("./pages/admin/ReviewsAdmin"));
+const PromoCodesAdmin = lazy(() => import("./pages/admin/PromoCodesAdmin"));
+const FlashSalesAdmin = lazy(() => import("./pages/admin/FlashSalesAdmin"));
+const BannersAdmin = lazy(() => import("./pages/admin/BannersAdmin"));
+const BloggersAdmin = lazy(() => import("./pages/admin/BloggersAdmin"));
+const BloggerDetail = lazy(() => import("./pages/admin/BloggerDetail"));
+const AdCampaignsAdmin = lazy(() => import("./pages/admin/AdCampaignsAdmin"));
+const WithdrawalsAdmin = lazy(() => import("./pages/admin/WithdrawalsAdmin"));
+const RefundsAdmin = lazy(() => import("./pages/admin/RefundsAdmin"));
+const RegionsAdmin = lazy(() => import("./pages/admin/RegionsAdmin"));
+const PlatformConfig = lazy(() => import("./pages/admin/PlatformConfig"));
 
 // Footer Pages
 const About = lazy(() => import("./pages/footer/About"));
@@ -294,6 +308,7 @@ const AppContent = () => {
             <Route path="orders" element={<OrdersAdmin />} />
             <Route path="orders/:id" element={<OrderDetail />} />
             <Route path="applications" element={<ApplicationsAdmin />} />
+            <Route path="applications/:id" element={<ApplicationDetail />} />
             <Route path="reels" element={<ReelsList />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="monetization" element={<MonetizationAdmin />} />
@@ -315,6 +330,20 @@ const AppContent = () => {
             <Route path="fraud" element={<AdminFraudSecurity />} />
             <Route path="crm" element={<AdminCRM />} />
             <Route path="push-sms" element={<AdminPushSMS />} />
+            <Route path="sellers" element={<SellersAdmin />} />
+            <Route path="sellers/:id" element={<SellerDetail />} />
+            <Route path="categories" element={<CategoriesAdmin />} />
+            <Route path="reviews" element={<ReviewsAdmin />} />
+            <Route path="promo-codes" element={<PromoCodesAdmin />} />
+            <Route path="flash-sales" element={<FlashSalesAdmin />} />
+            <Route path="banners" element={<BannersAdmin />} />
+            <Route path="bloggers" element={<BloggersAdmin />} />
+            <Route path="bloggers/:id" element={<BloggerDetail />} />
+            <Route path="ad-campaigns" element={<AdCampaignsAdmin />} />
+            <Route path="withdrawals" element={<WithdrawalsAdmin />} />
+            <Route path="refunds" element={<RefundsAdmin />} />
+            <Route path="regions" element={<RegionsAdmin />} />
+            <Route path="config" element={<PlatformConfig />} />
           </Route>
 
           {/* Supervisor Routes */}
@@ -335,10 +364,6 @@ const AppContent = () => {
           <Route path="/auth" element={<Auth />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/blocked" element={<Blocked />} />
-
-          {/* Chat Routes - Must be above dynamic username route */}
-          <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
-          <Route path="/messages/:conversationId" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
 
           {/* Username shortcut: housemobile.uz/johndoe → /profile/:id */}
           <Route path="/:username" element={<UsernamePage />} />

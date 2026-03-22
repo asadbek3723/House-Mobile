@@ -1,18 +1,14 @@
-import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { MapPin, Grid, Play, Share2, Loader2, Instagram, Send as SendIcon, Heart, Newspaper, Film, Eye, Edit } from "lucide-react";
+import { Grid, Play, Share2, Loader2, Instagram, Send as SendIcon, Heart, Newspaper, Film, Eye, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { productService } from "@/services/api/products";
 import { postService } from "@/services/api/posts";
 import { socialService } from "@/services/api/social";
-import { notificationService } from "@/services/api/notifications";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import { BioDisplay } from "@/components/shared/BioDisplay";
@@ -27,10 +23,6 @@ export default function StoreProfile() {
     const { user: currentUser, isAuthenticated } = useAuthStore();
     const isOwnProfile = currentUser?.id === id;
     // isAdmin is reserved for future admin-specific features in this view
-
-    const [message, setMessage] = useState("");
-    const [isSending, setIsSending] = useState(false);
-    const [dialogOpen, setDialogOpen] = useState(false);
 
     const { data: profile, isLoading: profileLoading } = useQuery({
         queryKey: ["profile", id],
@@ -91,32 +83,6 @@ export default function StoreProfile() {
             unfollowMutation.mutate();
         } else {
             followMutation.mutate();
-        }
-    };
-
-    const handleSendMessage = async () => {
-        if (!message.trim()) {
-            toast.error(t("enter_message"));
-            return;
-        }
-
-        setIsSending(true);
-        try {
-            await notificationService.sendNotification({
-                title: `${currentUser?.name || t("user_role")} ${t("message_from")}`, // Send as current user, not Admin
-                message: message.trim(),
-                type: 'info',
-                target: 'user',
-                user_id: id,
-            });
-            toast.success(t("message_sent"));
-            setMessage("");
-            setDialogOpen(false);
-        } catch (error) {
-            const err = error as Error;
-            toast.error(t("error") + ": " + err.message);
-        } finally {
-            setIsSending(false);
         }
     };
 
@@ -214,13 +180,6 @@ export default function StoreProfile() {
                                 </Button>
                                 <Button
                                     variant="secondary"
-                                    className="flex-1 h-10 text-[14px] font-bold bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
-                                    onClick={() => setDialogOpen(true)}
-                                >
-                                    {t("send_message")}
-                                </Button>
-                                <Button
-                                    variant="secondary"
                                     className="h-10 w-10 p-0 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 rounded-xl transition-all active:scale-95"
                                     onClick={() => {
                                         navigator.clipboard.writeText(window.location.href);
@@ -272,13 +231,6 @@ export default function StoreProfile() {
                                             onClick={handleFollowToggle}
                                         >
                                             {followingStatus ? t("subscribed") : t("subscribe")}
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            className="h-10 font-bold px-6 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-xl transition-all"
-                                            onClick={() => setDialogOpen(true)}
-                                        >
-                                            {t("send_message")}
                                         </Button>
                                     </>
                                 ) : (
@@ -475,33 +427,6 @@ export default function StoreProfile() {
                 </Tabs>
             </main>
 
-            {/* Message Dialog */}
-            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <DialogContent className="sm:max-w-[425px] rounded-[24px] border-none shadow-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="text-xl font-black tracking-tight">{t("send_message_title")}</DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4">
-                        <Textarea
-                            placeholder={t("write_message")}
-                            value={message}
-                            onChange={(e) => setMessage(e.target.value)}
-                            className="min-h-[140px] resize-none border-zinc-100 dark:border-zinc-800 focus:ring-primary rounded-2xl p-4 text-base"
-                        />
-                    </div>
-                    <DialogFooter className="gap-2 sm:gap-0">
-                        <Button variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-xl font-bold">Bekor qilish</Button>
-                        <Button
-                            onClick={handleSendMessage}
-                            disabled={isSending || !message.trim()}
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg shadow-primary/20 rounded-xl font-bold px-8"
-                        >
-                            {isSending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <SendIcon className="h-4 w-4 mr-2" />}
-                            {t("send")}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </div>
     );
 }

@@ -101,7 +101,7 @@ export default function ContentModeration() {
                     <div className="h-6 w-48 bg-white/[0.06] rounded-lg animate-pulse mb-2" />
                     <div className="h-3 w-64 bg-white/[0.04] rounded animate-pulse" />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
                     {Array.from({ length: 4 }).map((_, i) => (
                         <div key={i} className="bg-[#0e1829] rounded-2xl border border-white/[0.06] p-4 animate-pulse h-20" />
                     ))}
@@ -133,8 +133,8 @@ export default function ContentModeration() {
                     </button>
                 </div>
 
-                {/* Stats 2×2 */}
-                <div className="grid grid-cols-2 gap-2">
+                {/* Stats 2×2 → 4-col on desktop */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 lg:gap-4">
                     {[
                         { label: "Kutilmoqda",  value: stats.pending,   Icon: AlertTriangle, color: "#F59E0B" },
                         { label: "Hal qilindi", value: stats.resolved,  Icon: CheckCircle,   color: "#10B981" },

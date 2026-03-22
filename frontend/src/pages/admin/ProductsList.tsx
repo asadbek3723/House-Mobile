@@ -3,12 +3,14 @@ import { supabase } from "@/lib/supabase";
 import {
     ShoppingBag, Trash2, Edit, Search, Package,
     Save, X, Loader2, Tag, RefreshCw, Plus,
-    CheckCircle, AlertCircle, ChevronRight
+    CheckCircle, AlertCircle, ChevronRight, Download
 } from "lucide-react";
 import { AdminPagination, PageSize } from "@/components/admin/AdminPagination";
 import { cn, formatCurrencySymbol } from "@/lib/utils";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ExportModal } from "@/components/admin/ExportModal";
+import { getExportFilename } from "@/lib/exportUtils";
 
 export default function ProductsList() {
     const [products, setProducts] = useState<any[]>([]);
@@ -17,6 +19,7 @@ export default function ProductsList() {
     const [stockFilter, setStockFilter] = useState<"all" | "in" | "out">("all");
     const [editingProduct, setEditingProduct] = useState<any>(null);
     const [isSaving, setIsSaving] = useState(false);
+    const [exportOpen, setExportOpen] = useState(false);
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState<PageSize>(20);
 
@@ -101,8 +104,39 @@ export default function ProductsList() {
     const inStockCount = products.filter(p => p.in_stock).length;
     const outStockCount = products.filter(p => !p.in_stock).length;
 
+    const EXPORT_COLUMNS = [
+        { key: "id", label: "ID", width: 10 },
+        { key: "title", label: "Nomi", width: 28 },
+        { key: "category", label: "Kategoriya", width: 18 },
+        { key: "price", label: "Narx", width: 14 },
+        { key: "currency", label: "Valyuta", width: 10 },
+        { key: "views", label: "Ko'rishlar", width: 12 },
+        { key: "in_stock", label: "Sotuvda", width: 12 },
+        { key: "created_at", label: "Yaratilgan", width: 18 },
+    ];
+
+    const exportRows = filtered.map(p => ({
+        id: p.id ?? "—",
+        title: p.title || "—",
+        category: p.category || "—",
+        price: p.price ?? 0,
+        currency: formatCurrencySymbol?.(p.currency) ?? p.currency ?? "—",
+        views: p.views ?? 0,
+        in_stock: p.in_stock ? "Ha" : "Yo'q",
+        created_at: p.created_at ? new Date(p.created_at).toLocaleDateString("uz-UZ") : "—",
+    }));
+
     return (
         <div className="space-y-4 pb-6">
+            <ExportModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                title="Mahsulotlar Hisoboti"
+                subtitle={`Jami ${filtered.length} ta mahsulot`}
+                filename={getExportFilename("mahsulotlar")}
+                columns={EXPORT_COLUMNS}
+                rows={exportRows}
+            />
             {/* Header */}
             <div className="bg-[#0e1829] px-4 py-5 rounded-2xl border border-white/[0.08]">
                 <div className="flex items-start justify-between gap-3 mb-5">
@@ -113,12 +147,21 @@ export default function ProductsList() {
                         </div>
                         <p className="text-slate-500 text-xs">Platformadagi barcha mahsulotlar boshqaruvi</p>
                     </div>
-                    <button
-                        onClick={fetchProducts}
-                        className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-colors shrink-0"
-                    >
-                        <RefreshCw className="h-4 w-4 text-slate-400" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setExportOpen(true)}
+                            className="h-9 px-3 rounded-xl bg-[#3C50E0]/10 hover:bg-[#3C50E0]/20 border border-[#3C50E0]/20 text-[#3C50E0] flex items-center gap-1.5 text-[11px] font-black transition-colors shrink-0"
+                        >
+                            <Download className="h-3.5 w-3.5" />
+                            Eksport
+                        </button>
+                        <button
+                            onClick={fetchProducts}
+                            className="h-9 w-9 rounded-xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] flex items-center justify-center transition-colors shrink-0"
+                        >
+                            <RefreshCw className="h-4 w-4 text-slate-400" />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Stats */}
@@ -187,94 +230,171 @@ export default function ProductsList() {
                 ))}
             </div>
 
-            {/* Product cards */}
+            {/* Product list */}
             <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] overflow-hidden">
-                {loading ? (
+
+                {/* ── LOADING skeleton ── */}
+                {loading && (
                     <div className="divide-y divide-white/[0.04]">
-                        {Array.from({ length: 5 }).map((_, i) => (
+                        {Array.from({ length: 6 }).map((_, i) => (
                             <div key={i} className="flex items-center gap-3 p-4 animate-pulse">
-                                <div className="h-12 w-12 rounded-xl bg-white/[0.06] shrink-0" />
+                                <div className="h-10 w-10 rounded-lg bg-white/[0.06] shrink-0" />
                                 <div className="flex-1 space-y-2">
                                     <div className="h-3 bg-white/[0.06] rounded w-2/5" />
-                                    <div className="h-2.5 bg-white/[0.04] rounded w-1/3" />
+                                    <div className="h-2.5 bg-white/[0.04] rounded w-1/4" />
                                 </div>
+                                <div className="h-6 w-20 bg-white/[0.04] rounded-full shrink-0" />
                                 <div className="h-7 w-16 bg-white/[0.04] rounded-lg shrink-0" />
                             </div>
                         ))}
                     </div>
-                ) : filtered.length === 0 ? (
+                )}
+
+                {/* ── EMPTY state ── */}
+                {!loading && filtered.length === 0 && (
                     <div className="flex flex-col items-center py-16 gap-3">
                         <div className="h-14 w-14 rounded-2xl bg-white/[0.04] flex items-center justify-center">
                             <Package className="h-7 w-7 text-slate-700" />
                         </div>
                         <p className="text-slate-600 font-bold text-sm">Mahsulotlar topilmadi</p>
                     </div>
-                ) : (
-                    <div className="divide-y divide-white/[0.04]">
-                        {paginated.map((p) => (
-                            <div key={p.id} className="flex items-center gap-3 px-4 py-3.5 group">
-                                {/* Icon */}
-                                <div className="h-12 w-12 rounded-xl bg-white/[0.05] border border-white/[0.06] flex items-center justify-center shrink-0">
-                                    <ShoppingBag className="h-5 w-5 text-slate-500" />
-                                </div>
-
-                                {/* Info */}
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-[13px] font-black text-slate-100 truncate">{p.title}</p>
-                                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                        <span className="flex items-center gap-1 text-[10px] font-bold text-[#80CAEE]">
-                                            <Tag className="h-2.5 w-2.5" />
-                                            {p.category || "—"}
-                                        </span>
-                                        <span className="text-[10px] font-black text-slate-300">
-                                            {p.price?.toLocaleString()} {formatCurrencySymbol(p.currency || "UZS")}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Stock badge + actions */}
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                    <button
-                                        onClick={() => toggleStock(p.id, p.in_stock)}
-                                        className={cn(
-                                            "h-6 px-2 rounded-full text-[10px] font-black flex items-center gap-1 border transition-colors",
-                                            p.in_stock
-                                                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
-                                                : "bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20"
-                                        )}
-                                    >
-                                        <div className={cn("h-1.5 w-1.5 rounded-full", p.in_stock ? "bg-emerald-400" : "bg-red-400")} />
-                                        {p.in_stock ? "Sotuvda" : "Tugagan"}
-                                    </button>
-                                    <button
-                                        onClick={() => setEditingProduct({ ...p })}
-                                        className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-[#3C50E0]/15 hover:text-[#3C50E0] flex items-center justify-center transition-colors text-slate-500"
-                                    >
-                                        <Edit className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                        onClick={() => handleDelete(p.id)}
-                                        className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-red-500/15 hover:text-red-400 flex items-center justify-center transition-colors text-slate-500"
-                                    >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
                 )}
 
-                {/* Pagination */}
-                {filtered.length > 0 && (
-                    <div className="px-4">
-                        <AdminPagination
-                            total={filtered.length}
-                            page={page}
-                            pageSize={pageSize}
-                            onPageChange={setPage}
-                            onPageSizeChange={s => { setPageSize(s); setPage(1); }}
-                        />
-                    </div>
+                {!loading && filtered.length > 0 && (
+                    <>
+                        {/* ══ MOBILE card list ══════════════════════════════════ */}
+                        <div className="lg:hidden divide-y divide-white/[0.04]">
+                            {paginated.map((p) => (
+                                <div key={p.id} className="flex items-center gap-3 px-4 py-3.5">
+                                    <div className="h-12 w-12 rounded-xl bg-white/[0.05] border border-white/[0.06] flex items-center justify-center shrink-0">
+                                        <ShoppingBag className="h-5 w-5 text-slate-500" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-[13px] font-black text-slate-100 truncate">{p.title}</p>
+                                        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                            <span className="flex items-center gap-1 text-[10px] font-bold text-[#80CAEE]">
+                                                <Tag className="h-2.5 w-2.5" />{p.category || "—"}
+                                            </span>
+                                            <span className="text-[10px] font-black text-slate-300">
+                                                {p.price?.toLocaleString()} {formatCurrencySymbol(p.currency || "UZS")}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <button
+                                            onClick={() => toggleStock(p.id, p.in_stock)}
+                                            className={cn(
+                                                "h-6 px-2 rounded-full text-[10px] font-black flex items-center gap-1 border transition-colors",
+                                                p.in_stock
+                                                    ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
+                                                    : "bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20"
+                                            )}
+                                        >
+                                            <div className={cn("h-1.5 w-1.5 rounded-full", p.in_stock ? "bg-emerald-400" : "bg-red-400")} />
+                                            {p.in_stock ? "Sotuvda" : "Tugagan"}
+                                        </button>
+                                        <button onClick={() => setEditingProduct({ ...p })} className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-[#3C50E0]/15 hover:text-[#3C50E0] flex items-center justify-center transition-colors text-slate-500">
+                                            <Edit className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button onClick={() => handleDelete(p.id)} className="h-8 w-8 rounded-lg bg-white/[0.05] hover:bg-red-500/15 hover:text-red-400 flex items-center justify-center transition-colors text-slate-500">
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* ══ DESKTOP table ═════════════════════════════════════ */}
+                        <div className="hidden lg:block">
+                            <table className="w-full">
+                                <thead>
+                                    <tr className="border-b border-white/[0.06]">
+                                        <th className="text-left px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-12">#</th>
+                                        <th className="text-left px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest">Mahsulot</th>
+                                        <th className="text-left px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-40">Kategoriya</th>
+                                        <th className="text-left px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-36">Narx</th>
+                                        <th className="text-center px-4 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-32">Holat</th>
+                                        <th className="text-right px-5 py-3 text-[10px] font-bold text-slate-600 uppercase tracking-widest w-28">Amallar</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-white/[0.04]">
+                                    {paginated.map((p, idx) => (
+                                        <tr key={p.id} className="group hover:bg-white/[0.02] transition-colors">
+                                            {/* # */}
+                                            <td className="px-5 py-3.5">
+                                                <div className="h-9 w-9 rounded-lg bg-white/[0.04] border border-white/[0.05] flex items-center justify-center">
+                                                    <ShoppingBag className="h-4 w-4 text-slate-600" />
+                                                </div>
+                                            </td>
+                                            {/* Name */}
+                                            <td className="px-4 py-3.5">
+                                                <p className="text-[13px] font-semibold text-slate-100 truncate max-w-[280px]">{p.title}</p>
+                                                <p className="text-[11px] text-slate-600 font-mono mt-0.5">{p.id?.slice(0, 8)}…</p>
+                                            </td>
+                                            {/* Category */}
+                                            <td className="px-4 py-3.5">
+                                                <span className="flex items-center gap-1.5 text-[12px] font-medium text-[#80CAEE]">
+                                                    <Tag className="h-3 w-3 shrink-0" />{p.category || "—"}
+                                                </span>
+                                            </td>
+                                            {/* Price */}
+                                            <td className="px-4 py-3.5">
+                                                <span className="text-[13px] font-semibold text-slate-200 tabular-nums">
+                                                    {p.price?.toLocaleString()}
+                                                </span>
+                                                <span className="text-[11px] text-slate-600 ml-1">{formatCurrencySymbol(p.currency || "UZS")}</span>
+                                            </td>
+                                            {/* Stock */}
+                                            <td className="px-4 py-3.5 text-center">
+                                                <button
+                                                    onClick={() => toggleStock(p.id, p.in_stock)}
+                                                    className={cn(
+                                                        "inline-flex items-center gap-1.5 h-6 px-3 rounded-full text-[11px] font-bold border transition-colors",
+                                                        p.in_stock
+                                                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
+                                                            : "bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20"
+                                                    )}
+                                                >
+                                                    <div className={cn("h-1.5 w-1.5 rounded-full", p.in_stock ? "bg-emerald-400" : "bg-red-400")} />
+                                                    {p.in_stock ? "Sotuvda" : "Tugagan"}
+                                                </button>
+                                            </td>
+                                            {/* Actions */}
+                                            <td className="px-5 py-3.5">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    <button
+                                                        onClick={() => setEditingProduct({ ...p })}
+                                                        className="h-8 w-8 rounded-lg bg-white/[0.04] hover:bg-[#3C50E0]/15 hover:text-[#3C50E0] flex items-center justify-center transition-colors text-slate-500 border border-white/[0.05]"
+                                                        title="Tahrirlash"
+                                                    >
+                                                        <Edit className="h-3.5 w-3.5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDelete(p.id)}
+                                                        className="h-8 w-8 rounded-lg bg-white/[0.04] hover:bg-red-500/15 hover:text-red-400 flex items-center justify-center transition-colors text-slate-500 border border-white/[0.05]"
+                                                        title="O'chirish"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Pagination */}
+                        <div className="px-4 lg:px-5">
+                            <AdminPagination
+                                total={filtered.length}
+                                page={page}
+                                pageSize={pageSize}
+                                onPageChange={setPage}
+                                onPageSizeChange={s => { setPageSize(s); setPage(1); }}
+                            />
+                        </div>
+                    </>
                 )}
             </div>
 

@@ -59,35 +59,44 @@ export default function AdminFraudSecurity() {
                 </div>
             </div>
 
-            {/* Alert count — big */}
-            <div className="bg-[#0e1829] rounded-2xl border border-red-500/20 p-5 relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent" />
-                <div className="relative flex items-center gap-4">
-                    <div className="h-14 w-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
-                        <AlertTriangle className="h-7 w-7 text-red-400" />
-                    </div>
-                    <div>
-                        <p className="text-[10px] font-black text-red-400/80 uppercase tracking-widest mb-0.5">Yangi Alertlar</p>
-                        <p className="text-4xl font-black text-white">{alerts.filter(a => a.status === 'open').length}</p>
+            {/* Stats — stacked on mobile, 3-col on desktop */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-4">
+                {/* Alert count */}
+                <div className="bg-[#0e1829] rounded-2xl border border-red-500/20 p-5 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent" />
+                    <div className="relative flex items-center gap-4 lg:flex-col lg:items-start lg:gap-3">
+                        <div className="h-12 w-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center shrink-0">
+                            <AlertTriangle className="h-6 w-6 text-red-400" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black text-red-400/80 uppercase tracking-widest mb-0.5">Yangi Alertlar</p>
+                            <p className="text-4xl font-black text-white">{alerts.filter(a => a.status === 'open').length}</p>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            {/* VPN + Sellers 2-col */}
-            <div className="grid grid-cols-2 gap-3">
-                <div className="bg-[#0e1829] rounded-2xl border border-amber-500/20 p-4">
-                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-3">
-                        <Fingerprint className="h-5 w-5 text-amber-400" />
+                {/* VPN */}
+                <div className="bg-[#0e1829] rounded-2xl border border-amber-500/20 p-4 lg:p-5">
+                    <div className="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                            <Fingerprint className="h-5 w-5 text-amber-400" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black text-amber-400/80 uppercase tracking-widest mb-1">VPN/Proxy Login</p>
+                            <p className="text-3xl font-black text-white">{vpnCount}</p>
+                        </div>
                     </div>
-                    <p className="text-[10px] font-black text-amber-400/80 uppercase tracking-widest mb-1">VPN/Proxy Login</p>
-                    <p className="text-3xl font-black text-white">{vpnCount}</p>
                 </div>
-                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4">
-                    <div className="h-10 w-10 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center mb-3">
-                        <UserX className="h-5 w-5 text-slate-400" />
+                {/* Blocked sellers */}
+                <div className="bg-[#0e1829] rounded-2xl border border-white/[0.08] p-4 lg:p-5">
+                    <div className="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center shrink-0">
+                            <UserX className="h-5 w-5 text-slate-400" />
+                        </div>
+                        <div>
+                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Sotuvchi Bloklari</p>
+                            <p className="text-3xl font-black text-white">{blockedSellers}</p>
+                        </div>
                     </div>
-                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Sotuvchi Bloklari</p>
-                    <p className="text-3xl font-black text-white">{blockedSellers}</p>
                 </div>
             </div>
 
