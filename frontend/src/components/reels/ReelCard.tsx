@@ -318,13 +318,14 @@ export function ReelCard({ reel, isActive, onLike }: ReelCardProps) {
 
             {/* Bottom: Product disc */}
             <button
+              aria-label={reel.product?.title ? `${reel.product.title} mahsulotini ko'rish` : "Mahsulotni ko'rish"}
               onClick={() => navigate(`/product/${reel.product.id}`)}
               className="h-10 w-10 rounded-full border-[2px] border-white/80 overflow-hidden shadow-xl transition-transform hover:scale-110 active:scale-90 bg-zinc-800 flex items-center justify-center p-0"
             >
               {reel.product.images?.[0] || reel.thumbnailUrl ? (
                 <img
                   src={reel.product.images?.[0] || reel.thumbnailUrl}
-                  alt=""
+                  alt={reel.product?.title || ""}
                   className="h-full w-full object-cover"
                 />
               ) : (

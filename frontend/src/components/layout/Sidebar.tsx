@@ -320,7 +320,7 @@ export const Sidebar = () => {
                 isOpen ? "translate-x-0" : "-translate-x-full"
             )}>
                 <div className="h-16 flex items-center px-4 gap-4">
-                    <Button variant="ghost" size="icon" onClick={() => setOpen(false)} className="rounded-full">
+                    <Button variant="ghost" size="icon" aria-label="Yopish" onClick={() => setOpen(false)} className="rounded-full">
                         <X className="h-6 w-6" />
                     </Button>
                     <span className="font-bold text-xl tracking-tight">House Mobile</span>

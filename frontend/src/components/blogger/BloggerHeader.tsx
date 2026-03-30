@@ -20,6 +20,7 @@ export const BloggerHeader = ({ sidebarOpen, setSidebarOpen }: HeaderProps) => {
                     <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Menyuni ochish"
                         className="lg:hidden"
                         onClick={() => setSidebarOpen(!sidebarOpen)}
                     >
@@ -35,6 +36,7 @@ export const BloggerHeader = ({ sidebarOpen, setSidebarOpen }: HeaderProps) => {
                     <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Mavzuni o'zgartirish"
                         onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                         className="rounded-xl h-10 w-10"
                     >
@@ -45,6 +47,7 @@ export const BloggerHeader = ({ sidebarOpen, setSidebarOpen }: HeaderProps) => {
                     <Button
                         variant="ghost"
                         size="icon"
+                        aria-label="Bildirishnomalar"
                         className="rounded-xl h-10 w-10 relative"
                     >
                         <Bell className="h-5 w-5" />

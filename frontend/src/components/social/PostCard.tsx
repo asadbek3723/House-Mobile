@@ -110,7 +110,7 @@ export const PostCard = ({ post }: PostCardProps) => {
                 {/* Info Section Below */}
                 <div className="flex gap-3 px-1">
                     {/* Author Avatar */}
-                    <Link to={`/profile/${post.author?.id}`}>
+                    <Link to={`/profile/${post.author?.id}`} aria-label={post.author?.fullName || "Muallif profili"}>
                         <Avatar size="md">
                             <AvatarImage src={post.author?.avatarUrl} />
                             <AvatarFallback>

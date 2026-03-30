@@ -21,7 +21,7 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" className="rounded-full">
+      <Button variant="ghost" size="icon" aria-label="Mavzuni o'zgartirish" className="rounded-full">
         <Sun className="h-5 w-5" />
       </Button>
     );

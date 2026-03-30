@@ -144,7 +144,7 @@ export const Header = () => {
 
                 {/* Left Section */}
                 <div className="flex items-center gap-4">
-                    <Button variant="ghost" size="icon" className="hidden md:flex rounded-full hover:bg-muted h-9 w-9" onClick={() => (window.innerWidth >= 1312 ? toggleCollapsed() : toggleOpen())}>
+                    <Button variant="ghost" size="icon" aria-label="Menyu" className="hidden md:flex rounded-full hover:bg-muted h-9 w-9" onClick={() => (window.innerWidth >= 1312 ? toggleCollapsed() : toggleOpen())}>
                         <Menu className="h-5 w-5" />
                     </Button>
                     <Link to="/" className="flex items-center gap-1">
@@ -170,7 +170,7 @@ export const Header = () => {
                                 className="w-full h-10 pl-4 pr-10 border border-border rounded-l-full bg-background text-sm font-normal focus:border-primary/60 focus:ring-0 focus:outline-none transition-colors placeholder:text-muted-foreground/60"
                             />
                             {searchQuery && (
-                                <button type="button" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
+                                <button type="button" aria-label="Qidiruvni tozalash" onClick={() => setSearchQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
                                     <X className="h-5 w-5" />
                                 </button>
                             )}
@@ -231,6 +231,7 @@ export const Header = () => {
                             <Button
                                 variant="ghost"
                                 size="icon"
+                                aria-label="Bildirishnomalar"
                                 className="relative rounded-full hover:bg-muted transition-all hover:scale-105 h-9 w-9"
                                 onClick={() => setNotificationOpen(true)}
                             >
@@ -248,7 +249,7 @@ export const Header = () => {
                         </>
                     )}
                     {isMobile && isAuthenticated && (
-                        <Link to="/cart">
+                        <Link to="/cart" aria-label="Savatcha">
                             <Button variant="ghost" size="icon" className="relative h-9 w-9">
                                 <ShoppingCart className="h-[18px] w-[18px]" />
                                 {cartCount > 0 && <span className="absolute -top-1 -right-1 h-4 w-4 bg-red-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-background">{cartCount > 9 ? "9+" : cartCount}</span>}
@@ -262,7 +263,7 @@ export const Header = () => {
                         <div className="hidden md:block">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="rounded-full w-auto px-1 md:px-2 gap-2">
+                                    <Button variant="ghost" size="icon" aria-label="Profil menyusi" className="rounded-full w-auto px-1 md:px-2 gap-2">
                                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center border border-primary/20 overflow-hidden shrink-0">
                                             {user?.avatarUrl ? <img src={user.avatarUrl} className="h-full w-full object-cover" /> : <User className="h-5 w-5" />}
                                         </div>
