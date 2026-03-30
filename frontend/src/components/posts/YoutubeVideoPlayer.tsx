@@ -738,7 +738,7 @@ export function YoutubeVideoPlayer({
                             layout
                             onMouseEnter={() => setIsHoveringVolume(true)}
                             onMouseLeave={() => setIsHoveringVolume(false)}
-                            className="flex items-center group/volume bg-black/20 backdrop-blur-[2px] rounded-full px-1 py-0.5 ring-1 ring-white/10 shadow-xl h-9 w-9 md:h-10 md:w-10 min-w-[36px] justify-center"
+                            className="flex items-center group/volume bg-black/20 backdrop-blur-[2px] rounded-full px-1 py-0.5 ring-1 ring-white/10 shadow-xl h-9 md:h-10 min-w-[36px] justify-center"
                         >
                             <button onClick={toggleMute} className="hover:bg-white/10 transition-colors p-1.5 rounded-full">
                                 {isMuted || volume === 0
